@@ -4,6 +4,12 @@ Next.js chat UI for [talktoben.ai](https://talktoben.ai) — a single-page site 
 
 The browser talks to a separate HTTP API (`NEXT_PUBLIC_API_BASE_URL`). The reference implementation is [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go). Career notes and profile copy live in a private content store — not in this repo.
 
+![TalkToBen chat home](docs/images/chat-home.png)
+
+![TalkToBen with ?for=example audience](docs/images/chat-audience.png)
+
+Architecture: [`talktoben-openapi/docs/architecture.md`](https://github.com/bensbuilds/talktoben-openapi/blob/main/docs/architecture.md)
+
 ## Prerequisites
 
 - Node.js **22** (CI + Docker; local 22+ is fine)
