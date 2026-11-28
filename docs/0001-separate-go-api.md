@@ -1,17 +1,17 @@
-# ADR 0001: A separate Go API
+# ADR 0001: Separate API process (multi-repo)
 
 ## Status
 
-Accepted
+Accepted (updated after public split)
 
 ## Context
 
-TalkToBen is a Next.js site and a Go service in one repository. The site could call OpenAI from a Route Handler instead. The project exists to practice Go, and a later resume site should be able to use the same profile and chat contract.
+TalkToBen started as a monorepo. The public portfolio now splits UI and APIs.
 
 ## Decision
 
-The browser and the Next.js server call a Go HTTP API. That API does not import Next.js and does not know how the site is rendered. pnpm workspaces cover `apps/*` only. The Go module lives at `services/api`.
+This repo is the Next.js UI only. Chat and profile come from a separate HTTP API (`talktoben-api-go` reference, optional `talktoben-api-python`). Contract: `talktoben-openapi`. Content: private `talktoben-knowledge`.
 
 ## Consequences
 
-Two processes in local development, and later two deployments. API keys stay on the Go side. The website can be replaced without rewriting the API.
+Locally run UI + API. Deploy UI and API independently. API keys never ship in the browser bundle.

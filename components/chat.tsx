@@ -26,12 +26,7 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { ProfileSidebar } from "@/components/profile-sidebar";
 import { SiteHeader } from "@/components/site-header";
-import {
-  publicChatError,
-  streamChat,
-  submitAskBen,
-  type ChatMessage,
-} from "@/lib/chat";
+import { publicChatError, streamChat, submitAskBen, type ChatMessage } from "@/lib/chat";
 import {
   moreStarters,
   openingMessageFallback,
@@ -74,21 +69,14 @@ function openingTurn(profile: Profile): Turn {
   };
 }
 
-export function Chat({
-  profile,
-  profileAvailable,
-  profileError,
-  audienceId = "",
-}: ChatProps) {
+export function Chat({ profile, profileAvailable, profileError, audienceId = "" }: ChatProps) {
   const [turns, setTurns] = useState<Turn[]>(() => [openingTurn(profile)]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fadeTop, setFadeTop] = useState(false);
   const [fadeBottom, setFadeBottom] = useState(false);
-  const [askBenByTurn, setAskBenByTurn] = useState<Record<string, AskBenStatus>>(
-    {},
-  );
+  const [askBenByTurn, setAskBenByTurn] = useState<Record<string, AskBenStatus>>({});
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -124,8 +112,7 @@ export function Chat({
     scrollToEnd();
   }, [turns, error, scrollToEnd]);
 
-  const starterList =
-    profile.starters.length > 0 ? profile.starters : startersFallback;
+  const starterList = profile.starters.length > 0 ? profile.starters : startersFallback;
   const displayName = profile.displayName || profile.name;
   const audience = profile.audience;
   const activeAudienceId = audience?.id || audienceId;
@@ -232,15 +219,13 @@ export function Chat({
           },
           onDone() {
             setTurns((current) =>
-              current.map((turn) =>
-                turn.id === assistantId ? { ...turn, pending: false } : turn,
-              ),
+              current.map((turn) => (turn.id === assistantId ? { ...turn, pending: false } : turn)),
             );
           },
         },
         activeAudienceId || undefined,
       );
-    } catch (caught) {
+    } catch {
       if (controller.signal.aborted) {
         // Replaced by a newer send, or the component unmounted.
         setTurns((current) =>
@@ -292,11 +277,7 @@ export function Chat({
     void send(lastUser.content);
   }
 
-  async function forwardAskBen(
-    turnId: string,
-    question: string,
-    reply: string,
-  ) {
+  async function forwardAskBen(turnId: string, question: string, reply: string) {
     const trimmed = question.trim();
     if (!trimmed) {
       return;
@@ -328,17 +309,13 @@ export function Chat({
           <section className="order-1 flex min-h-[70dvh] min-w-0 flex-col gap-4 pb-4 lg:order-2 lg:min-h-0 lg:h-full lg:overflow-hidden">
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden pb-1">
               {!profileAvailable && profileError ? (
-                <p className="shrink-0 text-sm leading-6 text-muted-foreground">
-                  {profileError}
-                </p>
+                <p className="shrink-0 text-sm leading-6 text-muted-foreground">{profileError}</p>
               ) : null}
 
               {audience ? (
                 <p className="shrink-0 rounded-xl border border-border/80 bg-muted/30 px-3 py-2 text-sm leading-6 text-muted-foreground">
                   Tailored for{" "}
-                  <span className="font-medium text-foreground">
-                    {audience.company}
-                  </span>
+                  <span className="font-medium text-foreground">{audience.company}</span>
                   <span className="text-muted-foreground"> — {audience.label}</span>
                 </p>
               ) : null}
@@ -412,6 +389,7 @@ export function Chat({
                             <button
                               type="button"
                               role="option"
+                              aria-selected={false}
                               className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
                               onClick={() => {
                                 setMoreOpen(false);
@@ -449,18 +427,18 @@ export function Chat({
                   aria-live="polite"
                 >
                   <ul className="flex min-w-0 flex-col gap-3">
-                      {turns.map((turn, index) => {
-                        const priorUser = [...turns.slice(0, index)]
-                          .reverse()
-                          .find((item) => item.role === "user" && !item.localOnly);
-                        const showAskBen =
-                          turn.role === "assistant" &&
-                          !turn.pending &&
-                          !turn.localOnly &&
-                          Boolean(turn.content) &&
-                          looksLikeUnknownAnswer(turn.content);
-                        const askBenStatus = askBenByTurn[turn.id] ?? "idle";
-                        return (
+                    {turns.map((turn, index) => {
+                      const priorUser = [...turns.slice(0, index)]
+                        .reverse()
+                        .find((item) => item.role === "user" && !item.localOnly);
+                      const showAskBen =
+                        turn.role === "assistant" &&
+                        !turn.pending &&
+                        !turn.localOnly &&
+                        Boolean(turn.content) &&
+                        looksLikeUnknownAnswer(turn.content);
+                      const askBenStatus = askBenByTurn[turn.id] ?? "idle";
+                      return (
                         <ChatBubble
                           key={turn.id}
                           className={
@@ -500,11 +478,7 @@ export function Chat({
                               showAskBen={showAskBen}
                               askBenStatus={askBenStatus}
                               onAskBen={() => {
-                                void forwardAskBen(
-                                  turn.id,
-                                  priorUser?.content ?? "",
-                                  turn.content,
-                                );
+                                void forwardAskBen(turn.id, priorUser?.content ?? "", turn.content);
                               }}
                               onProgress={scrollToEnd}
                             />
@@ -514,9 +488,9 @@ export function Chat({
                             </p>
                           )}
                         </ChatBubble>
-                        );
-                      })}
-                    </ul>
+                      );
+                    })}
+                  </ul>
                 </div>
               </div>
 
@@ -579,26 +553,22 @@ export function Chat({
         </div>
       </div>
 
-      <section
-        id="under-the-hood"
-        className="border-t border-border/80"
-      >
+      <section id="under-the-hood" className="border-t border-border/80">
         <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <h2 className="mb-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Under the Hood
           </h2>
           <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
             <p>
-              TalkToBen is a full-stack AI chat built with Next.js, TypeScript,
-              and Go. It streams answers about Ben’s experience from a curated
-              knowledge base — not a live conversation with Ben himself.
+              TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and Go. It streams
+              answers about Ben’s experience from a curated knowledge base — not a live conversation
+              with Ben himself.
             </p>
             <p>
-              The frontend and Go API deploy independently. The browser holds
-              the session transcript and sends it with each turn; replies stream
-              back over Server-Sent Events (SSE). Approved Markdown notes and
-              profile JSON are embedded into the model prompt at request time
-              (prompt grounding, not RAG).
+              The frontend and Go API deploy independently. The browser holds the session transcript
+              and sends it with each turn; replies stream back over Server-Sent Events (SSE).
+              Approved Markdown notes and profile JSON are embedded into the model prompt at request
+              time (prompt grounding, not RAG).
             </p>
           </div>
 
@@ -608,9 +578,7 @@ export function Chat({
             </figcaption>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-0">
               <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
-                <p className="text-sm font-medium text-foreground">
-                  Next.js + React
-                </p>
+                <p className="text-sm font-medium text-foreground">Next.js + React</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   UI · session transcript · streaming display
                 </p>
@@ -622,9 +590,7 @@ export function Chat({
                 <span className="hidden sm:block">HTTP</span>
                 <span className="hidden sm:block">SSE</span>
                 <span className="sm:hidden">↓ HTTP / SSE</span>
-                <span className="hidden text-lg leading-none sm:mt-1 sm:block">
-                  →
-                </span>
+                <span className="hidden text-lg leading-none sm:mt-1 sm:block">→</span>
               </div>
               <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
                 <p className="text-sm font-medium text-foreground">Go API</p>
@@ -650,12 +616,10 @@ export function Chat({
               <div className="hidden sm:block" aria-hidden />
               <div className="hidden sm:block" aria-hidden />
               <div className="border border-border/80 px-4 py-3">
-                <p className="text-sm font-medium text-foreground">
-                  Knowledge base
-                </p>
+                <p className="text-sm font-medium text-foreground">Knowledge base</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Markdown + JSON in the system prompt (not RAG). Loaded by the
-                  Go API before the OpenAI call.
+                  Markdown + JSON in the system prompt (not RAG). Loaded by the Go API before the
+                  OpenAI call.
                 </p>
               </div>
             </div>
@@ -665,45 +629,35 @@ export function Chat({
             <div className="border-t border-border/80 pt-4">
               <dt className="text-sm font-medium text-foreground">Frontend</dt>
               <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                Next.js App Router and React. Server Components load the public
-                profile; Client Components own the chat UI, composer, and
-                in-memory transcript.
+                Next.js App Router and React. Server Components load the public profile; Client
+                Components own the chat UI, composer, and in-memory transcript.
               </dd>
             </div>
             <div className="border-t border-border/80 pt-4">
               <dt className="text-sm font-medium text-foreground">API</dt>
               <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
                 A standalone Go service exposes{" "}
-                <span className="font-mono text-xs text-foreground/80">
-                  GET /api/profile
-                </span>{" "}
-                and{" "}
-                <span className="font-mono text-xs text-foreground/80">
-                  POST /api/chat
-                </span>
-                , with request validation and body size limits. OpenAI
-                credentials never reach the browser.
+                <span className="font-mono text-xs text-foreground/80">GET /api/profile</span> and{" "}
+                <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>, with
+                request validation and body size limits. OpenAI credentials never reach the browser.
               </dd>
             </div>
             <div className="border-t border-border/80 pt-4">
               <dt className="text-sm font-medium text-foreground">Streaming</dt>
               <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                Replies stream as SSE chunks so visitors can read while the
-                model is still generating. The browser can cancel an in-flight
-                request; TalkToBen does not persist full chat transcripts in its
-                own database.
+                Replies stream as SSE chunks so visitors can read while the model is still
+                generating. The browser can cancel an in-flight request; TalkToBen does not persist
+                full chat transcripts in its own database.
               </dd>
             </div>
             <div className="border-t border-border/80 pt-4">
               <dt className="text-sm font-medium text-foreground">Knowledge</dt>
               <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                Approved Markdown notes and profile JSON are embedded in the
-                system prompt. If a topic is not covered, the assistant says so
-                instead of inventing details.
+                Approved Markdown notes and profile JSON are embedded in the system prompt. If a
+                topic is not covered, the assistant says so instead of inventing details.
               </dd>
             </div>
           </dl>
-
         </div>
       </section>
     </div>
@@ -741,18 +695,11 @@ export function ChatLoading() {
   );
 }
 
-function ChatBubble({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
-  const [entered, setEntered] = useState(false);
+function ChatBubble({ className, children }: { className?: string; children: ReactNode }) {
+  const [entered, setEntered] = useState(() => prefersReducedMotion());
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setEntered(true);
+    if (entered) {
       return;
     }
     // Double rAF so the browser paints opacity-0 before transitioning in.
@@ -764,15 +711,13 @@ function ChatBubble({
       window.cancelAnimationFrame(outer);
       window.cancelAnimationFrame(inner);
     };
-  }, []);
+  }, [entered]);
 
   return (
     <li
       className={cn(
         "min-w-0 overflow-hidden rounded-2xl border px-4 py-3 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
-        entered
-          ? "translate-y-0 opacity-100"
-          : "translate-y-2 opacity-0",
+        entered ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
         className,
       )}
     >
@@ -785,8 +730,7 @@ function formatClock(date: Date): string {
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-const chatLinkClassName =
-  "font-medium text-brand underline-offset-2 hover:underline";
+const chatLinkClassName = "font-medium text-brand underline-offset-2 hover:underline";
 
 function LinkedText({ text }: { text: string }) {
   const nodes: ReactNode[] = [];
@@ -867,8 +811,7 @@ function PendingDots() {
 
 function prefersReducedMotion(): boolean {
   return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
 
@@ -900,11 +843,7 @@ function AssistantReply({
   return (
     <>
       <p className="whitespace-pre-wrap break-words text-sm leading-7">
-        <TypewriterText
-          text={text}
-          onProgress={onProgress}
-          onDoneChange={setTypedDone}
-        />
+        <TypewriterText text={text} onProgress={onProgress} onDoneChange={setTypedDone} />
       </p>
       {showAskBen && typedDone && !pending ? (
         <div className="mt-3 border-t border-border/70 pt-3">
@@ -943,37 +882,33 @@ function TypewriterText({
   onProgress?: () => void;
   onDoneChange?: (done: boolean) => void;
 }) {
-  const reducedRef = useRef(prefersReducedMotion());
-  const [count, setCount] = useState(() =>
-    reducedRef.current ? text.length : 0,
-  );
-  const prevTextRef = useRef(text);
+  const [reduced] = useState(() => prefersReducedMotion());
+  const [count, setCount] = useState(() => (reduced ? text.length : 0));
+  const [trackedText, setTrackedText] = useState(text);
 
-  useEffect(() => {
-    const prev = prevTextRef.current;
-    prevTextRef.current = text;
-    if (reducedRef.current) {
+  // Adjust local typewriter progress when the streamed text changes
+  // (React: store previous prop and update state during render).
+  if (text !== trackedText) {
+    setTrackedText(text);
+    if (reduced) {
       setCount(text.length);
-      return;
-    }
-    if (text.startsWith(prev) || prev.startsWith(text)) {
+    } else if (text.startsWith(trackedText) || trackedText.startsWith(text)) {
       setCount((current) => Math.min(current, text.length));
-      return;
+    } else {
+      setCount(0);
     }
-    setCount(0);
-  }, [text]);
+  }
 
   useEffect(() => {
-    onDoneChange?.(reducedRef.current || count >= text.length);
-  }, [count, text.length, onDoneChange]);
+    onDoneChange?.(reduced || count >= text.length);
+  }, [count, text.length, onDoneChange, reduced]);
 
   useEffect(() => {
-    if (reducedRef.current || count >= text.length) {
+    if (reduced || count >= text.length) {
       return;
     }
     const nextChar = text[count] ?? "";
-    const step =
-      nextChar === "\n" || /[.,!?;:]/.test(nextChar) ? 1 : nextChar === " " ? 1 : 2;
+    const step = nextChar === "\n" || /[.,!?;:]/.test(nextChar) ? 1 : nextChar === " " ? 1 : 2;
     const delay =
       nextChar === "\n" ? 140 : /[.,!?;:]/.test(nextChar) ? 90 : nextChar === " " ? 32 : 28;
     const id = window.setTimeout(() => {
@@ -981,10 +916,10 @@ function TypewriterText({
       onProgress?.();
     }, delay);
     return () => window.clearTimeout(id);
-  }, [count, text, onProgress]);
+  }, [count, text, onProgress, reduced]);
 
   const shown = text.slice(0, Math.min(count, text.length));
-  const typing = !reducedRef.current && count < text.length;
+  const typing = !reduced && count < text.length;
 
   return (
     <>

@@ -1,5 +1,5 @@
 // Public career profile returned by GET /api/profile.
-// Field names match services/api/openapi.yaml.
+// Field names match talktoben-api-go/openapi.yaml (shared contract).
 
 export type FocusArea = {
   title: string;
@@ -77,10 +77,12 @@ export const profileFallback: Profile = {
   starters: startersFallback,
   openingMessage: openingMessageFallback,
   links: {
-    email: "greggbj@gmail.com",
+    // Contact details come from the API/S3 profile at runtime — keep offline
+    // fallback free of private contact info in this public repo.
+    email: "",
     linkedin: "https://www.linkedin.com/in/benjamin-gregg/",
     github: "https://github.com/bensbuilds",
-    phone: "+16148049208",
+    phone: "",
     website: "https://whoisben.dev",
   },
 };

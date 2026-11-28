@@ -1,4 +1,4 @@
-# ADR 0004: One chat page
+# ADR 0004: Single chat page
 
 ## Status
 
@@ -6,12 +6,12 @@ Accepted
 
 ## Context
 
-The first milestone shipped a profile-first landing page. TalkToBen’s product is a conversation with an AI representation of Benjamin. A separate home page and chat page would split the brand and force an extra click before the main interaction.
+TalkToBen is a portfolio conversation surface, not a multi-route marketing site.
 
 ## Decision
 
-The site is a single page. The brand, AI disclosure, suggested starters, and chat composer all live on `/`. Profile data still comes from `GET /api/profile`, but it frames the chat rather than standing alone as a brochure.
+One primary page: chat is the product. About/profile rail and starters live on that page. No separate marketing routes required for v1.
 
 ## Consequences
 
-Recruiters land in the conversation immediately. Longer résumé-style content belongs in the knowledge base that grounds answers, or on a separate portfolio site that can reuse the same API.
+Keep the first viewport focused; avoid dashboard clutter. Deep links use query params (e.g. `?for=` audience overlays).

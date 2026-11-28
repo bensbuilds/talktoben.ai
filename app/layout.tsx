@@ -17,8 +17,7 @@ export const metadata: Metadata = {
     default: "TalkToBen",
     template: "%s · TalkToBen",
   },
-  description:
-    "An AI representation of Benjamin for recruiters, hiring managers, and engineers.",
+  description: "An AI representation of Benjamin for recruiters, hiring managers, and engineers.",
 };
 
 export default function RootLayout({

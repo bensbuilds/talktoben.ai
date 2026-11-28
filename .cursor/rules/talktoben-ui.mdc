@@ -1,0 +1,13 @@
+---
+description: TalkToBen Next.js UI standards (always on)
+alwaysApply: true
+---
+
+# talktoben.ai UI
+
+- This is Next.js 16 + React 19. Read `node_modules/next/dist/docs/` before changing framework APIs. Prefer `AGENTS.md` over training data.
+- Public portfolio repo: never commit bio/knowledge Markdown, audience overlays, OpenAI keys, or private contact that belongs in S3/`talktoben-knowledge`.
+- Contact/résumé details for the live site come from the API profile at runtime. Offline `profileFallback` must not hardcode email/phone.
+- Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Next Route Handlers unless intentionally changing the ADR.
+- Keep types aligned with `talktoben-api-go/openapi.yaml` / `talktoben-api-python/openapi.yaml`.
+- CI expects: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. Node 22 in Docker/CI. Format with Biome; lint with ESLint.

@@ -1,0 +1,12 @@
+---
+description: React / Next patterns for the TalkToBen chat UI
+globs: app/**/*.{ts,tsx},components/**/*.{ts,tsx},lib/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# React / Next
+
+- Prefer Server Components for profile fetch; keep the transcript Client Component.
+- Do not add `useMemo` / `useCallback` by default; follow React Compiler guidance already in the repo.
+- Tailwind v4 + `@tailwindcss/turbopack` — keep `postcss.config.mjs` and turbopack CSS rules intact for production CSS.
+- Standalone Docker output: do not remove `output: "standalone"` from `next.config.ts`.

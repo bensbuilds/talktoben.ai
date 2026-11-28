@@ -6,7 +6,7 @@ The browser talks to a separate HTTP API (`NEXT_PUBLIC_API_BASE_URL`). The refer
 
 ## Prerequisites
 
-- Node.js 22+ (developed on Node.js 26)
+- Node.js **22** (CI + Docker; local 22+ is fine)
 - pnpm 12.16.1 (`corepack enable`)
 - A running TalkToBen API (local Go API or deployed ECS service)
 
@@ -23,10 +23,13 @@ Open [http://localhost:3000](http://localhost:3000). Default API origin is `http
 ## Scripts
 
 ```powershell
-pnpm typecheck
+pnpm format:check
 pnpm lint
+pnpm typecheck
 pnpm build
 ```
+
+Agent standards live in `.cursor/rules/` and `.cursor/skills/talktoben-ui/`.
 
 ## Deploy
 
@@ -36,6 +39,7 @@ Amazon ECS Express Mode. See [`docs/deploy.md`](docs/deploy.md). GitHub Actions 
 
 | Repo | Role |
 | --- | --- |
-| [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go) | Reference Go API (OpenAPI + S3 content loader) |
-| [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | FastAPI implementation of the same contract |
+| [`talktoben-openapi`](https://github.com/bensbuilds/talktoben-openapi) | Shared HTTP contract |
+| [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go) | Reference Go API (S3 content loader) |
+| [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | FastAPI twin of the same contract |
 | `talktoben-knowledge` | Private career content → S3 |

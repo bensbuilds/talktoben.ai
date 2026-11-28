@@ -1,6 +1,7 @@
 # TalkToBen Next.js UI — Amazon ECS Express Mode (standalone Node server).
 # docker build --build-arg NEXT_PUBLIC_API_BASE_URL=https://... -t talktoben-web .
 
+# Keep in sync with CI (.github/workflows/ci.yml) Node major.
 FROM node:22-bookworm-slim AS builder
 RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
 WORKDIR /app

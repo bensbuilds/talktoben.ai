@@ -1,12 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Chat, ChatLoading } from "@/components/chat";
-import {
-  getProfile,
-  normalizeAudienceId,
-  unavailableProfile,
-  type Profile,
-} from "@/lib/profile";
+import { getProfile, normalizeAudienceId, unavailableProfile, type Profile } from "@/lib/profile";
 
 type HomeProps = {
   searchParams: Promise<{ for?: string | string[] }>;
@@ -57,8 +52,7 @@ async function loadChatProfile(
   try {
     return { ok: true, profile: await getProfile(audienceId || undefined) };
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "The profile could not be loaded.";
+    const message = error instanceof Error ? error.message : "The profile could not be loaded.";
     return { ok: false, message };
   }
 }

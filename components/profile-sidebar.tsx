@@ -2,15 +2,7 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties, type ComponentType } from "react";
-import {
-  ChevronDown,
-  Code2,
-  FileText,
-  Globe,
-  Mail,
-  MapPin,
-  Phone,
-} from "lucide-react";
+import { ChevronDown, Code2, FileText, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "cn";
 import type { Profile } from "@/lib/profile";
 
@@ -73,27 +65,16 @@ function pathTail(url: string): string {
 
 function LinkedInLogo({ className, style, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-      style={style}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={style} {...rest}>
       <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
     </svg>
   );
 }
 
-export function ProfileSidebar({
-  profile,
-  variant = "rail",
-}: ProfileSidebarProps) {
+export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProps) {
   const rail = variant === "rail";
   const [resumeOpen, setResumeOpen] = useState(false);
-  const websiteHost = profile.links.website
-    ? hostLabel(profile.links.website)
-    : "whoisben.dev";
+  const websiteHost = profile.links.website ? hostLabel(profile.links.website) : "whoisben.dev";
 
   const contactLinks: ChipLink[] = [
     {
@@ -107,9 +88,7 @@ export function ProfileSidebar({
     },
     {
       key: "linkedin",
-      label: profile.links.linkedin
-        ? pathTail(profile.links.linkedin)
-        : "LinkedIn",
+      label: profile.links.linkedin ? pathTail(profile.links.linkedin) : "LinkedIn",
       title: profile.links.linkedin || "LinkedIn",
       href: profile.links.linkedin,
       icon: LinkedInLogo,
@@ -228,12 +207,7 @@ export function ProfileSidebar({
           </div>
         </div>
 
-        <div
-          className={cn(
-            "flex min-w-0 flex-col",
-            rail ? "gap-2.5" : "h-full gap-5",
-          )}
-        >
+        <div className={cn("flex min-w-0 flex-col", rail ? "gap-2.5" : "h-full gap-5")}>
           <div className={cn("flex flex-col", rail ? "gap-0.5 text-left" : "gap-1.5")}>
             <h2
               className={cn(
@@ -243,12 +217,7 @@ export function ProfileSidebar({
             >
               {profile.displayName}
             </h2>
-            <p
-              className={cn(
-                "font-medium text-brand",
-                rail ? "text-sm leading-5" : "text-lg",
-              )}
-            >
+            <p className={cn("font-medium text-brand", rail ? "text-sm leading-5" : "text-lg")}>
               {profile.headline}
             </p>
             <p
@@ -297,12 +266,7 @@ export function ProfileSidebar({
                 </button>
                 {resumeOpen
                   ? resumeLinks.map((link) => (
-                      <ChipLinkRow
-                        key={link.key}
-                        link={link}
-                        rail={rail}
-                        chipClass={chipClass}
-                      />
+                      <ChipLinkRow key={link.key} link={link} rail={rail} chipClass={chipClass} />
                     ))
                   : null}
               </div>
@@ -359,14 +323,8 @@ function ChipLinkRow({
             : "Benjamin_Gregg_Resume.docx"
           : undefined
       }
-      target={
-        !link.download && link.href.startsWith("http") ? "_blank" : undefined
-      }
-      rel={
-        !link.download && link.href.startsWith("http")
-          ? "noopener noreferrer"
-          : undefined
-      }
+      target={!link.download && link.href.startsWith("http") ? "_blank" : undefined}
+      rel={!link.download && link.href.startsWith("http") ? "noopener noreferrer" : undefined}
       className={chipClass}
     >
       {content}

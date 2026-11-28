@@ -2,16 +2,16 @@
 
 ## Status
 
-Accepted
+Accepted (updated)
 
 ## Context
 
-The site could proxy `/api` through Next.js so the browser only talks to one origin. Chat will stream for as long as the model is producing tokens. A rewrite or serverless proxy in front of that stream can close it early.
+Proxying chat through Next.js risks cutting long SSE streams. Profile can load server-side without CORS.
 
 ## Decision
 
-The browser calls the API origin directly. Locally that is `http://localhost:8080`. In production it will be `https://api.talktoben.ai`. CORS allows one configured origin. The landing page is a Server Component, so its profile fetch is server-to-server and does not use CORS.
+Browser chat posts to `NEXT_PUBLIC_API_BASE_URL` (SSE). Profile fetch on the landing Server Component is server-to-server. CORS allows one site origin on the API.
 
 ## Consequences
 
-Local and production use the same client path. The API URL is public, which is fine because it holds no secrets. Streaming work in later milestones must stay on this direct path.
+Same client path in local and production. Streaming stays direct to the API.
