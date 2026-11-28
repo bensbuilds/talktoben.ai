@@ -12,13 +12,15 @@ The browser talks to a separate HTTP API (`NEXT_PUBLIC_API_BASE_URL`). The refer
 
 ## Run locally
 
+Start an API first ([Go](https://github.com/bensbuilds/talktoben-api-go) or [Python](https://github.com/bensbuilds/talktoben-api-python)) with `CONTENT_DIR` pointing at `talktoben-knowledge`. Full steps: [`talktoben-openapi` local-dev](https://github.com/bensbuilds/talktoben-openapi/blob/main/docs/local-dev.md).
+
 ```powershell
 pnpm install
-# optional: copy .env.example → .env.local and set NEXT_PUBLIC_API_BASE_URL
+$env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:8080"
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Default API origin is `http://localhost:8080`.
+Open [http://localhost:3000](http://localhost:3000) and try [/?for=example](http://localhost:3000/?for=example).
 
 ## Scripts
 
