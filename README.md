@@ -37,4 +37,5 @@ Amazon ECS Express Mode. See [`docs/deploy.md`](docs/deploy.md). GitHub Actions 
 | Repo | Role |
 | --- | --- |
 | [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go) | Reference Go API (OpenAPI + S3 content loader) |
+| [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | FastAPI implementation of the same contract |
 | `talktoben-knowledge` | Private career content → S3 |
