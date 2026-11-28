@@ -28,6 +28,24 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) and try [/?for=example](http://localhost:3000/?for=example).
 
+## Embed on another site
+
+Use the chat-only route in an iframe (no CORS change required — the widget talks to talktoben.ai / your API from inside the frame):
+
+```html
+<iframe
+  src="https://talktoben.ai/embed"
+  title="TalkToBen AI"
+  loading="lazy"
+  style="width:100%;height:560px;border:0;border-radius:12px;"
+  allow="clipboard-write"
+></iframe>
+```
+
+Optional audience overlay: `/embed?for=example`. Local preview: [http://localhost:3000/embed](http://localhost:3000/embed).
+
+`/embed` allows framing from any origin (`frame-ancestors *`). The main `/` page does not.
+
 ## Scripts
 
 ```powershell

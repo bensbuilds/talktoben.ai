@@ -42,6 +42,8 @@ type ChatProps = {
   profileError?: string;
   /** Known audience overlay id from ?for= — sent with each chat turn. */
   audienceId?: string;
+  /** `embed` = chat-only chrome for iframe / widget hosts. */
+  mode?: "page" | "embed";
 };
 
 type Turn = ChatMessage & {
@@ -69,7 +71,14 @@ function openingTurn(profile: Profile): Turn {
   };
 }
 
-export function Chat({ profile, profileAvailable, profileError, audienceId = "" }: ChatProps) {
+export function Chat({
+  profile,
+  profileAvailable,
+  profileError,
+  audienceId = "",
+  mode = "page",
+}: ChatProps) {
+  const embed = mode === "embed";
   const [turns, setTurns] = useState<Turn[]>(() => [openingTurn(profile)]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,6 +87,7 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
   const [fadeBottom, setFadeBottom] = useState(false);
   const [askBenByTurn, setAskBenByTurn] = useState<Record<string, AskBenStatus>>({});
   const [moreOpen, setMoreOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const moreRef = useRef<HTMLLIElement>(null);
@@ -292,22 +302,56 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <div className="flex flex-col lg:h-dvh lg:overflow-hidden">
-        <SiteHeader />
-        <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 gap-5 px-4 pt-4 sm:px-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[15.5rem_minmax(0,1fr)] lg:px-8">
-          <div
-            id="about"
-            className="order-2 min-h-0 border-t border-border/80 pt-6 pb-8 lg:order-1 lg:max-h-full lg:self-start lg:overflow-y-auto lg:border-t-0 lg:pt-3 lg:pb-4"
-          >
-            <p className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase lg:sr-only">
-              About me
+    <div className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}>
+      <div className="flex h-dvh flex-col overflow-hidden">
+        {embed ? (
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 px-3 py-2">
+            <p className="text-sm font-semibold tracking-tight">
+              TalkToBen <span className="text-brand">AI</span>
             </p>
-            <ProfileSidebar profile={profile} variant="rail" />
-          </div>
+            <a
+              href="https://talktoben.ai"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+            >
+              Open full site
+            </a>
+          </header>
+        ) : (
+          <SiteHeader
+            mobileAction={{
+              label: aboutOpen ? "Hide about" : "About Ben",
+              onClick: () => setAboutOpen((open) => !open),
+              expanded: aboutOpen,
+            }}
+          />
+        )}
+        <div
+          className={cn(
+            "relative mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 px-3 pt-3 sm:gap-5 sm:px-6 sm:pt-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden lg:px-8",
+            embed && "max-w-none px-3",
+          )}
+        >
+          {!embed ? (
+            <div
+              id="about"
+              className={cn(
+                "min-h-0 lg:order-1 lg:block lg:max-h-full lg:self-start lg:overflow-y-auto lg:pt-3 lg:pb-4",
+                aboutOpen
+                  ? "absolute inset-x-0 top-0 z-40 max-h-[min(70dvh,32rem)] overflow-y-auto border-b border-border/80 bg-background px-3 pt-3 pb-4 shadow-lg sm:px-6 lg:static lg:z-auto lg:max-h-full lg:overflow-y-auto lg:border-b-0 lg:bg-transparent lg:px-0 lg:pt-3 lg:pb-4 lg:shadow-none"
+                  : "hidden lg:block",
+              )}
+            >
+              <p className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase lg:sr-only">
+                About me
+              </p>
+              <ProfileSidebar profile={profile} variant="rail" />
+            </div>
+          ) : null}
 
-          <section className="order-1 flex min-h-[70dvh] min-w-0 flex-col gap-4 pb-4 lg:order-2 lg:min-h-0 lg:h-full lg:overflow-hidden">
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden pb-1">
+          <section className="relative flex min-h-0 min-w-0 flex-col gap-3 pb-3 sm:gap-4 sm:pb-4 lg:order-2 lg:h-full lg:overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pb-1 sm:gap-4">
               {!profileAvailable && profileError ? (
                 <p className="shrink-0 text-sm leading-6 text-muted-foreground">{profileError}</p>
               ) : null}
@@ -320,20 +364,20 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
                 </p>
               ) : null}
 
-              <ul className="grid shrink-0 gap-3 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
+              <ul className="flex shrink-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
                 {starterList.slice(0, 3).map((starter, index) => {
                   const prompt = starterPrompts[index % starterPrompts.length];
                   const Icon = prompt.Icon;
                   return (
-                    <li key={starter} className="min-w-0">
+                    <li key={starter} className="min-w-[12.5rem] shrink-0 sm:min-w-0">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void send(starter)}
-                        className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
                       >
                         <span
-                          className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                          className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
                           style={{
                             color: prompt.color,
                             backgroundColor: `color-mix(in srgb, ${prompt.color} 18%, transparent)`,
@@ -346,7 +390,7 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
                     </li>
                   );
                 })}
-                <li ref={moreRef} className="relative min-w-0">
+                <li ref={moreRef} className="relative min-w-[11rem] shrink-0 sm:min-w-0">
                   <button
                     type="button"
                     disabled={busy}
@@ -354,10 +398,10 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
                     aria-expanded={moreOpen}
                     aria-label="More questions"
                     onClick={() => setMoreOpen((open) => !open)}
-                    className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
                   >
                     <span
-                      className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
                       style={{
                         color: "var(--icon-starter-3)",
                         backgroundColor:
@@ -367,7 +411,7 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
                       <ListTree className="size-4" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1 text-sm leading-5 font-medium">
-                      More questions…
+                      More…
                     </span>
                     <ChevronDown
                       className={cn(
@@ -381,7 +425,7 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
                     <div
                       role="listbox"
                       aria-label="More questions"
-                      className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg"
+                      className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:inset-x-0"
                     >
                       <ul className="flex flex-col gap-0.5">
                         {moreStarters.map((question) => (
@@ -520,7 +564,7 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
 
             <form
               onSubmit={onSubmit}
-              className="shrink-0 rounded-xl border border-border bg-card px-2 py-1 shadow-none"
+              className="shrink-0 rounded-xl border border-border bg-background px-2 py-1"
             >
               <label htmlFor="chat-input" className="sr-only">
                 Message
@@ -553,6 +597,7 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
         </div>
       </div>
 
+      {!embed ? (
       <section id="under-the-hood" className="border-t border-border/80">
         <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <h2 className="mb-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -660,35 +705,54 @@ export function Chat({ profile, profileAvailable, profileError, audienceId = "" 
           </dl>
         </div>
       </section>
+      ) : null}
     </div>
   );
 }
 
-export function ChatLoading() {
+export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {}) {
+  const embed = mode === "embed";
   return (
-    <div className="flex flex-col bg-background lg:h-dvh lg:overflow-hidden">
-      <SiteHeader />
-      <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 gap-5 px-4 pt-4 sm:px-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[15.5rem_minmax(0,1fr)] lg:px-8">
-        <div className="hidden space-y-3 lg:block">
-          <div className="aspect-square w-full rounded-full bg-muted" />
-          <div className="h-6 w-16 rounded bg-muted" />
-          <div className="h-16 rounded bg-muted" />
-          <div className="grid grid-cols-2 gap-1.5">
-            <div className="h-8 rounded-xl bg-muted" />
-            <div className="h-8 rounded-xl bg-muted" />
-            <div className="h-8 rounded-xl bg-muted" />
-            <div className="h-8 rounded-xl bg-muted" />
+    <div className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}>
+      <div className="flex h-dvh flex-col overflow-hidden">
+        {embed ? (
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 px-3 py-2">
+            <p className="text-sm font-semibold tracking-tight">
+              TalkToBen <span className="text-brand">AI</span>
+            </p>
+          </header>
+        ) : (
+          <SiteHeader />
+        )}
+        <div
+          className={cn(
+            "mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 px-3 pt-3 sm:gap-5 sm:px-6 sm:pt-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden lg:px-8",
+            embed && "max-w-none",
+          )}
+        >
+          {!embed ? (
+            <div className="hidden space-y-3 lg:block">
+              <div className="aspect-square w-full rounded-full bg-muted" />
+              <div className="h-6 w-16 rounded bg-muted" />
+              <div className="h-16 rounded bg-muted" />
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="h-8 rounded-xl bg-muted" />
+                <div className="h-8 rounded-xl bg-muted" />
+                <div className="h-8 rounded-xl bg-muted" />
+                <div className="h-8 rounded-xl bg-muted" />
+              </div>
+            </div>
+          ) : null}
+          <div className="flex min-h-0 flex-col gap-3 pb-3 sm:gap-4 sm:pb-4">
+            <div className="flex gap-2 overflow-hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-3">
+              <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
+              <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
+              <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
+              <div className="h-12 min-w-[11rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
+            </div>
+            <div className="min-h-0 flex-1 rounded-2xl bg-muted" />
+            <div className="h-12 shrink-0 rounded-xl bg-muted" />
           </div>
-        </div>
-        <div className="flex min-h-[70dvh] flex-col gap-4 pb-4 lg:min-h-0">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="h-16 rounded-2xl bg-muted" />
-            <div className="h-16 rounded-2xl bg-muted" />
-            <div className="h-16 rounded-2xl bg-muted" />
-            <div className="h-16 rounded-2xl bg-muted" />
-          </div>
-          <div className="min-h-0 flex-1 rounded-2xl bg-muted" />
-          <div className="h-12 shrink-0 rounded-xl bg-muted" />
         </div>
       </div>
     </div>
