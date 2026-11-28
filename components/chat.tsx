@@ -1,0 +1,1000 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import Image from "next/image";
+import {
+  ArrowUp,
+  Bot,
+  Briefcase,
+  ChevronDown,
+  Code2,
+  ListTree,
+  Mail,
+  Target,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { ProfileSidebar } from "@/components/profile-sidebar";
+import { SiteHeader } from "@/components/site-header";
+import {
+  publicChatError,
+  streamChat,
+  submitAskBen,
+  type ChatMessage,
+} from "@/lib/chat";
+import {
+  moreStarters,
+  openingMessageFallback,
+  startersFallback,
+  type Profile,
+} from "@/lib/profile";
+
+type AskBenStatus = "idle" | "sending" | "sent" | "error";
+
+type ChatProps = {
+  profile: Profile;
+  profileAvailable: boolean;
+  profileError?: string;
+  /** Known audience overlay id from ?for= — sent with each chat turn. */
+  audienceId?: string;
+};
+
+type Turn = ChatMessage & {
+  id: string;
+  pending?: boolean;
+  at: string;
+  /** Display-only greeting — not sent to POST /api/chat. */
+  localOnly?: boolean;
+};
+
+const starterPrompts = [
+  { Icon: Briefcase, color: "var(--icon-starter-1)" },
+  { Icon: Code2, color: "var(--icon-starter-2)" },
+  { Icon: Target, color: "var(--icon-starter-4)" },
+] as const;
+
+function openingTurn(profile: Profile): Turn {
+  const content = profile.openingMessage.trim() || openingMessageFallback;
+  return {
+    id: "opening",
+    role: "assistant",
+    content,
+    at: formatClock(new Date()),
+    localOnly: true,
+  };
+}
+
+export function Chat({
+  profile,
+  profileAvailable,
+  profileError,
+  audienceId = "",
+}: ChatProps) {
+  const [turns, setTurns] = useState<Turn[]>(() => [openingTurn(profile)]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fadeTop, setFadeTop] = useState(false);
+  const [fadeBottom, setFadeBottom] = useState(false);
+  const [askBenByTurn, setAskBenByTurn] = useState<Record<string, AskBenStatus>>(
+    {},
+  );
+  const [moreOpen, setMoreOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const moreRef = useRef<HTMLLIElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const updateScrollFades = useCallback(() => {
+    const node = listRef.current;
+    if (!node) {
+      setFadeTop(false);
+      setFadeBottom(false);
+      return;
+    }
+    const maxScroll = node.scrollHeight - node.clientHeight;
+    if (maxScroll <= 1) {
+      setFadeTop(false);
+      setFadeBottom(false);
+      return;
+    }
+    setFadeTop(node.scrollTop > 4);
+    setFadeBottom(node.scrollTop < maxScroll - 4);
+  }, []);
+
+  const scrollToEnd = useCallback(() => {
+    const node = listRef.current;
+    if (node) {
+      node.scrollTop = node.scrollHeight;
+      updateScrollFades();
+    }
+  }, [updateScrollFades]);
+
+  useEffect(() => {
+    scrollToEnd();
+  }, [turns, error, scrollToEnd]);
+
+  const starterList =
+    profile.starters.length > 0 ? profile.starters : startersFallback;
+  const displayName = profile.displayName || profile.name;
+  const audience = profile.audience;
+  const activeAudienceId = audience?.id || audienceId;
+
+  useEffect(() => {
+    const node = listRef.current;
+    if (!node) {
+      return;
+    }
+    updateScrollFades();
+    node.addEventListener("scroll", updateScrollFades, { passive: true });
+    const observer = new ResizeObserver(() => updateScrollFades());
+    observer.observe(node);
+    return () => {
+      node.removeEventListener("scroll", updateScrollFades);
+      observer.disconnect();
+    };
+  }, [turns.length, updateScrollFades]);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) {
+      return;
+    }
+    function onPointerDown(event: MouseEvent) {
+      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+      }
+    }
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+      }
+    }
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [moreOpen]);
+
+  async function send(text: string) {
+    const content = text.trim();
+    if (!content || busy) {
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    // Drop a trailing failed user turn (no completed assistant reply) so roles
+    // stay alternating when the visitor asks something new after an error.
+    const baseTurns = (() => {
+      const ready = turns.filter((turn) => !turn.pending);
+      if (ready.length === 0) {
+        return ready;
+      }
+      const last = ready[ready.length - 1];
+      if (last.role === "user") {
+        return ready.slice(0, -1);
+      }
+      return ready;
+    })();
+
+    const history: ChatMessage[] = [
+      ...baseTurns
+        .filter((turn) => !turn.localOnly)
+        .map(({ role, content: body }) => ({ role, content: body })),
+      { role: "user", content },
+    ];
+    const userId = crypto.randomUUID();
+    const assistantId = crypto.randomUUID();
+    const at = formatClock(new Date());
+
+    setError(null);
+    setDraft("");
+    setBusy(true);
+    setTurns([
+      ...baseTurns,
+      { id: userId, role: "user", content, at },
+      { id: assistantId, role: "assistant", content: "", pending: true, at },
+    ]);
+
+    try {
+      await streamChat(
+        history,
+        {
+          signal: controller.signal,
+          onToken(token) {
+            setTurns((current) =>
+              current.map((turn) =>
+                turn.id === assistantId
+                  ? { ...turn, content: turn.content + token, pending: true }
+                  : turn,
+              ),
+            );
+          },
+          onDone() {
+            setTurns((current) =>
+              current.map((turn) =>
+                turn.id === assistantId ? { ...turn, pending: false } : turn,
+              ),
+            );
+          },
+        },
+        activeAudienceId || undefined,
+      );
+    } catch (caught) {
+      if (controller.signal.aborted) {
+        // Replaced by a newer send, or the component unmounted.
+        setTurns((current) =>
+          current.filter((turn) => turn.id !== assistantId && turn.id !== userId),
+        );
+        return;
+      }
+      setError(publicChatError());
+      setTurns((current) => {
+        const assistant = current.find((turn) => turn.id === assistantId);
+        if (assistant && assistant.content.trim() !== "") {
+          return current.map((turn) =>
+            turn.id === assistantId ? { ...turn, pending: false } : turn,
+          );
+        }
+        // Keep the user turn so Retry can resend; strip it on the next send.
+        return current.filter((turn) => turn.id !== assistantId);
+      });
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+      setBusy(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void send(draft);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void send(draft);
+    }
+  }
+
+  function retry() {
+    const lastUser = [...turns].reverse().find((turn) => turn.role === "user");
+    if (!lastUser) {
+      return;
+    }
+    setTurns((current) => {
+      const lastUserIndex = current.findLastIndex((turn) => turn.role === "user");
+      return lastUserIndex === -1 ? current : current.slice(0, lastUserIndex);
+    });
+    void send(lastUser.content);
+  }
+
+  async function forwardAskBen(
+    turnId: string,
+    question: string,
+    reply: string,
+  ) {
+    const trimmed = question.trim();
+    if (!trimmed) {
+      return;
+    }
+    setAskBenByTurn((current) => ({ ...current, [turnId]: "sending" }));
+    try {
+      await submitAskBen({ question: trimmed, reply });
+      setAskBenByTurn((current) => ({ ...current, [turnId]: "sent" }));
+    } catch {
+      setAskBenByTurn((current) => ({ ...current, [turnId]: "error" }));
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <div className="flex flex-col lg:h-dvh lg:overflow-hidden">
+        <SiteHeader />
+        <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 gap-5 px-4 pt-4 sm:px-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[15.5rem_minmax(0,1fr)] lg:px-8">
+          <div
+            id="about"
+            className="order-2 min-h-0 border-t border-border/80 pt-6 pb-8 lg:order-1 lg:max-h-full lg:self-start lg:overflow-y-auto lg:border-t-0 lg:pt-3 lg:pb-4"
+          >
+            <p className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase lg:sr-only">
+              About me
+            </p>
+            <ProfileSidebar profile={profile} variant="rail" />
+          </div>
+
+          <section className="order-1 flex min-h-[70dvh] min-w-0 flex-col gap-4 pb-4 lg:order-2 lg:min-h-0 lg:h-full lg:overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden pb-1">
+              {!profileAvailable && profileError ? (
+                <p className="shrink-0 text-sm leading-6 text-muted-foreground">
+                  {profileError}
+                </p>
+              ) : null}
+
+              {audience ? (
+                <p className="shrink-0 rounded-xl border border-border/80 bg-muted/30 px-3 py-2 text-sm leading-6 text-muted-foreground">
+                  Tailored for{" "}
+                  <span className="font-medium text-foreground">
+                    {audience.company}
+                  </span>
+                  <span className="text-muted-foreground"> — {audience.label}</span>
+                </p>
+              ) : null}
+
+              <ul className="grid shrink-0 gap-3 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
+                {starterList.slice(0, 3).map((starter, index) => {
+                  const prompt = starterPrompts[index % starterPrompts.length];
+                  const Icon = prompt.Icon;
+                  return (
+                    <li key={starter} className="min-w-0">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void send(starter)}
+                        className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <span
+                          className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                          style={{
+                            color: prompt.color,
+                            backgroundColor: `color-mix(in srgb, ${prompt.color} 18%, transparent)`,
+                          }}
+                        >
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <span className="text-sm leading-5 font-medium">{starter}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+                <li ref={moreRef} className="relative min-w-0">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-haspopup="listbox"
+                    aria-expanded={moreOpen}
+                    aria-label="More questions"
+                    onClick={() => setMoreOpen((open) => !open)}
+                    className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span
+                      className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                      style={{
+                        color: "var(--icon-starter-3)",
+                        backgroundColor:
+                          "color-mix(in srgb, var(--icon-starter-3) 18%, transparent)",
+                      }}
+                    >
+                      <ListTree className="size-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm leading-5 font-medium">
+                      More questions…
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "size-4 shrink-0 text-muted-foreground transition-transform",
+                        moreOpen && "rotate-180",
+                      )}
+                      aria-hidden
+                    />
+                  </button>
+                  {moreOpen ? (
+                    <div
+                      role="listbox"
+                      aria-label="More questions"
+                      className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg"
+                    >
+                      <ul className="flex flex-col gap-0.5">
+                        {moreStarters.map((question) => (
+                          <li key={question}>
+                            <button
+                              type="button"
+                              role="option"
+                              className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
+                              onClick={() => {
+                                setMoreOpen(false);
+                                void send(question);
+                              }}
+                            >
+                              {question}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </li>
+              </ul>
+
+              <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card/40 pr-2.5 sm:pr-3">
+                <div
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute inset-x-0 top-0 z-10 h-4 bg-gradient-to-b from-card to-transparent transition-opacity duration-200 sm:h-5",
+                    fadeTop ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                <div
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4 bg-gradient-to-t from-card to-transparent transition-opacity duration-200 sm:h-5",
+                    fadeBottom ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                <div
+                  ref={listRef}
+                  className="chat-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto py-4 pl-4 sm:py-5 sm:pl-5"
+                  aria-live="polite"
+                >
+                  <ul className="flex min-w-0 flex-col gap-3">
+                      {turns.map((turn, index) => {
+                        const priorUser = [...turns.slice(0, index)]
+                          .reverse()
+                          .find((item) => item.role === "user" && !item.localOnly);
+                        const showAskBen =
+                          turn.role === "assistant" &&
+                          !turn.pending &&
+                          !turn.localOnly &&
+                          Boolean(turn.content) &&
+                          looksLikeUnknownAnswer(turn.content);
+                        const askBenStatus = askBenByTurn[turn.id] ?? "idle";
+                        return (
+                        <ChatBubble
+                          key={turn.id}
+                          className={
+                            turn.role === "user"
+                              ? "border-border bg-muted/50 dark:border-border dark:bg-muted"
+                              : "border-border bg-card dark:border-border/80 dark:bg-background/60"
+                          }
+                        >
+                          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                            {turn.role === "assistant" && profile.photoUrl ? (
+                              <Image
+                                src={profile.photoUrl}
+                                alt=""
+                                width={28}
+                                height={28}
+                                className="size-7 rounded-full object-cover"
+                              />
+                            ) : (
+                              <span className="flex size-7 items-center justify-center rounded-full bg-brand/15 text-brand">
+                                {turn.role === "user" ? (
+                                  <UserRound className="size-3.5" aria-hidden />
+                                ) : (
+                                  <Bot className="size-3.5" aria-hidden />
+                                )}
+                              </span>
+                            )}
+                            <span className="font-medium text-foreground">
+                              {turn.role === "user" ? "You" : `${displayName} (AI)`}
+                            </span>
+                            <span aria-hidden>·</span>
+                            <time>{turn.at}</time>
+                          </div>
+                          {turn.role === "assistant" ? (
+                            <AssistantReply
+                              text={turn.content}
+                              pending={Boolean(turn.pending)}
+                              showAskBen={showAskBen}
+                              askBenStatus={askBenStatus}
+                              onAskBen={() => {
+                                void forwardAskBen(
+                                  turn.id,
+                                  priorUser?.content ?? "",
+                                  turn.content,
+                                );
+                              }}
+                              onProgress={scrollToEnd}
+                            />
+                          ) : (
+                            <p className="whitespace-pre-wrap break-words text-sm leading-7">
+                              <LinkedText text={turn.content} />
+                            </p>
+                          )}
+                        </ChatBubble>
+                        );
+                      })}
+                    </ul>
+                </div>
+              </div>
+
+              {error ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-100"
+                >
+                  <TriangleAlert
+                    className="size-4 shrink-0 text-amber-600 dark:text-amber-300"
+                    aria-hidden
+                  />
+                  <p className="min-w-0 flex-1 leading-6">{error}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={retry}
+                    disabled={busy}
+                    className="cursor-pointer border-amber-500/50 bg-background/70 hover:bg-background disabled:cursor-not-allowed dark:border-amber-400/40"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+
+            <form
+              onSubmit={onSubmit}
+              className="shrink-0 rounded-xl border border-border bg-card px-2 py-1 shadow-none"
+            >
+              <label htmlFor="chat-input" className="sr-only">
+                Message
+              </label>
+              <div className="flex items-center gap-2">
+                <textarea
+                  id="chat-input"
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={onKeyDown}
+                  rows={1}
+                  maxLength={4000}
+                  disabled={busy}
+                  placeholder="Ask about experience, skills, projects, or career direction..."
+                  className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
+                />
+                <Button
+                  type="submit"
+                  size="icon-sm"
+                  disabled={busy || draft.trim() === ""}
+                  className="rounded-full bg-brand text-brand-foreground hover:bg-brand/90"
+                  aria-label={busy ? "Sending" : "Send message"}
+                >
+                  <ArrowUp />
+                </Button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <section
+        id="under-the-hood"
+        className="border-t border-border/80"
+      >
+        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <h2 className="mb-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Under the Hood
+          </h2>
+          <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
+            <p>
+              TalkToBen is a full-stack AI chat built with Next.js, TypeScript,
+              and Go. It streams answers about Ben’s experience from a curated
+              knowledge base — not a live conversation with Ben himself.
+            </p>
+            <p>
+              The frontend and Go API deploy independently. The browser holds
+              the session transcript and sends it with each turn; replies stream
+              back over Server-Sent Events (SSE). Approved Markdown notes and
+              profile JSON are embedded into the model prompt at request time
+              (prompt grounding, not RAG).
+            </p>
+          </div>
+
+          <figure className="mt-8 max-w-4xl" aria-label="TalkToBen architecture">
+            <figcaption className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+              Architecture
+            </figcaption>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-0">
+              <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
+                <p className="text-sm font-medium text-foreground">
+                  Next.js + React
+                </p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  UI · session transcript · streaming display
+                </p>
+              </div>
+              <div
+                className="flex items-center justify-center px-2 text-xs text-muted-foreground sm:w-16 sm:flex-col sm:px-0"
+                aria-hidden
+              >
+                <span className="hidden sm:block">HTTP</span>
+                <span className="hidden sm:block">SSE</span>
+                <span className="sm:hidden">↓ HTTP / SSE</span>
+                <span className="hidden text-lg leading-none sm:mt-1 sm:block">
+                  →
+                </span>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
+                <p className="text-sm font-medium text-foreground">Go API</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Validation · orchestration · keys stay server-side
+                </p>
+              </div>
+              <div
+                className="flex items-center justify-center px-2 text-xs text-muted-foreground sm:w-12 sm:flex-col sm:px-0"
+                aria-hidden
+              >
+                <span className="sm:hidden">↓</span>
+                <span className="hidden text-lg leading-none sm:block">→</span>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
+                <p className="text-sm font-medium text-foreground">OpenAI</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Response generation in streamed chunks
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+              <div className="hidden sm:block" aria-hidden />
+              <div className="hidden sm:block" aria-hidden />
+              <div className="border border-border/80 px-4 py-3">
+                <p className="text-sm font-medium text-foreground">
+                  Knowledge base
+                </p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Markdown + JSON in the system prompt (not RAG). Loaded by the
+                  Go API before the OpenAI call.
+                </p>
+              </div>
+            </div>
+          </figure>
+
+          <dl className="mt-8 grid max-w-4xl gap-5 sm:grid-cols-2">
+            <div className="border-t border-border/80 pt-4">
+              <dt className="text-sm font-medium text-foreground">Frontend</dt>
+              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                Next.js App Router and React. Server Components load the public
+                profile; Client Components own the chat UI, composer, and
+                in-memory transcript.
+              </dd>
+            </div>
+            <div className="border-t border-border/80 pt-4">
+              <dt className="text-sm font-medium text-foreground">API</dt>
+              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                A standalone Go service exposes{" "}
+                <span className="font-mono text-xs text-foreground/80">
+                  GET /api/profile
+                </span>{" "}
+                and{" "}
+                <span className="font-mono text-xs text-foreground/80">
+                  POST /api/chat
+                </span>
+                , with request validation and body size limits. OpenAI
+                credentials never reach the browser.
+              </dd>
+            </div>
+            <div className="border-t border-border/80 pt-4">
+              <dt className="text-sm font-medium text-foreground">Streaming</dt>
+              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                Replies stream as SSE chunks so visitors can read while the
+                model is still generating. The browser can cancel an in-flight
+                request; TalkToBen does not persist full chat transcripts in its
+                own database.
+              </dd>
+            </div>
+            <div className="border-t border-border/80 pt-4">
+              <dt className="text-sm font-medium text-foreground">Knowledge</dt>
+              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                Approved Markdown notes and profile JSON are embedded in the
+                system prompt. If a topic is not covered, the assistant says so
+                instead of inventing details.
+              </dd>
+            </div>
+          </dl>
+
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function ChatLoading() {
+  return (
+    <div className="flex flex-col bg-background lg:h-dvh lg:overflow-hidden">
+      <SiteHeader />
+      <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 gap-5 px-4 pt-4 sm:px-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[15.5rem_minmax(0,1fr)] lg:px-8">
+        <div className="hidden space-y-3 lg:block">
+          <div className="aspect-square w-full rounded-full bg-muted" />
+          <div className="h-6 w-16 rounded bg-muted" />
+          <div className="h-16 rounded bg-muted" />
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="h-8 rounded-xl bg-muted" />
+            <div className="h-8 rounded-xl bg-muted" />
+            <div className="h-8 rounded-xl bg-muted" />
+            <div className="h-8 rounded-xl bg-muted" />
+          </div>
+        </div>
+        <div className="flex min-h-[70dvh] flex-col gap-4 pb-4 lg:min-h-0">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="h-16 rounded-2xl bg-muted" />
+            <div className="h-16 rounded-2xl bg-muted" />
+            <div className="h-16 rounded-2xl bg-muted" />
+            <div className="h-16 rounded-2xl bg-muted" />
+          </div>
+          <div className="min-h-0 flex-1 rounded-2xl bg-muted" />
+          <div className="h-12 shrink-0 rounded-xl bg-muted" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChatBubble({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setEntered(true);
+      return;
+    }
+    // Double rAF so the browser paints opacity-0 before transitioning in.
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => setEntered(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+    };
+  }, []);
+
+  return (
+    <li
+      className={cn(
+        "min-w-0 overflow-hidden rounded-2xl border px-4 py-3 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+        entered
+          ? "translate-y-0 opacity-100"
+          : "translate-y-2 opacity-0",
+        className,
+      )}
+    >
+      {children}
+    </li>
+  );
+}
+
+function formatClock(date: Date): string {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+const chatLinkClassName =
+  "font-medium text-brand underline-offset-2 hover:underline";
+
+function LinkedText({ text }: { text: string }) {
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  const pattern = /https?:\/\/[^\s]+|\bUnder the Hood\b/g;
+  for (const match of text.matchAll(pattern)) {
+    const raw = match[0];
+    const index = match.index ?? 0;
+    if (index > lastIndex) {
+      nodes.push(text.slice(lastIndex, index));
+    }
+    if (raw === "Under the Hood") {
+      nodes.push(
+        <a
+          key={`${index}-under-the-hood`}
+          href="#under-the-hood"
+          className={chatLinkClassName}
+          onClick={(event) => {
+            event.preventDefault();
+            const target = document.querySelector("#under-the-hood");
+            if (target instanceof HTMLElement) {
+              target.scrollIntoView({ behavior: "smooth", block: "start" });
+              window.history.replaceState(null, "", "#under-the-hood");
+            }
+          }}
+        >
+          Under the Hood
+        </a>,
+      );
+    } else {
+      const trimmed = raw.replace(/[),.;:!?]+$/u, "");
+      const trailing = raw.slice(trimmed.length);
+      nodes.push(
+        <a
+          key={`${index}-${trimmed}`}
+          href={trimmed}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={chatLinkClassName}
+        >
+          {trimmed.replace(/^https?:\/\//, "")}
+        </a>,
+      );
+      if (trailing) {
+        nodes.push(trailing);
+      }
+    }
+    lastIndex = index + raw.length;
+  }
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+  return <>{nodes.length > 0 ? nodes : text}</>;
+}
+
+function looksLikeUnknownAnswer(content: string): boolean {
+  return /not in (my |the )?(public |published )?notes|not (coming |in my )?mind|can('t|’t|not) remember|offhand|have to ask (the real )?Ben|I('ll| will) have to ask (the real )?Ben|don('t|’t) have (that |it |that one )?(written|locked|documented)|written down/i.test(
+    content,
+  );
+}
+
+function PendingDots() {
+  const [frame, setFrame] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setFrame((current) => (current + 1) % 3);
+    }, 400);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <span aria-label="Waiting for reply" className="inline-block min-w-[1.5em]">
+      {".".repeat(frame + 1)}
+    </span>
+  );
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function AssistantReply({
+  text,
+  pending,
+  showAskBen,
+  askBenStatus,
+  onAskBen,
+  onProgress,
+}: {
+  text: string;
+  pending: boolean;
+  showAskBen: boolean;
+  askBenStatus: AskBenStatus;
+  onAskBen: () => void;
+  onProgress: () => void;
+}) {
+  const [typedDone, setTypedDone] = useState(() => prefersReducedMotion());
+
+  if (!text && pending) {
+    return (
+      <p className="whitespace-pre-wrap break-words text-sm leading-7">
+        <PendingDots />
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <p className="whitespace-pre-wrap break-words text-sm leading-7">
+        <TypewriterText
+          text={text}
+          onProgress={onProgress}
+          onDoneChange={setTypedDone}
+        />
+      </p>
+      {showAskBen && typedDone && !pending ? (
+        <div className="mt-3 border-t border-border/70 pt-3">
+          {askBenStatus === "sent" ? (
+            <p className="text-xs text-muted-foreground">
+              Sent to the real Ben — thanks for the question.
+            </p>
+          ) : (
+            <button
+              type="button"
+              disabled={askBenStatus === "sending"}
+              onClick={onAskBen}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-brand transition-colors hover:underline disabled:cursor-wait disabled:opacity-70"
+            >
+              <Mail className="size-3.5" aria-hidden />
+              {askBenStatus === "sending"
+                ? "Sending…"
+                : askBenStatus === "error"
+                  ? "Retry send to Ben"
+                  : "Send this question to the real Ben"}
+            </button>
+          )}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Reveal assistant text at a steady typing pace (follows SSE as it grows). */
+function TypewriterText({
+  text,
+  onProgress,
+  onDoneChange,
+}: {
+  text: string;
+  onProgress?: () => void;
+  onDoneChange?: (done: boolean) => void;
+}) {
+  const reducedRef = useRef(prefersReducedMotion());
+  const [count, setCount] = useState(() =>
+    reducedRef.current ? text.length : 0,
+  );
+  const prevTextRef = useRef(text);
+
+  useEffect(() => {
+    const prev = prevTextRef.current;
+    prevTextRef.current = text;
+    if (reducedRef.current) {
+      setCount(text.length);
+      return;
+    }
+    if (text.startsWith(prev) || prev.startsWith(text)) {
+      setCount((current) => Math.min(current, text.length));
+      return;
+    }
+    setCount(0);
+  }, [text]);
+
+  useEffect(() => {
+    onDoneChange?.(reducedRef.current || count >= text.length);
+  }, [count, text.length, onDoneChange]);
+
+  useEffect(() => {
+    if (reducedRef.current || count >= text.length) {
+      return;
+    }
+    const nextChar = text[count] ?? "";
+    const step =
+      nextChar === "\n" || /[.,!?;:]/.test(nextChar) ? 1 : nextChar === " " ? 1 : 2;
+    const delay =
+      nextChar === "\n" ? 140 : /[.,!?;:]/.test(nextChar) ? 90 : nextChar === " " ? 32 : 28;
+    const id = window.setTimeout(() => {
+      setCount((current) => Math.min(current + step, text.length));
+      onProgress?.();
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [count, text, onProgress]);
+
+  const shown = text.slice(0, Math.min(count, text.length));
+  const typing = !reducedRef.current && count < text.length;
+
+  return (
+    <>
+      <LinkedText text={shown} />
+      {typing ? (
+        <span
+          className="type-caret ml-0.5 inline-block h-[1em] w-[0.08em] translate-y-[0.1em] bg-foreground align-baseline"
+          aria-hidden
+        />
+      ) : null}
+    </>
+  );
+}

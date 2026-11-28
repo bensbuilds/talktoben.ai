@@ -1,0 +1,64 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { Chat, ChatLoading } from "@/components/chat";
+import {
+  getProfile,
+  normalizeAudienceId,
+  unavailableProfile,
+  type Profile,
+} from "@/lib/profile";
+
+type HomeProps = {
+  searchParams: Promise<{ for?: string | string[] }>;
+};
+
+export default function Home({ searchParams }: HomeProps) {
+  return (
+    <Suspense fallback={<ChatLoading />}>
+      <ChatFromProfile searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ChatFromProfile({
+  searchParams,
+}: {
+  searchParams: Promise<{ for?: string | string[] }>;
+}) {
+  // Keep the chat shell out of the static prerender so `next build` does not
+  // need the API, and each visit reads the latest public profile.
+  await connection();
+  const params = await searchParams;
+  const rawFor = Array.isArray(params.for) ? params.for[0] : params.for;
+  const audienceId = normalizeAudienceId(rawFor);
+  const loaded = await loadChatProfile(audienceId);
+  if (!loaded.ok) {
+    return (
+      <Chat
+        profile={unavailableProfile(loaded.message)}
+        profileAvailable={false}
+        profileError={loaded.message}
+        audienceId={audienceId}
+      />
+    );
+  }
+  return (
+    <Chat
+      profile={loaded.profile}
+      profileAvailable
+      audienceId={loaded.profile.audience?.id ?? audienceId}
+    />
+  );
+}
+
+async function loadChatProfile(
+  audienceId: string,
+): Promise<{ ok: true; profile: Profile } | { ok: false; message: string }> {
+  try {
+    return { ok: true, profile: await getProfile(audienceId || undefined) };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "The profile could not be loaded.";
+    return { ok: false, message };
+  }
+}

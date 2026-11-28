@@ -1,0 +1,295 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.97 0.01 250);
+  --foreground: oklch(0.22 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.02 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.02 255);
+  --primary: oklch(0.55 0.18 255);
+  --primary-foreground: oklch(0.99 0.01 255);
+  --secondary: oklch(0.94 0.015 255);
+  --secondary-foreground: oklch(0.28 0.03 255);
+  --muted: oklch(0.94 0.012 255);
+  --muted-foreground: oklch(0.48 0.02 255);
+  --accent: oklch(0.94 0.02 255);
+  --accent-foreground: oklch(0.28 0.04 255);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.88 0.015 255);
+  --input: oklch(0.9 0.012 255);
+  --ring: oklch(0.55 0.18 255);
+  --brand: oklch(0.55 0.18 255);
+  --brand-foreground: oklch(0.99 0.01 255);
+  --chart-1: oklch(0.55 0.18 255);
+  --chart-2: oklch(0.65 0.12 230);
+  --chart-3: oklch(0.45 0.08 255);
+  --chart-4: oklch(0.7 0.05 250);
+  --chart-5: oklch(0.35 0.05 255);
+  --radius: 0.9rem;
+  --sidebar: oklch(0.99 0.005 255);
+  --sidebar-foreground: oklch(0.22 0.02 255);
+  --sidebar-primary: oklch(0.55 0.18 255);
+  --sidebar-primary-foreground: oklch(0.99 0.01 255);
+  --sidebar-accent: oklch(0.94 0.015 255);
+  --sidebar-accent-foreground: oklch(0.28 0.03 255);
+  --sidebar-border: oklch(0.88 0.015 255);
+  --sidebar-ring: oklch(0.55 0.18 255);
+  --icon-email: #b8760b;
+  --icon-linkedin: #0a66c2;
+  --icon-github: #24292f;
+  --icon-phone: #1d7a38;
+  --icon-website: #5b4fc9;
+  --icon-pdf: #c43d2e;
+  --icon-word: #2b579a;
+  --icon-starter-1: #b18416;
+  --icon-starter-2: #3d6ec4;
+  --icon-starter-3: #148f88;
+  --icon-starter-4: #c45a2a;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.18 0.02 255);
+  --foreground: oklch(0.97 0.01 255);
+  --card: oklch(0.23 0.02 255);
+  --card-foreground: oklch(0.97 0.01 255);
+  --popover: oklch(0.23 0.02 255);
+  --popover-foreground: oklch(0.97 0.01 255);
+  --primary: oklch(0.62 0.19 255);
+  --primary-foreground: oklch(0.99 0.01 255);
+  --secondary: oklch(0.28 0.02 255);
+  --secondary-foreground: oklch(0.95 0.01 255);
+  --muted: oklch(0.28 0.02 255);
+  --muted-foreground: oklch(0.72 0.02 255);
+  --accent: oklch(0.3 0.03 255);
+  --accent-foreground: oklch(0.97 0.01 255);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.34 0.02 255);
+  --input: oklch(0.3 0.02 255);
+  --ring: oklch(0.62 0.19 255);
+  --brand: oklch(0.62 0.19 255);
+  --brand-foreground: oklch(0.99 0.01 255);
+  --chart-1: oklch(0.62 0.19 255);
+  --chart-2: oklch(0.7 0.12 230);
+  --chart-3: oklch(0.5 0.08 255);
+  --chart-4: oklch(0.75 0.05 250);
+  --chart-5: oklch(0.4 0.05 255);
+  --sidebar: oklch(0.22 0.02 255);
+  --sidebar-foreground: oklch(0.97 0.01 255);
+  --sidebar-primary: oklch(0.62 0.19 255);
+  --sidebar-primary-foreground: oklch(0.99 0.01 255);
+  --sidebar-accent: oklch(0.28 0.02 255);
+  --sidebar-accent-foreground: oklch(0.97 0.01 255);
+  --sidebar-border: oklch(0.34 0.02 255);
+  --sidebar-ring: oklch(0.62 0.19 255);
+  --icon-email: #e2a23a;
+  --icon-linkedin: #70b5f9;
+  --icon-github: #eef2f5;
+  --icon-phone: #4cba5e;
+  --icon-website: #a89bff;
+  --icon-pdf: #e85d4c;
+  --icon-word: #5b9bd5;
+  --icon-starter-1: #e6c15c;
+  --icon-starter-2: #8eb6ff;
+  --icon-starter-3: #3ec8c0;
+  --icon-starter-4: #e28a5a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Keep unlayered so Chromium picks these over the OS scrollbar chrome. */
+.chat-scroll {
+  /* Same as pl-4 / sm:pl-5 so bubble→scrollbar matches left edge→bubble. */
+  padding-inline-end: 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 55%, transparent)
+    transparent;
+}
+
+@media (min-width: 640px) {
+  .chat-scroll {
+    padding-inline-end: 1.25rem;
+  }
+}
+
+.chat-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+/* Windows Chromium/Edge still paints OS arrow buttons unless every variant is zeroed. */
+.chat-scroll::-webkit-scrollbar-button {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: block !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.chat-scroll::-webkit-scrollbar-button:single-button,
+.chat-scroll::-webkit-scrollbar-button:double-button,
+.chat-scroll::-webkit-scrollbar-button:vertical:decrement,
+.chat-scroll::-webkit-scrollbar-button:vertical:increment,
+.chat-scroll::-webkit-scrollbar-button:horizontal:decrement,
+.chat-scroll::-webkit-scrollbar-button:horizontal:increment,
+.chat-scroll::-webkit-scrollbar-button:start:decrement,
+.chat-scroll::-webkit-scrollbar-button:start:increment,
+.chat-scroll::-webkit-scrollbar-button:end:decrement,
+.chat-scroll::-webkit-scrollbar-button:end:increment,
+.chat-scroll::-webkit-scrollbar-button:vertical:start:decrement,
+.chat-scroll::-webkit-scrollbar-button:vertical:start:increment,
+.chat-scroll::-webkit-scrollbar-button:vertical:end:decrement,
+.chat-scroll::-webkit-scrollbar-button:vertical:end:increment {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: block !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+
+.chat-scroll::-webkit-scrollbar-track {
+  /* Inset the track so the thumb doesn't run edge-to-edge. */
+  margin-block: 12px;
+  background: transparent;
+  border: none;
+}
+
+.chat-scroll::-webkit-scrollbar-track-piece {
+  background: transparent;
+  margin: 0;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--muted-foreground) 42%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--muted-foreground) 68%, transparent);
+}
+
+.chat-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@keyframes type-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.type-caret {
+  animation: type-caret-blink 1s step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .type-caret {
+    animation: none;
+  }
+}
+
+.portrait-frame {
+  /* Soft outer glow — lives on a wrapper without overflow:hidden so it isn’t clipped. */
+  box-shadow: 0 0 28px color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+.dark .portrait-frame {
+  box-shadow: 0 0 32px color-mix(in oklab, var(--muted-foreground) 22%, transparent);
+}
+
+.portrait-frame-media::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* Smooth circular vignette (inset box-shadow was cutting off at the top). */
+  background: radial-gradient(
+    circle at center,
+    transparent 52%,
+    color-mix(in oklab, var(--background) 55%, transparent) 78%,
+    color-mix(in oklab, var(--background) 88%, transparent) 100%
+  );
+}

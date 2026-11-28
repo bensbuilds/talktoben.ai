@@ -1,0 +1,194 @@
+// Public career profile returned by GET /api/profile.
+// Field names match services/api/openapi.yaml.
+
+export type FocusArea = {
+  title: string;
+  detail: string;
+};
+
+export type ProfileLinks = {
+  email: string;
+  linkedin: string;
+  github: string;
+  phone: string;
+  website: string;
+};
+
+export type AudienceMeta = {
+  id: string;
+  label: string;
+  company: string;
+};
+
+export type Profile = {
+  name: string;
+  displayName: string;
+  headline: string;
+  location: string;
+  summary: string;
+  photoUrl: string;
+  disclosure: string;
+  placeholder: boolean;
+  focusAreas: FocusArea[];
+  skills: string[];
+  starters: string[];
+  openingMessage: string;
+  links: ProfileLinks;
+  audience?: AudienceMeta;
+};
+
+/** Shown when the API cannot be reached. Keep this aligned with profile.json. */
+export const disclosureFallback =
+  "You are talking with an AI representation of Benjamin, not with Benjamin directly.";
+
+export const startersFallback = [
+  "Tell me about your experience.",
+  "What's your tech stack?",
+  "What's next for your career?",
+];
+
+/** Extra prompts shown in the “Other questions” dropdown. */
+export const moreStarters = [
+  "What's an engineering accomplishment you're proud of?",
+  "What's your experience with APIs and integrations?",
+  "How do you approach reliability and cost in production systems?",
+  "How are you using AI in your work?",
+  "How do you approach system design?",
+  "What's the most interesting problem you've solved?",
+  "How do you collaborate with other engineers?",
+  "What's something your résumé doesn't tell me?",
+] as const;
+
+export const openingMessageFallback =
+  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a starter above, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are in About Me on the left (or below on a phone). Happy you're here.";
+
+export const profileFallback: Profile = {
+  name: "Benjamin",
+  displayName: "Ben",
+  headline: "Senior Software Engineer",
+  location: "Columbus, Ohio",
+  summary:
+    "Over 10 years of engineering experience in bank data integrations, service modernization, scalability, and cost optimization. Contributed to scaling a consumer product from thousands to millions of customers.",
+  photoUrl: "/images/portraits/portrait.jpg",
+  disclosure: disclosureFallback,
+  placeholder: true,
+  focusAreas: [],
+  skills: [],
+  starters: startersFallback,
+  openingMessage: openingMessageFallback,
+  links: {
+    email: "greggbj@gmail.com",
+    linkedin: "https://www.linkedin.com/in/benjamin-gregg/",
+    github: "https://github.com/bensbuilds",
+    phone: "+16148049208",
+    website: "https://whoisben.dev",
+  },
+};
+
+export function unavailableProfile(message: string): Profile {
+  return { ...profileFallback, summary: message || profileFallback.summary };
+}
+
+export function apiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "development") {
+    return "http://localhost:8080";
+  }
+  throw new Error("NEXT_PUBLIC_API_BASE_URL is required");
+}
+
+export function normalizeAudienceId(value: string | undefined | null): string {
+  const id = (value ?? "").trim().toLowerCase();
+  if (!id || id.length > 64) {
+    return "";
+  }
+  if (!/^[a-z][a-z0-9-]*$/.test(id)) {
+    return "";
+  }
+  return id;
+}
+
+export async function getProfile(audienceId?: string): Promise<Profile> {
+  const base = apiBaseUrl();
+  const forId = normalizeAudienceId(audienceId);
+  const url = forId
+    ? `${base}/api/profile?for=${encodeURIComponent(forId)}`
+    : `${base}/api/profile`;
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    throw new Error(
+      `The TalkToBen API at ${base} did not respond. Start it with: go run ./cmd/server`,
+    );
+  }
+  if (!response.ok) {
+    throw new Error(`The TalkToBen API at ${base} returned HTTP ${response.status}.`);
+  }
+  const body: unknown = await response.json();
+  if (!isProfile(body)) {
+    throw new Error("The TalkToBen API returned a profile the site does not understand.");
+  }
+  return body;
+}
+
+function isProfile(value: unknown): value is Profile {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.name === "string" &&
+    typeof value.displayName === "string" &&
+    typeof value.headline === "string" &&
+    typeof value.location === "string" &&
+    typeof value.summary === "string" &&
+    typeof value.photoUrl === "string" &&
+    value.photoUrl.trim() !== "" &&
+    typeof value.disclosure === "string" &&
+    typeof value.placeholder === "boolean" &&
+    Array.isArray(value.focusAreas) &&
+    value.focusAreas.every(isFocusArea) &&
+    Array.isArray(value.skills) &&
+    value.skills.every((skill) => typeof skill === "string") &&
+    Array.isArray(value.starters) &&
+    value.starters.every((starter) => typeof starter === "string" && starter.trim() !== "") &&
+    typeof value.openingMessage === "string" &&
+    value.openingMessage.trim() !== "" &&
+    isLinks(value.links) &&
+    (value.audience === undefined || isAudienceMeta(value.audience))
+  );
+}
+
+function isAudienceMeta(value: unknown): value is AudienceMeta {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.label === "string" &&
+    typeof value.company === "string"
+  );
+}
+
+function isLinks(value: unknown): value is ProfileLinks {
+  return (
+    isRecord(value) &&
+    typeof value.email === "string" &&
+    typeof value.linkedin === "string" &&
+    typeof value.github === "string" &&
+    typeof value.phone === "string" &&
+    typeof value.website === "string"
+  );
+}
+
+function isFocusArea(value: unknown): value is FocusArea {
+  return isRecord(value) && typeof value.title === "string" && typeof value.detail === "string";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}

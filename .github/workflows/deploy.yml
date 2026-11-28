@@ -1,0 +1,73 @@
+name: Deploy web image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  ECR_REPOSITORY: talktoben-web
+  # Baked into the Next.js client bundle at image build time.
+  NEXT_PUBLIC_API_BASE_URL: https://ta-6963d15ec9a74f99817cc152ca13b4b9.ecs.us-east-2.on.aws
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::513594860898:role/talktoben-github-actions-ecr
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        id: build
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker build \
+            --build-arg "NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL" \
+            -t "$IMAGE_URI" \
+            -t "$REGISTRY/$ECR_REPOSITORY:latest" \
+            .
+          docker push "$IMAGE_URI"
+          docker push "$REGISTRY/$ECR_REPOSITORY:latest"
+          echo "image_uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+
+      - name: Roll out ECS Express service (if it exists)
+        env:
+          IMAGE_URI: ${{ steps.build.outputs.image_uri }}
+          SERVICE_ARN: arn:aws:ecs:us-east-2:513594860898:service/default/talktoben-web
+        run: |
+          if ! aws ecs describe-express-gateway-service --service-arn "$SERVICE_ARN" >/tmp/web-svc.json 2>/dev/null; then
+            echo "Express service not created yet — skip rollout"
+            exit 0
+          fi
+          cat > /tmp/web-container.json <<EOF
+          {
+            "image": "$IMAGE_URI",
+            "containerPort": 3000,
+            "environment": [
+              {"name": "PORT", "value": "3000"},
+              {"name": "HOSTNAME", "value": "0.0.0.0"}
+            ]
+          }
+          EOF
+          aws ecs update-express-gateway-service \
+            --service-arn "$SERVICE_ARN" \
+            --primary-container file:///tmp/web-container.json \
+            --query "service.status.statusCode" \
+            --output text
