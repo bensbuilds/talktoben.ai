@@ -110,14 +110,14 @@ curl.exe -sS https://api.talktoben.ai/health
 curl.exe -sS https://api.talktoben.ai/api/profile
 curl.exe -sS -o NUL -w "%{http_code}" https://talktoben.ai/embed
 curl.exe -sS https://python.talktoben.ai/health
-curl.exe -sS https://api-python.talktoben.ai/health
-curl.exe -sS https://api-python.talktoben.ai/api/profile
+curl.exe -sS https://api.python.talktoben.ai/health
+curl.exe -sS https://api.python.talktoben.ai/api/profile
 ```
 
 In a browser:
 
 1. Open `https://talktoben.ai` — send a starter; stream should work (Go API / CORS).
-2. Open `https://python.talktoben.ai` — same UI wired to the Python API (`api-python.talktoben.ai`).
+2. Open `https://python.talktoben.ai` — same UI wired to the Python API (`api.python.talktoben.ai`).
 3. Open `https://talktoben.ai/embed` — chat-only chrome.
 4. Open `https://whoisben.dev` — click the floating **TalkToBen AI** control; the chat panel loads.
 

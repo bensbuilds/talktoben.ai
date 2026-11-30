@@ -15,7 +15,7 @@ env:
   # Baked into the Next.js client bundle at image build time.
   NEXT_PUBLIC_API_BASE_URL: https://api.talktoben.ai
   # Used when the site is opened at python.talktoben.ai (Python API twin).
-  NEXT_PUBLIC_PYTHON_API_BASE_URL: https://api-python.talktoben.ai
+  NEXT_PUBLIC_PYTHON_API_BASE_URL: https://api.python.talktoben.ai
 
 jobs:
   build-and-push:

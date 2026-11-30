@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | This repo (Next.js) | Amazon ECS Express Mode | `https://talktoben.ai` (also `www`) |
 | Go API (default) | [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go) | `https://api.talktoben.ai` |
-| Python site + API | same web image + [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | `https://python.talktoben.ai` → `https://api-python.talktoben.ai` |
+| Python site + API | same web image + [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | `https://python.talktoben.ai` → `https://api.python.talktoben.ai` |
 
 Express Mode fallback URLs \(keep for rollback\):
 
@@ -21,7 +21,7 @@ Bake the **public API origins** into the client bundle (build-args, not runtime 
 ```powershell
 docker build `
   --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.talktoben.ai `
-  --build-arg NEXT_PUBLIC_PYTHON_API_BASE_URL=https://api-python.talktoben.ai `
+  --build-arg NEXT_PUBLIC_PYTHON_API_BASE_URL=https://api.python.talktoben.ai `
   -t talktoben-web .
 ```
 
@@ -42,7 +42,7 @@ DNS for `talktoben.ai` is a Route 53 hosted zone. The Express ALB serves:
 
 - `talktoben.ai` / `www.talktoben.ai` / `python.talktoben.ai` → web target group
 - `api.talktoben.ai` → Go API target group
-- `api-python.talktoben.ai` → Python API target group
+- `api.python.talktoben.ai` → Python API target group
 
 Cutover checklist:
 
@@ -51,7 +51,7 @@ Cutover checklist:
 3. Attach that cert to the Express ALB HTTPS listener; add the custom hosts on the existing host-header listener rules.
 4. Set Go `CORS_ALLOWED_ORIGIN=https://talktoben.ai` and Python `CORS_ALLOWED_ORIGIN=https://python.talktoben.ai` (exact origins; no `*`).
 5. Redeploy the web image with both `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_PYTHON_API_BASE_URL`.
-6. Smoke: apex + Go health/chat; `https://python.talktoben.ai` + `https://api-python.talktoben.ai/health`.
+6. Smoke: apex + Go health/chat; `https://python.talktoben.ai` + `https://api.python.talktoben.ai/health`.
 
 Step-by-step CLI commands: [`custom-domain-cutover.md`](custom-domain-cutover.md).
 

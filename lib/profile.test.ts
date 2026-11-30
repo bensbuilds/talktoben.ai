@@ -115,8 +115,8 @@ describe("apiBaseUrl", () => {
 
   it("uses the Python API origin on python.talktoben.ai", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api-python.talktoben.ai/");
-    expect(apiBaseUrl("python.talktoben.ai")).toBe("https://api-python.talktoben.ai");
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai/");
+    expect(apiBaseUrl("python.talktoben.ai")).toBe("https://api.python.talktoben.ai");
   });
 
   it("falls back to Go when Python URL is unset", () => {
@@ -152,12 +152,12 @@ describe("resolveApiBackend", () => {
   });
 
   it("defaults to Go", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api-python.talktoben.ai");
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
     expect(resolveApiBackend("talktoben.ai")).toBe("go");
   });
 
   it("returns python on the hiring host when the Python URL is set", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api-python.talktoben.ai");
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
     expect(resolveApiBackend("python.talktoben.ai")).toBe("python");
   });
 
