@@ -14,6 +14,8 @@ env:
   ECR_REPOSITORY: talktoben-web
   # Baked into the Next.js client bundle at image build time.
   NEXT_PUBLIC_API_BASE_URL: https://api.talktoben.ai
+  # Used when the site is opened at python.talktoben.ai (Python API twin).
+  NEXT_PUBLIC_PYTHON_API_BASE_URL: https://api-python.talktoben.ai
 
 jobs:
   build-and-push:
@@ -40,6 +42,7 @@ jobs:
           IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
           docker build \
             --build-arg "NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL" \
+            --build-arg "NEXT_PUBLIC_PYTHON_API_BASE_URL=$NEXT_PUBLIC_PYTHON_API_BASE_URL" \
             -t "$IMAGE_URI" \
             -t "$REGISTRY/$ECR_REPOSITORY:latest" \
             .

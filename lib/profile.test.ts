@@ -9,6 +9,7 @@ import {
   openingMessageFallback,
   type Profile,
   profileFallback,
+  resolveRequestHost,
   startersFallback,
   unavailableProfile,
 } from "@/lib/profile";
@@ -109,6 +110,29 @@ describe("apiBaseUrl", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", undefined);
     vi.stubEnv("NODE_ENV", "test");
     expect(() => apiBaseUrl()).toThrow();
+  });
+
+  it("uses the Python API origin on python.talktoben.ai", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api-python.talktoben.ai/");
+    expect(apiBaseUrl("python.talktoben.ai")).toBe("https://api-python.talktoben.ai");
+  });
+
+  it("falls back to Go when Python URL is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
+    expect(apiBaseUrl("python.talktoben.ai")).toBe(BASE);
+  });
+});
+
+describe("resolveRequestHost", () => {
+  it("strips a port and lowercases", () => {
+    expect(resolveRequestHost("Python.TalkToBen.ai:443")).toBe("python.talktoben.ai");
+  });
+
+  it("returns empty for blank input without window", () => {
+    expect(resolveRequestHost(null)).toBe("");
+    expect(resolveRequestHost("")).toBe("");
   });
 });
 

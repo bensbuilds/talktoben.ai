@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
 import { Chat, ChatLoading } from "@/components/chat";
 import { getProfile, normalizeAudienceId, unavailableProfile, type Profile } from "@/lib/profile";
 
@@ -24,9 +25,11 @@ async function ChatFromProfile({
   // need the API, and each visit reads the latest public profile.
   await connection();
   const params = await searchParams;
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
   const rawFor = Array.isArray(params.for) ? params.for[0] : params.for;
   const audienceId = normalizeAudienceId(rawFor);
-  const loaded = await loadChatProfile(audienceId);
+  const loaded = await loadChatProfile(audienceId, host);
   if (!loaded.ok) {
     return (
       <Chat
@@ -48,9 +51,10 @@ async function ChatFromProfile({
 
 async function loadChatProfile(
   audienceId: string,
+  host?: string | null,
 ): Promise<{ ok: true; profile: Profile } | { ok: false; message: string }> {
   try {
-    return { ok: true, profile: await getProfile(audienceId || undefined) };
+    return { ok: true, profile: await getProfile(audienceId || undefined, host) };
   } catch (error) {
     const message = error instanceof Error ? error.message : "The profile could not be loaded.";
     return { ok: false, message };

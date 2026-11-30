@@ -106,8 +106,36 @@ export function unavailableProfile(message: string): Profile {
   return { ...profileFallback, summary: message || profileFallback.summary };
 }
 
-/** Resolve the API base URL from `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080). */
-export function apiBaseUrl(): string {
+/** Hostnames that should call the Python API twin instead of Go. */
+export const PYTHON_SITE_HOSTS = new Set(["python.talktoben.ai"]);
+
+/**
+ * Normalize a Host header or browser hostname (strip port, lowercase).
+ * Empty when neither a header nor `window` is available (e.g. build time).
+ */
+export function resolveRequestHost(hostHeader?: string | null): string {
+  if (hostHeader && hostHeader.trim() !== "") {
+    return hostHeader.split(":")[0].trim().toLowerCase();
+  }
+  if (typeof window !== "undefined") {
+    return window.location.hostname.toLowerCase();
+  }
+  return "";
+}
+
+/**
+ * Resolve the API base URL.
+ * On `python.talktoben.ai`, uses `NEXT_PUBLIC_PYTHON_API_BASE_URL` when set.
+ * Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
+ */
+export function apiBaseUrl(host?: string | null): string {
+  const resolved = resolveRequestHost(host);
+  if (PYTHON_SITE_HOSTS.has(resolved)) {
+    const python = process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL?.replace(/\/$/, "");
+    if (python) {
+      return python;
+    }
+  }
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
   if (configured) {
     return configured;
@@ -130,9 +158,13 @@ export function normalizeAudienceId(value: string | undefined | null): string {
   return id;
 }
 
-/** Fetch the public profile (optionally for an audience); throws on network/contract errors. */
-export async function getProfile(audienceId?: string): Promise<Profile> {
-  const base = apiBaseUrl();
+/**
+ * Fetch the public profile (optionally for an audience).
+ * Pass `host` on the server (from the request Host header) so `python.talktoben.ai`
+ * loads from the Python API.
+ */
+export async function getProfile(audienceId?: string, host?: string | null): Promise<Profile> {
+  const base = apiBaseUrl(host);
   const forId = normalizeAudienceId(audienceId);
   const url = forId
     ? `${base}/api/profile?for=${encodeURIComponent(forId)}`
