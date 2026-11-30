@@ -64,7 +64,8 @@ const starterPrompts = [
 function openingTurn(profile: Profile, mode: "page" | "embed"): Turn {
   const content =
     mode === "embed"
-      ? embedOpeningMessage
+      ? (embedOpeningMessage ?? "").trim() ||
+        "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Ask about experience, stack, projects, or what's next — whatever feels useful. Happy you're here."
       : profile.openingMessage.trim() || openingMessageFallback;
   return {
     id: "opening",
@@ -943,44 +944,45 @@ function TypewriterText({
   onProgress?: () => void;
   onDoneChange?: (done: boolean) => void;
 }) {
+  const source = text ?? "";
   const [reduced] = useState(() => prefersReducedMotion());
-  const [count, setCount] = useState(() => (reduced ? text.length : 0));
-  const [trackedText, setTrackedText] = useState(text);
+  const [count, setCount] = useState(() => (reduced ? source.length : 0));
+  const [trackedText, setTrackedText] = useState(source);
 
   // Adjust local typewriter progress when the streamed text changes
   // (React: store previous prop and update state during render).
-  if (text !== trackedText) {
-    setTrackedText(text);
+  if (source !== trackedText) {
+    setTrackedText(source);
     if (reduced) {
-      setCount(text.length);
-    } else if (text.startsWith(trackedText) || trackedText.startsWith(text)) {
-      setCount((current) => Math.min(current, text.length));
+      setCount(source.length);
+    } else if (source.startsWith(trackedText) || trackedText.startsWith(source)) {
+      setCount((current) => Math.min(current, source.length));
     } else {
       setCount(0);
     }
   }
 
   useEffect(() => {
-    onDoneChange?.(reduced || count >= text.length);
-  }, [count, text.length, onDoneChange, reduced]);
+    onDoneChange?.(reduced || count >= source.length);
+  }, [count, source.length, onDoneChange, reduced]);
 
   useEffect(() => {
-    if (reduced || count >= text.length) {
+    if (reduced || count >= source.length) {
       return;
     }
-    const nextChar = text[count] ?? "";
+    const nextChar = source[count] ?? "";
     const step = nextChar === "\n" || /[.,!?;:]/.test(nextChar) ? 1 : nextChar === " " ? 1 : 2;
     const delay =
       nextChar === "\n" ? 140 : /[.,!?;:]/.test(nextChar) ? 90 : nextChar === " " ? 32 : 28;
     const id = window.setTimeout(() => {
-      setCount((current) => Math.min(current + step, text.length));
+      setCount((current) => Math.min(current + step, source.length));
       onProgress?.();
     }, delay);
     return () => window.clearTimeout(id);
-  }, [count, text, onProgress, reduced]);
+  }, [count, source, onProgress, reduced]);
 
-  const shown = text.slice(0, Math.min(count, text.length));
-  const typing = !reduced && count < text.length;
+  const shown = source.slice(0, Math.min(count, source.length));
+  const typing = !reduced && count < source.length;
 
   return (
     <>
