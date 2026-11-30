@@ -17,6 +17,7 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 2. **100% JSDoc** on exported symbols in `lib/` (and new shared modules). Keep comments short and accurate.
 3. **No smells** — `pnpm format:check`, `pnpm lint`, `pnpm typecheck` clean. No dead exports or unused deps.
 4. Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Route Handlers unless intentionally changing the ADR.
+5. Root `middleware.ts` stays a thin Next adapter; put redirect/routing decisions in `lib/` (e.g. `lang-redirect.ts`) so they stay under the coverage gate.
 
 ## Local checks
 
