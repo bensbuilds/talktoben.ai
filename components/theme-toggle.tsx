@@ -4,18 +4,26 @@ import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { notifyThemeListeners, subscribeThemeListeners } from "@/components/theme-bridge";
-import { applyThemeClass, persistTheme, themeFromStorage, type Theme } from "@/lib/theme";
+import {
+  applyThemeClass,
+  clearThemeSearchParam,
+  persistTheme,
+  resolveActiveTheme,
+  type Theme,
+} from "@/lib/theme";
 
 function getStoredTheme(): Theme {
   if (typeof window === "undefined") {
     return "dark";
   }
-  const theme = themeFromStorage();
+  const theme = resolveActiveTheme(window.location.search);
   applyThemeClass(theme);
   return theme;
 }
 
 function setTheme(theme: Theme) {
+  // Visitor choice beats a host-provided ?theme= for the rest of the session.
+  clearThemeSearchParam();
   persistTheme(theme);
   notifyThemeListeners();
 }

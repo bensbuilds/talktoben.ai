@@ -7,6 +7,8 @@ import {
   isThemeMessage,
   parseTheme,
   persistTheme,
+  clearThemeSearchParam,
+  resolveActiveTheme,
   themeFromSearch,
   themeFromStorage,
 } from "@/lib/theme";
@@ -33,6 +35,61 @@ describe("themeFromSearch", () => {
   it("returns null when missing or invalid", () => {
     expect(themeFromSearch("")).toBeNull();
     expect(themeFromSearch("?theme=blue")).toBeNull();
+  });
+});
+
+describe("resolveActiveTheme", () => {
+  it("prefers the query string over storage", () => {
+    expect(resolveActiveTheme("?theme=light", { getItem: () => "dark" })).toBe("light");
+  });
+
+  it("falls back to storage when the query is absent", () => {
+    expect(resolveActiveTheme("", { getItem: () => "light" })).toBe("light");
+  });
+});
+
+describe("clearThemeSearchParam", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("removes theme and keeps other params", () => {
+    const replaceState = vi.fn();
+    clearThemeSearchParam(
+      { pathname: "/", search: "?for=seesaw&theme=light", hash: "" },
+      { replaceState },
+    );
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/?for=seesaw");
+  });
+
+  it("accepts search without a leading question mark", () => {
+    const replaceState = vi.fn();
+    clearThemeSearchParam(
+      { pathname: "/", search: "theme=light", hash: "" },
+      { replaceState },
+    );
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/");
+  });
+
+  it("no-ops when theme is absent", () => {
+    const replaceState = vi.fn();
+    clearThemeSearchParam({ pathname: "/", search: "?for=seesaw", hash: "" }, { replaceState });
+    expect(replaceState).not.toHaveBeenCalled();
+  });
+
+  it("uses window.location and history by default", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("window", {
+      location: { pathname: "/embed", search: "?theme=dark", hash: "#x" },
+      history: { replaceState },
+    });
+    clearThemeSearchParam();
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/embed#x");
+  });
+
+  it("no-ops when window is unavailable", () => {
+    vi.stubGlobal("window", undefined);
+    expect(() => clearThemeSearchParam()).not.toThrow();
   });
 });
 

@@ -35,6 +35,43 @@ export function themeFromStorage(storage?: Pick<Storage, "getItem"> | null): The
 }
 
 /**
+ * Active theme: `?theme=` wins (host / Open full site), else localStorage.
+ */
+export function resolveActiveTheme(
+  search: string,
+  storage?: Pick<Storage, "getItem"> | null,
+): Theme {
+  return themeFromSearch(search) ?? themeFromStorage(storage);
+}
+
+/**
+ * Drop `theme` from the current URL without a navigation (after the visitor toggles).
+ */
+export function clearThemeSearchParam(
+  loc?: Pick<Location, "pathname" | "search" | "hash">,
+  historyApi?: Pick<History, "replaceState">,
+): void {
+  const locationRef = loc ?? (typeof window !== "undefined" ? window.location : null);
+  const historyRef = historyApi ?? (typeof window !== "undefined" ? window.history : null);
+  if (!locationRef || !historyRef) {
+    return;
+  }
+  const params = new URLSearchParams(
+    locationRef.search.startsWith("?") ? locationRef.search.slice(1) : locationRef.search,
+  );
+  if (!params.has("theme")) {
+    return;
+  }
+  params.delete("theme");
+  const qs = params.toString();
+  historyRef.replaceState(
+    null,
+    "",
+    `${locationRef.pathname}${qs ? `?${qs}` : ""}${locationRef.hash}`,
+  );
+}
+
+/**
  * Apply `dark` / `light` classes on a document element (no persistence).
  */
 export function applyThemeClass(theme: Theme, root: Element = document.documentElement): void {
