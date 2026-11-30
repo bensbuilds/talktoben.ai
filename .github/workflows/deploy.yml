@@ -13,7 +13,7 @@ env:
   AWS_REGION: us-east-2
   ECR_REPOSITORY: talktoben-web
   # Baked into the Next.js client bundle at image build time.
-  NEXT_PUBLIC_API_BASE_URL: https://ta-6963d15ec9a74f99817cc152ca13b4b9.ecs.us-east-2.on.aws
+  NEXT_PUBLIC_API_BASE_URL: https://api.talktoben.ai
 
 jobs:
   build-and-push:

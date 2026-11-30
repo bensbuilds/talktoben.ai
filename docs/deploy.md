@@ -5,7 +5,7 @@
 | This repo (Next.js) | Amazon ECS Express Mode | `https://talktoben.ai` (also `www`) |
 | Go API | [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go) | `https://api.talktoben.ai` |
 
-Until custom DNS finishes propagating, the Express URLs still work:
+Express Mode fallback URLs \(keep for rollback\):
 
 | Service | Express URL |
 | --- | --- |
@@ -22,7 +22,7 @@ docker build `
   -t talktoben-web .
 ```
 
-While cutover is in progress you may still build against the Express API URL. After DNS + CORS point at the custom domain, rebuild with `https://api.talktoben.ai`.
+GitHub Actions builds with `https://api.talktoben.ai`.
 
 ## Runtime env
 
@@ -55,4 +55,4 @@ GitHub Actions OIDC role: `arn:aws:iam::513594860898:role/talktoben-github-actio
 
 ## Embed
 
-Other sites (e.g. whoisben.dev) iframe `https://talktoben.ai/embed`. Until DNS cutover completes, the Express web `/embed` URL works the same.
+Other sites (e.g. whoisben.dev) iframe `https://talktoben.ai/embed`. Prefer `https://talktoben.ai/embed`; Express `/embed` remains as a fallback.
