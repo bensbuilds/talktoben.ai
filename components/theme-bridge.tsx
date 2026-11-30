@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { applyThemeClass, isThemeMessage, type Theme } from "@/lib/theme";
+import { applyThemeClass, isThemeMessage, resolveActiveTheme, type Theme } from "@/lib/theme";
 
 const listeners = new Set<() => void>();
 
@@ -25,11 +25,13 @@ export function applyHostTheme(theme: Theme): void {
 }
 
 /**
- * Listens for `talktoben:set-theme` postMessages from embed parents
- * (e.g. whoisben.dev) so the iframe tracks the host color mode.
+ * After hydration, re-apply `?theme=` / storage and listen for parent
+ * `talktoben:set-theme` postMessages (whoisben embed).
  */
 export function ThemeBridge() {
   useEffect(() => {
+    applyThemeClass(resolveActiveTheme(window.location.search));
+
     function onMessage(event: MessageEvent) {
       if (!isThemeMessage(event.data)) {
         return;

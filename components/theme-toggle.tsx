@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { notifyThemeListeners, subscribeThemeListeners } from "@/components/theme-bridge";
@@ -12,24 +12,24 @@ import {
   type Theme,
 } from "@/lib/theme";
 
-function getStoredTheme(): Theme {
-  if (typeof window === "undefined") {
-    return "dark";
-  }
-  const theme = resolveActiveTheme(window.location.search);
-  applyThemeClass(theme);
-  return theme;
-}
-
-function setTheme(theme: Theme) {
-  // Visitor choice beats a host-provided ?theme= for the rest of the session.
-  clearThemeSearchParam();
-  persistTheme(theme);
-  notifyThemeListeners();
-}
-
+/**
+ * Header theme control. SSR + first client paint stay on `dark` (matches
+ * server HTML) without touching the DOM class — the boot script already set
+ * `?theme=` / localStorage. After mount we sync icon + class to the real theme.
+ */
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribeThemeListeners, getStoredTheme, () => "dark");
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  useEffect(() => {
+    function syncFromEnvironment() {
+      const next = resolveActiveTheme(window.location.search);
+      applyThemeClass(next);
+      setTheme(next);
+    }
+
+    syncFromEnvironment();
+    return subscribeThemeListeners(syncFromEnvironment);
+  }, []);
 
   return (
     <Button
@@ -37,7 +37,13 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      onClick={() => {
+        const next = theme === "dark" ? "light" : "dark";
+        clearThemeSearchParam();
+        persistTheme(next);
+        setTheme(next);
+        notifyThemeListeners();
+      }}
     >
       {theme === "dark" ? <Sun /> : <Moon />}
     </Button>
