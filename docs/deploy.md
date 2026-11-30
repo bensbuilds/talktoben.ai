@@ -49,4 +49,10 @@ Cutover checklist:
 5. Redeploy the web image with `NEXT_PUBLIC_API_BASE_URL=https://api.talktoben.ai`.
 6. Smoke: `https://talktoben.ai/health`, `https://api.talktoben.ai/health`, chat + `/embed`.
 
+Step-by-step CLI commands: [`custom-domain-cutover.md`](custom-domain-cutover.md).
+
 GitHub Actions OIDC role: `arn:aws:iam::513594860898:role/talktoben-github-actions-ecr`.
+
+## Embed
+
+Other sites (e.g. whoisben.dev) iframe `https://talktoben.ai/embed`. Until DNS cutover completes, the Express web `/embed` URL works the same.

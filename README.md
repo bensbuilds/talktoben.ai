@@ -60,7 +60,7 @@ Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `l
 
 ## Deploy
 
-Amazon ECS Express Mode. Target URLs: `https://talktoben.ai` and API `https://api.talktoben.ai`. See [`docs/deploy.md`](docs/deploy.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`.
+Amazon ECS Express Mode. Target URLs: `https://talktoben.ai` and API `https://api.talktoben.ai`. See [`docs/deploy.md`](docs/deploy.md) and the cutover checklist [`docs/custom-domain-cutover.md`](docs/custom-domain-cutover.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`.
 
 ## Related repos
 
