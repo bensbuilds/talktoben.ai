@@ -92,9 +92,9 @@ docker build --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.talktoben.ai -t ta
 
 Prefer fixing the GitHub Actions build-arg and redeploying from `main`.
 
-## 5. Update whoisben.dev iframe (if still on Express URL)
+## 5. Update whoisben.dev widget URLs (if still on Express)
 
-In `whoisben.dev` `index.html`, set the TalkToBen iframe `src` (and “Open full chat” href) to:
+In `whoisben.dev` `index.html`, set the floating Ask Ben widget iframe `data-src` and “Full site” href to:
 
 - `https://talktoben.ai/embed`
 - `https://talktoben.ai`
@@ -115,7 +115,7 @@ In a browser:
 
 1. Open `https://talktoben.ai` — send a starter; stream should work (CORS).
 2. Open `https://talktoben.ai/embed` — chat-only chrome.
-3. Open `https://whoisben.dev/#ask-ben` — iframe loads.
+3. Open `https://whoisben.dev` — click the floating **Ask Ben** control; the chat panel loads.
 
 ## Rollback
 
