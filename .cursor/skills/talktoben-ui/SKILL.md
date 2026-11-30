@@ -7,9 +7,16 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 
 ## Hard rules
 
-1. **No private content in git** — knowledge Markdown, audience overlays, OpenAI keys, and private email/phone stay out of this repo. Runtime profile/contact comes from the API.
+1. **No private content in git** — knowledge Markdown, audience overlays, OpenAI keys, and private email/phone stay out of this repo. Runtime profile/contact comes from the API. Do not commit screenshots that show private contact.
 2. **Read Next 16 docs first** — `node_modules/next/dist/docs/` and root `AGENTS.md` beat training data.
 3. **OpenAPI alignment** — profile/chat types track `talktoben-api-go` / `talktoben-api-python` `openapi.yaml`.
+
+## Quality bar
+
+1. **100% test coverage** of `lib/` (Vitest). Prefer unit tests for pure helpers; component tests when behavior is non-trivial. Gate with `pnpm test:coverage`.
+2. **100% JSDoc** on exported symbols in `lib/` (and new shared modules). Keep comments short and accurate.
+3. **No smells** — `pnpm format:check`, `pnpm lint`, `pnpm typecheck` clean. No dead exports or unused deps.
+4. Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Route Handlers unless intentionally changing the ADR.
 
 ## Local checks
 
@@ -17,15 +24,17 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 pnpm format:check
 pnpm lint
 pnpm typecheck
+pnpm test:coverage
 $env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:8080"; pnpm build
 ```
 
-Format with Biome (`pnpm format`); lint with ESLint.
+Format with Biome (`pnpm format`); lint with ESLint; tests with Vitest.
 
 ## Deploy notes
 
 - Image: ECR `talktoben-web`; `NEXT_PUBLIC_API_BASE_URL` is a **build-arg**.
 - Node **22** in Dockerfile and CI (not 26).
+- `/embed` is the iframe surface (`frame-ancestors *`); `/` stays self-framed only.
 
 ## Related
 

@@ -4,6 +4,7 @@ const require = createRequire(import.meta.url);
 
 /** @type {import("eslint").Linter.Config[]} */
 const config = [
+  { ignores: ["coverage/**"] },
   ...require("eslint-config-next/core-web-vitals"),
   ...require("eslint-config-next/typescript"),
 ];

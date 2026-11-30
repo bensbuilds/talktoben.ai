@@ -1,18 +1,22 @@
 import { apiBaseUrl } from "@/lib/profile";
 
+/** Speaker of a chat message. */
 export type ChatRole = "user" | "assistant";
 
+/** One turn of the conversation sent to the chat API. */
 export type ChatMessage = {
   role: ChatRole;
   content: string;
 };
 
+/** Callbacks and optional abort signal for `streamChat`. */
 export type StreamHandlers = {
   onToken: (text: string) => void;
   onDone: () => void;
   signal?: AbortSignal;
 };
 
+/** Error with visitor-safe message; `status` is the HTTP status when known. */
 export class ChatRequestError extends Error {
   constructor(
     message: string,
@@ -23,6 +27,7 @@ export class ChatRequestError extends Error {
   }
 }
 
+/** POST /api/chat and consume the SSE stream (`token` / `done` / `error`). */
 export async function streamChat(
   messages: ChatMessage[],
   handlers: StreamHandlers,
@@ -62,7 +67,8 @@ export async function streamChat(
     }
     buffer += decoder.decode(value, { stream: true });
     const parts = buffer.split("\n\n");
-    buffer = parts.pop() ?? "";
+    // split() always yields at least one element, so pop() is never undefined.
+    buffer = parts.pop() as string;
     for (const part of parts) {
       const event = parseSSE(part);
       if (!event) {
@@ -137,6 +143,7 @@ function readTokenText(data: string): string {
   return "";
 }
 
+/** POST /api/ask-ben to forward an unanswered question and reply to Ben. */
 export async function submitAskBen(input: {
   question: string;
   reply: string;

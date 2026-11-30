@@ -1,11 +1,13 @@
 // Public career profile returned by GET /api/profile.
 // Field names match talktoben-api-go/openapi.yaml (shared contract).
 
+/** A themed area of focus with a short description. */
 export type FocusArea = {
   title: string;
   detail: string;
 };
 
+/** Public contact/profile links; email and phone may be empty. */
 export type ProfileLinks = {
   email: string;
   linkedin: string;
@@ -14,12 +16,14 @@ export type ProfileLinks = {
   website: string;
 };
 
+/** Audience overlay metadata attached to a profile when `?for=` matches. */
 export type AudienceMeta = {
   id: string;
   label: string;
   company: string;
 };
 
+/** Public career profile returned by GET /api/profile. */
 export type Profile = {
   name: string;
   displayName: string;
@@ -41,6 +45,7 @@ export type Profile = {
 export const disclosureFallback =
   "You are talking with an AI representation of Benjamin, not with Benjamin directly.";
 
+/** Offline starter prompts shown when the API profile is unavailable. */
 export const startersFallback = [
   "Tell me about your experience.",
   "What's your tech stack?",
@@ -59,9 +64,11 @@ export const moreStarters = [
   "What's something your résumé doesn't tell me?",
 ] as const;
 
+/** Offline opening chat message used when the API profile is unavailable. */
 export const openingMessageFallback =
   "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a starter above, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are in About Me on the left (or below on a phone). Happy you're here.";
 
+/** Offline profile with no private contact details. */
 export const profileFallback: Profile = {
   name: "Benjamin",
   displayName: "Ben",
@@ -87,10 +94,12 @@ export const profileFallback: Profile = {
   },
 };
 
+/** Fallback profile whose summary carries an error message (if provided). */
 export function unavailableProfile(message: string): Profile {
   return { ...profileFallback, summary: message || profileFallback.summary };
 }
 
+/** Resolve the API base URL from `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080). */
 export function apiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
   if (configured) {
@@ -102,6 +111,7 @@ export function apiBaseUrl(): string {
   throw new Error("NEXT_PUBLIC_API_BASE_URL is required");
 }
 
+/** Normalize an audience id to lowercase slug form, or "" when invalid. */
 export function normalizeAudienceId(value: string | undefined | null): string {
   const id = (value ?? "").trim().toLowerCase();
   if (!id || id.length > 64) {
@@ -113,6 +123,7 @@ export function normalizeAudienceId(value: string | undefined | null): string {
   return id;
 }
 
+/** Fetch the public profile (optionally for an audience); throws on network/contract errors. */
 export async function getProfile(audienceId?: string): Promise<Profile> {
   const base = apiBaseUrl();
   const forId = normalizeAudienceId(audienceId);

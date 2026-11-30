@@ -10,4 +10,5 @@ alwaysApply: true
 - Contact/résumé details for the live site come from the API profile at runtime. Offline `profileFallback` must not hardcode email/phone.
 - Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Next Route Handlers unless intentionally changing the ADR.
 - Keep types aligned with `talktoben-api-go/openapi.yaml` / `talktoben-api-python/openapi.yaml`.
-- CI expects: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. Node 22 in Docker/CI. Format with Biome; lint with ESLint.
+- CI expects: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`. Node 22 in Docker/CI. Format with Biome; lint with ESLint.
+- Quality: 100% Vitest coverage of `lib/`; JSDoc on exported `lib/` symbols; no lint/format smells.

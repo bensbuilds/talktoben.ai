@@ -1,0 +1,233 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  apiBaseUrl,
+  disclosureFallback,
+  getProfile,
+  moreStarters,
+  normalizeAudienceId,
+  openingMessageFallback,
+  type Profile,
+  profileFallback,
+  startersFallback,
+  unavailableProfile,
+} from "@/lib/profile";
+
+const BASE = "https://api.example.test";
+
+/** Synthetic fixture — no real bio or contact data. */
+function fixtureProfile(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    name: "Test Person",
+    displayName: "Tester",
+    headline: "Fixture Engineer",
+    location: "Nowhere",
+    summary: "Fixture summary.",
+    photoUrl: "/images/fixture.jpg",
+    disclosure: "Fixture disclosure.",
+    placeholder: false,
+    focusAreas: [{ title: "Area", detail: "Detail" }],
+    skills: ["skill-a", "skill-b"],
+    starters: ["Starter one?"],
+    openingMessage: "Hello from the fixture.",
+    links: {
+      email: "fixture@example.invalid",
+      linkedin: "https://linkedin.example.invalid/in/fixture",
+      github: "https://github.example.invalid/fixture",
+      phone: "",
+      website: "https://fixture.example.invalid",
+    },
+    ...overrides,
+  };
+}
+
+function jsonResponse(body: unknown, init?: ResponseInit): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+    ...init,
+  });
+}
+
+describe("static fallbacks", () => {
+  it("exposes fallback copy and prompts", () => {
+    expect(disclosureFallback).toMatch(/AI representation/);
+    expect(openingMessageFallback.length).toBeGreaterThan(0);
+    expect(startersFallback.length).toBeGreaterThan(0);
+    expect(moreStarters.length).toBeGreaterThan(0);
+  });
+
+  it("keeps private contact details out of the offline profile", () => {
+    expect(profileFallback.links.email).toBe("");
+    expect(profileFallback.links.phone).toBe("");
+    expect(profileFallback.placeholder).toBe(true);
+  });
+});
+
+describe("unavailableProfile", () => {
+  it("uses the message as the summary", () => {
+    const profile = unavailableProfile("API down");
+    expect(profile.summary).toBe("API down");
+    expect(profile.name).toBe(profileFallback.name);
+  });
+
+  it("keeps the fallback summary for an empty message", () => {
+    expect(unavailableProfile("").summary).toBe(profileFallback.summary);
+  });
+});
+
+describe("apiBaseUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("returns the configured URL without a trailing slash", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", `${BASE}/`);
+    expect(apiBaseUrl()).toBe(BASE);
+  });
+
+  it("returns the configured URL as-is when no trailing slash", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    expect(apiBaseUrl()).toBe(BASE);
+  });
+
+  it("defaults to localhost in development", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(apiBaseUrl()).toBe("http://localhost:8080");
+  });
+
+  it("throws outside development when unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(() => apiBaseUrl()).toThrow("NEXT_PUBLIC_API_BASE_URL is required");
+  });
+
+  it("treats an undefined variable like an empty one", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", undefined);
+    vi.stubEnv("NODE_ENV", "test");
+    expect(() => apiBaseUrl()).toThrow();
+  });
+});
+
+describe("normalizeAudienceId", () => {
+  it.each([
+    [undefined, ""],
+    [null, ""],
+    ["", ""],
+    ["   ", ""],
+    ["  Acme-Corp  ", "acme-corp"],
+    ["a1-b2", "a1-b2"],
+    ["1abc", ""],
+    ["-abc", ""],
+    ["has space", ""],
+    ["under_score", ""],
+    ["a".repeat(64), "a".repeat(64)],
+    ["a".repeat(65), ""],
+  ])("normalizes %j to %j", (input, expected) => {
+    expect(normalizeAudienceId(input)).toBe(expected);
+  });
+});
+
+describe("getProfile", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("fetches the default profile", async () => {
+    const body = fixtureProfile();
+    fetchMock.mockResolvedValue(jsonResponse(body));
+
+    await expect(getProfile()).resolves.toEqual(body as unknown as Profile);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE}/api/profile`);
+    expect(init.cache).toBe("no-store");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("includes a normalized audience id in the query", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(fixtureProfile()));
+    await getProfile("  Fixture-Co ");
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/api/profile?for=fixture-co`);
+  });
+
+  it("omits the query for an invalid audience id", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(fixtureProfile()));
+    await getProfile("bad id!");
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/api/profile`);
+  });
+
+  it("accepts a valid audience block", async () => {
+    const body = fixtureProfile({
+      audience: { id: "fixture-co", label: "Fixture Co", company: "Fixture Company" },
+    });
+    fetchMock.mockResolvedValue(jsonResponse(body));
+    await expect(getProfile("fixture-co")).resolves.toMatchObject({
+      audience: { id: "fixture-co" },
+    });
+  });
+
+  it("throws a friendly error when the API is unreachable", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    await expect(getProfile()).rejects.toThrow(`The TalkToBen API at ${BASE} did not respond.`);
+  });
+
+  it("throws with the HTTP status for non-OK responses", async () => {
+    fetchMock.mockResolvedValue(new Response("nope", { status: 503 }));
+    await expect(getProfile()).rejects.toThrow(`The TalkToBen API at ${BASE} returned HTTP 503.`);
+  });
+
+  const invalidBodies: [string, unknown][] = [
+    ["null", null],
+    ["a string", "profile"],
+    ["name type", fixtureProfile({ name: 1 })],
+    ["displayName type", fixtureProfile({ displayName: 1 })],
+    ["headline type", fixtureProfile({ headline: 1 })],
+    ["location type", fixtureProfile({ location: 1 })],
+    ["summary type", fixtureProfile({ summary: 1 })],
+    ["photoUrl type", fixtureProfile({ photoUrl: 1 })],
+    ["photoUrl blank", fixtureProfile({ photoUrl: "   " })],
+    ["disclosure type", fixtureProfile({ disclosure: 1 })],
+    ["placeholder type", fixtureProfile({ placeholder: "no" })],
+    ["focusAreas not array", fixtureProfile({ focusAreas: "x" })],
+    ["focusAreas bad entry", fixtureProfile({ focusAreas: [{ title: "t" }] })],
+    ["focusAreas non-object entry", fixtureProfile({ focusAreas: [null] })],
+    ["focusAreas bad title", fixtureProfile({ focusAreas: [{ title: 1, detail: "d" }] })],
+    ["skills not array", fixtureProfile({ skills: "x" })],
+    ["skills bad entry", fixtureProfile({ skills: [1] })],
+    ["starters not array", fixtureProfile({ starters: "x" })],
+    ["starters non-string", fixtureProfile({ starters: [1] })],
+    ["starters blank", fixtureProfile({ starters: [" "] })],
+    ["openingMessage type", fixtureProfile({ openingMessage: 1 })],
+    ["openingMessage blank", fixtureProfile({ openingMessage: "  " })],
+    ["links missing", fixtureProfile({ links: undefined })],
+    ["links null", fixtureProfile({ links: null })],
+    ["links email type", fixtureProfile({ links: { ...links(), email: 1 } })],
+    ["links linkedin type", fixtureProfile({ links: { ...links(), linkedin: 1 } })],
+    ["links github type", fixtureProfile({ links: { ...links(), github: 1 } })],
+    ["links phone type", fixtureProfile({ links: { ...links(), phone: 1 } })],
+    ["links website type", fixtureProfile({ links: { ...links(), website: 1 } })],
+    ["audience not object", fixtureProfile({ audience: "x" })],
+    ["audience id type", fixtureProfile({ audience: { id: 1, label: "l", company: "c" } })],
+    ["audience label type", fixtureProfile({ audience: { id: "i", label: 1, company: "c" } })],
+    ["audience company type", fixtureProfile({ audience: { id: "i", label: "l", company: 1 } })],
+  ];
+
+  it.each(invalidBodies)("rejects a profile with invalid %s", async (_name, body) => {
+    fetchMock.mockResolvedValue(jsonResponse(body));
+    await expect(getProfile()).rejects.toThrow("returned a profile the site does not understand");
+  });
+});
+
+function links(): Record<string, unknown> {
+  return fixtureProfile().links as Record<string, unknown>;
+}
