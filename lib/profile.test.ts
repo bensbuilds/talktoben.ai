@@ -234,6 +234,11 @@ describe("getProfile", () => {
     });
   });
 
+  it("strips a null audience field from twin APIs", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(fixtureProfile({ audience: null })));
+    await expect(getProfile()).resolves.not.toHaveProperty("audience");
+  });
+
   it("throws a friendly error when the API is unreachable", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
     await expect(getProfile()).rejects.toThrow(`The TalkToBen API at ${BASE} did not respond.`);

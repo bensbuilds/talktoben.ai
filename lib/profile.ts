@@ -198,6 +198,10 @@ export async function getProfile(audienceId?: string, host?: string | null): Pro
     throw new Error(`The TalkToBen API at ${base} returned HTTP ${response.status}.`);
   }
   const body: unknown = await response.json();
+  // Some twins serialize absent overlays as `null`; treat like omit (Go omitempty).
+  if (isRecord(body) && body.audience === null) {
+    delete body.audience;
+  }
   if (!isProfile(body)) {
     throw new Error("The TalkToBen API returned a profile the site does not understand.");
   }

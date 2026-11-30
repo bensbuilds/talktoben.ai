@@ -40,7 +40,8 @@ Health check: `GET /health`.
 
 DNS for `talktoben.ai` is a Route 53 hosted zone. The Express ALB serves:
 
-- `talktoben.ai` / `www.talktoben.ai` / `python.talktoben.ai` → web target group
+- `talktoben.ai` / `python.talktoben.ai` → web target group
+- `www.talktoben.ai` → 301 redirect to `https://talktoben.ai` (path + query preserved)
 - `api.talktoben.ai` → Go API target group
 - `api.python.talktoben.ai` → Python API target group
 
