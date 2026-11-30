@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -80,10 +81,30 @@ function openingTurn(profile: Profile, mode: "page" | "embed"): Turn {
     id: "opening",
     role: "assistant",
     content,
-    // Empty until mount — `toLocaleTimeString` differs SSR (container) vs client → React #418.
+    // Empty in state — client clock comes from useOpeningClock (avoids SSR locale #418).
     at: "",
     localOnly: true,
   };
+}
+
+let cachedOpeningClock = "";
+
+function subscribeNoop(): () => void {
+  return () => {};
+}
+
+/** Stable client-only clock for the welcome bubble (empty during SSR). */
+function useOpeningClock(): string {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => {
+      if (!cachedOpeningClock) {
+        cachedOpeningClock = formatClock(new Date());
+      }
+      return cachedOpeningClock;
+    },
+    () => "",
+  );
 }
 
 export function Chat({
@@ -112,14 +133,7 @@ export function Chat({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const moreRef = useRef<HTMLLIElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    setTurns((prev) =>
-      prev.map((turn) =>
-        turn.id === "opening" && !turn.at ? { ...turn, at: formatClock(new Date()) } : turn,
-      ),
-    );
-  }, []);
+  const openingAt = useOpeningClock();
 
   const updateScrollFades = useCallback(() => {
     const node = listRef.current;
@@ -540,7 +554,9 @@ export function Chat({
                               {turn.role === "user" ? "You" : `${displayName} (AI)`}
                             </span>
                             <span aria-hidden>·</span>
-                            <time suppressHydrationWarning>{turn.at}</time>
+                            <time suppressHydrationWarning>
+                              {turn.id === "opening" ? openingAt : turn.at}
+                            </time>
                           </div>
                           {turn.role === "assistant" ? (
                             <AssistantReply

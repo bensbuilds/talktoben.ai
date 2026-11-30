@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  apiBackendFromSearch,
   apiBaseUrl,
+  API_BACKEND_SITE_HOSTS,
   disclosureFallback,
   embedOpeningMessage,
   getProfile,
@@ -11,6 +13,7 @@ import {
   profileFallback,
   resolveApiBackend,
   resolveRequestHost,
+  siteHostForBackend,
   startersFallback,
   unavailableProfile,
 } from "@/lib/profile";
@@ -124,6 +127,14 @@ describe("apiBaseUrl", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     expect(apiBaseUrl("python.talktoben.ai")).toBe(BASE);
   });
+
+  it("reads ?lang= from window.location.search in the browser", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
+    vi.stubGlobal("window", { location: { search: "?lang=python", hostname: "localhost" } });
+    expect(apiBaseUrl("localhost")).toBe("https://api.python.talktoben.ai");
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("resolveRequestHost", () => {
@@ -164,6 +175,31 @@ describe("resolveApiBackend", () => {
   it("stays on Go when the Python URL is missing", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     expect(resolveApiBackend("python.talktoben.ai")).toBe("go");
+  });
+
+  it("honors ?lang= over the request host", () => {
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
+    expect(resolveApiBackend("talktoben.ai", "?lang=python")).toBe("python");
+    expect(resolveApiBackend("python.talktoben.ai", "?lang=go")).toBe("go");
+  });
+});
+
+describe("apiBackendFromSearch", () => {
+  it("reads go and python", () => {
+    expect(apiBackendFromSearch("?lang=python&for=seesaw")).toBe("python");
+    expect(apiBackendFromSearch("lang=go")).toBe("go");
+  });
+
+  it("returns null for missing or unknown values", () => {
+    expect(apiBackendFromSearch("")).toBeNull();
+    expect(apiBackendFromSearch("?lang=rust")).toBeNull();
+  });
+});
+
+describe("siteHostForBackend", () => {
+  it("maps each twin to its production UI host", () => {
+    expect(siteHostForBackend("go")).toBe(API_BACKEND_SITE_HOSTS.go);
+    expect(siteHostForBackend("python")).toBe(API_BACKEND_SITE_HOSTS.python);
   });
 });
 

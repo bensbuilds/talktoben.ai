@@ -106,11 +106,34 @@ export function unavailableProfile(message: string): Profile {
   return { ...profileFallback, summary: message || profileFallback.summary };
 }
 
-/** Hostnames that should call the Python API twin instead of Go. */
-export const PYTHON_SITE_HOSTS = new Set(["python.talktoben.ai"]);
-
 /** Which language backend the current host is wired to. */
 export type ApiBackend = "go" | "python";
+
+/**
+ * Production UI hostname for each API twin. CORS stays 1:1 with these hosts;
+ * `?lang=` redirects (middleware) or whoisben embed picks the matching origin.
+ * Add a key when a new twin ships.
+ */
+export const API_BACKEND_SITE_HOSTS: Record<ApiBackend, string> = {
+  go: "talktoben.ai",
+  python: "python.talktoben.ai",
+};
+
+/** Hostnames that should call the Python API twin instead of Go. */
+export const PYTHON_SITE_HOSTS = new Set([API_BACKEND_SITE_HOSTS.python]);
+
+/**
+ * Parse `?lang=go|python` from a query string. Invalid / missing → null.
+ */
+export function apiBackendFromSearch(search: string): ApiBackend | null {
+  const raw = new URLSearchParams(search.startsWith("?") ? search : `?${search}`).get("lang");
+  return raw === "go" || raw === "python" ? raw : null;
+}
+
+/** Production UI hostname for a backend language. */
+export function siteHostForBackend(backend: ApiBackend): string {
+  return API_BACKEND_SITE_HOSTS[backend];
+}
 
 /**
  * Normalize a Host header or browser hostname (strip port, lowercase).
@@ -129,13 +152,20 @@ export function resolveRequestHost(hostHeader?: string | null): string {
 /**
  * Which API twin this host uses (`python` only when the Python site Host is
  * active and `NEXT_PUBLIC_PYTHON_API_BASE_URL` is baked in).
+ * Optional `search` lets `?lang=` override (useful locally; production middleware
+ * redirects mismatched hosts first).
  */
-export function resolveApiBackend(host?: string | null): ApiBackend {
+export function resolveApiBackend(host?: string | null, search?: string | null): ApiBackend {
+  const fromLang = search != null && search !== "" ? apiBackendFromSearch(search) : null;
+  const pythonReady = Boolean(process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL?.replace(/\/$/, ""));
+  if (fromLang === "go") {
+    return "go";
+  }
+  if (fromLang === "python" && pythonReady) {
+    return "python";
+  }
   const resolved = resolveRequestHost(host);
-  if (
-    PYTHON_SITE_HOSTS.has(resolved) &&
-    Boolean(process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL?.replace(/\/$/, ""))
-  ) {
+  if (PYTHON_SITE_HOSTS.has(resolved) && pythonReady) {
     return "python";
   }
   return "go";
@@ -143,11 +173,13 @@ export function resolveApiBackend(host?: string | null): ApiBackend {
 
 /**
  * Resolve the API base URL.
- * On `python.talktoben.ai`, uses `NEXT_PUBLIC_PYTHON_API_BASE_URL` when set.
- * Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
+ * On `python.talktoben.ai` (or `?lang=python`), uses `NEXT_PUBLIC_PYTHON_API_BASE_URL`
+ * when set. Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
+ * In the browser, `window.location.search` supplies `?lang=` when `search` is omitted.
  */
-export function apiBaseUrl(host?: string | null): string {
-  if (resolveApiBackend(host) === "python") {
+export function apiBaseUrl(host?: string | null, search?: string | null): string {
+  const resolvedSearch = search ?? (typeof window !== "undefined" ? window.location.search : null);
+  if (resolveApiBackend(host, resolvedSearch) === "python") {
     return process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL!.replace(/\/$/, "");
   }
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
@@ -175,10 +207,14 @@ export function normalizeAudienceId(value: string | undefined | null): string {
 /**
  * Fetch the public profile (optionally for an audience).
  * Pass `host` on the server (from the request Host header) so `python.talktoben.ai`
- * loads from the Python API.
+ * loads from the Python API. Pass `search` when `?lang=` should override the host.
  */
-export async function getProfile(audienceId?: string, host?: string | null): Promise<Profile> {
-  const base = apiBaseUrl(host);
+export async function getProfile(
+  audienceId?: string,
+  host?: string | null,
+  search?: string | null,
+): Promise<Profile> {
+  const base = apiBaseUrl(host, search);
   const forId = normalizeAudienceId(audienceId);
   const url = forId
     ? `${base}/api/profile?for=${encodeURIComponent(forId)}`
