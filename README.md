@@ -52,14 +52,15 @@ Optional audience overlay: `/embed?for=example`. Local preview: [http://localhos
 pnpm format:check
 pnpm lint
 pnpm typecheck
+pnpm test:coverage   # Vitest; 100% of lib/
 pnpm build
 ```
 
-Agent standards live in `.cursor/rules/` and `.cursor/skills/talktoben-ui/`.
+Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `lib/`, JSDoc on exported `lib/` symbols, Biome + ESLint clean.
 
 ## Deploy
 
-Amazon ECS Express Mode. See [`docs/deploy.md`](docs/deploy.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`.
+Amazon ECS Express Mode. Target URLs: `https://talktoben.ai` and API `https://api.talktoben.ai`. See [`docs/deploy.md`](docs/deploy.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`.
 
 ## Related repos
 
