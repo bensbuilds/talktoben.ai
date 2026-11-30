@@ -94,7 +94,7 @@ Prefer fixing the GitHub Actions build-arg and redeploying from `main`.
 
 ## 5. Update whoisben.dev widget URLs (if still on Express)
 
-In `whoisben.dev` `index.html`, set the floating Ask Ben widget iframe `data-src` and “Full site” href to:
+In `whoisben.dev` `index.html`, set the floating Talk to Ben widget iframe `data-src` and “Full site” href to:
 
 - `https://talktoben.ai/embed`
 - `https://talktoben.ai`
@@ -115,7 +115,7 @@ In a browser:
 
 1. Open `https://talktoben.ai` — send a starter; stream should work (CORS).
 2. Open `https://talktoben.ai/embed` — chat-only chrome.
-3. Open `https://whoisben.dev` — click the floating **Ask Ben** control; the chat panel loads.
+3. Open `https://whoisben.dev` — click the floating **Talk to Ben** control; the chat panel loads.
 
 ## Rollback
 

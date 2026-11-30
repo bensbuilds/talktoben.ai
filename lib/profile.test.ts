@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   apiBaseUrl,
   disclosureFallback,
+  embedOpeningMessage,
   getProfile,
   moreStarters,
   normalizeAudienceId,
@@ -52,6 +53,8 @@ describe("static fallbacks", () => {
   it("exposes fallback copy and prompts", () => {
     expect(disclosureFallback).toMatch(/AI representation/);
     expect(openingMessageFallback.length).toBeGreaterThan(0);
+    expect(embedOpeningMessage).not.toMatch(/starter/i);
+    expect(embedOpeningMessage).not.toMatch(/About Me/i);
     expect(startersFallback.length).toBeGreaterThan(0);
     expect(moreStarters.length).toBeGreaterThan(0);
   });

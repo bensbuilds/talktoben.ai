@@ -29,6 +29,7 @@ import { SiteHeader } from "@/components/site-header";
 import { publicChatError, streamChat, submitAskBen, type ChatMessage } from "@/lib/chat";
 import {
   moreStarters,
+  embedOpeningMessage,
   openingMessageFallback,
   startersFallback,
   type Profile,
@@ -60,8 +61,11 @@ const starterPrompts = [
   { Icon: Target, color: "var(--icon-starter-4)" },
 ] as const;
 
-function openingTurn(profile: Profile): Turn {
-  const content = profile.openingMessage.trim() || openingMessageFallback;
+function openingTurn(profile: Profile, mode: "page" | "embed"): Turn {
+  const content =
+    mode === "embed"
+      ? embedOpeningMessage
+      : profile.openingMessage.trim() || openingMessageFallback;
   return {
     id: "opening",
     role: "assistant",
@@ -79,7 +83,7 @@ export function Chat({
   mode = "page",
 }: ChatProps) {
   const embed = mode === "embed";
-  const [turns, setTurns] = useState<Turn[]>(() => [openingTurn(profile)]);
+  const [turns, setTurns] = useState<Turn[]>(() => [openingTurn(profile, mode)]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -306,21 +310,7 @@ export function Chat({
       className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
     >
       <div className="flex h-dvh flex-col overflow-hidden">
-        {embed ? (
-          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 px-3 py-2">
-            <p className="text-sm font-semibold tracking-tight">
-              TalkToBen <span className="text-brand">AI</span>
-            </p>
-            <a
-              href="https://talktoben.ai"
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-            >
-              Open full site
-            </a>
-          </header>
-        ) : (
+        {embed ? null : (
           <SiteHeader
             mobileAction={{
               label: aboutOpen ? "Hide about" : "About Ben",
@@ -366,89 +356,91 @@ export function Chat({
                 </p>
               ) : null}
 
-              <ul className="flex shrink-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
-                {starterList.slice(0, 3).map((starter, index) => {
-                  const prompt = starterPrompts[index % starterPrompts.length];
-                  const Icon = prompt.Icon;
-                  return (
-                    <li key={starter} className="min-w-[12.5rem] shrink-0 sm:min-w-0">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void send(starter)}
-                        className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
-                      >
-                        <span
-                          className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
-                          style={{
-                            color: prompt.color,
-                            backgroundColor: `color-mix(in srgb, ${prompt.color} 18%, transparent)`,
-                          }}
+              {!embed ? (
+                <ul className="flex shrink-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+                  {starterList.slice(0, 3).map((starter, index) => {
+                    const prompt = starterPrompts[index % starterPrompts.length];
+                    const Icon = prompt.Icon;
+                    return (
+                      <li key={starter} className="min-w-[12.5rem] shrink-0 sm:min-w-0">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void send(starter)}
+                          className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
                         >
-                          <Icon className="size-4" aria-hidden />
-                        </span>
-                        <span className="text-sm leading-5 font-medium">{starter}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-                <li ref={moreRef} className="relative min-w-[11rem] shrink-0 sm:min-w-0">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-haspopup="listbox"
-                    aria-expanded={moreOpen}
-                    aria-label="More questions"
-                    onClick={() => setMoreOpen((open) => !open)}
-                    className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
-                  >
-                    <span
-                      className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
-                      style={{
-                        color: "var(--icon-starter-3)",
-                        backgroundColor:
-                          "color-mix(in srgb, var(--icon-starter-3) 18%, transparent)",
-                      }}
-                    >
-                      <ListTree className="size-4" aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1 text-sm leading-5 font-medium">More…</span>
-                    <ChevronDown
-                      className={cn(
-                        "size-4 shrink-0 text-muted-foreground transition-transform",
-                        moreOpen && "rotate-180",
-                      )}
-                      aria-hidden
-                    />
-                  </button>
-                  {moreOpen ? (
-                    <div
-                      role="listbox"
+                          <span
+                            className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
+                            style={{
+                              color: prompt.color,
+                              backgroundColor: `color-mix(in srgb, ${prompt.color} 18%, transparent)`,
+                            }}
+                          >
+                            <Icon className="size-4" aria-hidden />
+                          </span>
+                          <span className="text-sm leading-5 font-medium">{starter}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  <li ref={moreRef} className="relative min-w-[11rem] shrink-0 sm:min-w-0">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-haspopup="listbox"
+                      aria-expanded={moreOpen}
                       aria-label="More questions"
-                      className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:inset-x-0"
+                      onClick={() => setMoreOpen((open) => !open)}
+                      className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
                     >
-                      <ul className="flex flex-col gap-0.5">
-                        {moreStarters.map((question) => (
-                          <li key={question}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={false}
-                              className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
-                              onClick={() => {
-                                setMoreOpen(false);
-                                void send(question);
-                              }}
-                            >
-                              {question}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </li>
-              </ul>
+                      <span
+                        className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
+                        style={{
+                          color: "var(--icon-starter-3)",
+                          backgroundColor:
+                            "color-mix(in srgb, var(--icon-starter-3) 18%, transparent)",
+                        }}
+                      >
+                        <ListTree className="size-4" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm leading-5 font-medium">More…</span>
+                      <ChevronDown
+                        className={cn(
+                          "size-4 shrink-0 text-muted-foreground transition-transform",
+                          moreOpen && "rotate-180",
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                    {moreOpen ? (
+                      <div
+                        role="listbox"
+                        aria-label="More questions"
+                        className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:inset-x-0"
+                      >
+                        <ul className="flex flex-col gap-0.5">
+                          {moreStarters.map((question) => (
+                            <li key={question}>
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={false}
+                                className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
+                                onClick={() => {
+                                  setMoreOpen(false);
+                                  void send(question);
+                                }}
+                              >
+                                {question}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </li>
+                </ul>
+              ) : null}
 
               <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card/40 pr-2.5 sm:pr-3">
                 <div
@@ -605,15 +597,18 @@ export function Chat({
             </h2>
             <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
               <p>
-                TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and Go. It streams
-                answers about Ben’s experience from a curated knowledge base — not a live
-                conversation with Ben himself.
+                TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and Go (with a
+                FastAPI twin behind the same OpenAPI contract). It streams answers about Ben’s
+                experience from a private curated knowledge store — not a live conversation with Ben
+                himself.
               </p>
               <p>
-                The frontend and Go API deploy independently. The browser holds the session
-                transcript and sends it with each turn; replies stream back over Server-Sent Events
-                (SSE). Approved Markdown notes and profile JSON are embedded into the model prompt
-                at request time (prompt grounding, not RAG).
+                The UI and API deploy independently on Amazon ECS Express Mode. The browser keeps
+                the session transcript and posts each turn straight to the API; replies stream back
+                over Server-Sent Events (SSE). Approved Markdown and profile JSON load from S3 into
+                the system prompt at request time (prompt grounding, not RAG). A chat-only{" "}
+                <span className="font-mono text-xs text-foreground/80">/embed</span> route lets
+                other sites (like whoisben.dev) host the same assistant in an iframe.
               </p>
             </div>
 
@@ -625,7 +620,7 @@ export function Chat({
                 <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
                   <p className="text-sm font-medium text-foreground">Next.js + React</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    UI · session transcript · streaming display
+                    Full page · /embed · mobile About overlay
                   </p>
                 </div>
                 <div
@@ -640,7 +635,7 @@ export function Chat({
                 <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
                   <p className="text-sm font-medium text-foreground">Go API</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Validation · orchestration · keys stay server-side
+                    OpenAPI · orchestration · keys stay server-side
                   </p>
                 </div>
                 <div
@@ -661,10 +656,10 @@ export function Chat({
                 <div className="hidden sm:block" aria-hidden />
                 <div className="hidden sm:block" aria-hidden />
                 <div className="border border-border/80 px-4 py-3">
-                  <p className="text-sm font-medium text-foreground">Knowledge base</p>
+                  <p className="text-sm font-medium text-foreground">Private knowledge (S3)</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Markdown + JSON in the system prompt (not RAG). Loaded by the Go API before the
-                    OpenAI call.
+                    Profile JSON + Markdown (+ optional audience overlays). Synced from a private
+                    repo; loaded by the API into the system prompt — not RAG.
                   </p>
                 </div>
               </div>
@@ -674,33 +669,38 @@ export function Chat({
               <div className="border-t border-border/80 pt-4">
                 <dt className="text-sm font-medium text-foreground">Frontend</dt>
                 <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  Next.js App Router and React. Server Components load the public profile; Client
-                  Components own the chat UI, composer, and in-memory transcript.
+                  Next.js App Router and React 19. Server Components load the public profile; Client
+                  Components own chat, streaming, and the About Ben panel on small screens.{" "}
+                  <span className="font-mono text-xs text-foreground/80">/embed</span> is the same
+                  chat without site chrome, locked down with{" "}
+                  <span className="font-mono text-xs text-foreground/80">frame-ancestors</span>.
                 </dd>
               </div>
               <div className="border-t border-border/80 pt-4">
                 <dt className="text-sm font-medium text-foreground">API</dt>
                 <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  A standalone Go service exposes{" "}
+                  A Go service on ECS Express Mode exposes{" "}
                   <span className="font-mono text-xs text-foreground/80">GET /api/profile</span> and{" "}
-                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>, with
-                  request validation and body size limits. OpenAI credentials never reach the
-                  browser.
+                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span> from
+                  a shared OpenAPI spec (Python FastAPI twin for parity). Credentials never reach
+                  the browser.
                 </dd>
               </div>
               <div className="border-t border-border/80 pt-4">
                 <dt className="text-sm font-medium text-foreground">Streaming</dt>
                 <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  Replies stream as SSE chunks so visitors can read while the model is still
-                  generating. The browser can cancel an in-flight request; TalkToBen does not
-                  persist full chat transcripts in its own database.
+                  The browser talks to the API directly over SSE — no Next.js chat proxy. Visitors
+                  can cancel an in-flight request; TalkToBen does not persist full chat transcripts
+                  in its own database.
                 </dd>
               </div>
               <div className="border-t border-border/80 pt-4">
                 <dt className="text-sm font-medium text-foreground">Knowledge</dt>
                 <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  Approved Markdown notes and profile JSON are embedded in the system prompt. If a
-                  topic is not covered, the assistant says so instead of inventing details.
+                  Private Markdown and profile JSON sync to S3 on merge. Optional{" "}
+                  <span className="font-mono text-xs text-foreground/80">?for=</span> audience
+                  overlays re-rank approved facts only. If a topic is not covered, the assistant
+                  says so instead of inventing details.
                 </dd>
               </div>
             </dl>
@@ -718,15 +718,7 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {})
       className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
     >
       <div className="flex h-dvh flex-col overflow-hidden">
-        {embed ? (
-          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 px-3 py-2">
-            <p className="text-sm font-semibold tracking-tight">
-              TalkToBen <span className="text-brand">AI</span>
-            </p>
-          </header>
-        ) : (
-          <SiteHeader />
-        )}
+        {embed ? null : <SiteHeader />}
         <div
           className={cn(
             "mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 px-3 pt-3 sm:gap-5 sm:px-6 sm:pt-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden lg:px-8",
@@ -747,12 +739,14 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {})
             </div>
           ) : null}
           <div className="flex min-h-0 flex-col gap-3 pb-3 sm:gap-4 sm:pb-4">
-            <div className="flex gap-2 overflow-hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-3">
-              <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
-              <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
-              <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
-              <div className="h-12 min-w-[11rem] shrink-0 rounded-2xl bg-muted sm:min-w-0 sm:h-16" />
-            </div>
+            {!embed ? (
+              <div className="flex gap-2 overflow-hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-3">
+                <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
+                <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
+                <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
+                <div className="h-12 min-w-[11rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
+              </div>
+            ) : null}
             <div className="min-h-0 flex-1 rounded-2xl bg-muted" />
             <div className="h-12 shrink-0 rounded-xl bg-muted" />
           </div>
