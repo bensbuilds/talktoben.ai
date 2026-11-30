@@ -109,6 +109,9 @@ export function unavailableProfile(message: string): Profile {
 /** Hostnames that should call the Python API twin instead of Go. */
 export const PYTHON_SITE_HOSTS = new Set(["python.talktoben.ai"]);
 
+/** Which language backend the current host is wired to. */
+export type ApiBackend = "go" | "python";
+
 /**
  * Normalize a Host header or browser hostname (strip port, lowercase).
  * Empty when neither a header nor `window` is available (e.g. build time).
@@ -124,17 +127,28 @@ export function resolveRequestHost(hostHeader?: string | null): string {
 }
 
 /**
+ * Which API twin this host uses (`python` only when the Python site Host is
+ * active and `NEXT_PUBLIC_PYTHON_API_BASE_URL` is baked in).
+ */
+export function resolveApiBackend(host?: string | null): ApiBackend {
+  const resolved = resolveRequestHost(host);
+  if (
+    PYTHON_SITE_HOSTS.has(resolved) &&
+    Boolean(process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL?.replace(/\/$/, ""))
+  ) {
+    return "python";
+  }
+  return "go";
+}
+
+/**
  * Resolve the API base URL.
  * On `python.talktoben.ai`, uses `NEXT_PUBLIC_PYTHON_API_BASE_URL` when set.
  * Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
  */
 export function apiBaseUrl(host?: string | null): string {
-  const resolved = resolveRequestHost(host);
-  if (PYTHON_SITE_HOSTS.has(resolved)) {
-    const python = process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL?.replace(/\/$/, "");
-    if (python) {
-      return python;
-    }
+  if (resolveApiBackend(host) === "python") {
+    return process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL!.replace(/\/$/, "");
   }
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
   if (configured) {

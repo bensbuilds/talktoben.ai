@@ -2,7 +2,13 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { Chat, ChatLoading } from "@/components/chat";
-import { getProfile, normalizeAudienceId, unavailableProfile, type Profile } from "@/lib/profile";
+import {
+  getProfile,
+  normalizeAudienceId,
+  resolveApiBackend,
+  unavailableProfile,
+  type Profile,
+} from "@/lib/profile";
 
 type HomeProps = {
   searchParams: Promise<{ for?: string | string[] }>;
@@ -29,6 +35,7 @@ async function ChatFromProfile({
   const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
   const rawFor = Array.isArray(params.for) ? params.for[0] : params.for;
   const audienceId = normalizeAudienceId(rawFor);
+  const apiBackend = resolveApiBackend(host);
   const loaded = await loadChatProfile(audienceId, host);
   if (!loaded.ok) {
     return (
@@ -37,6 +44,7 @@ async function ChatFromProfile({
         profileAvailable={false}
         profileError={loaded.message}
         audienceId={audienceId}
+        apiBackend={apiBackend}
       />
     );
   }
@@ -45,6 +53,7 @@ async function ChatFromProfile({
       profile={loaded.profile}
       profileAvailable
       audienceId={loaded.profile.audience?.id ?? audienceId}
+      apiBackend={apiBackend}
     />
   );
 }

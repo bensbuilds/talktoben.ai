@@ -9,6 +9,7 @@ import {
   openingMessageFallback,
   type Profile,
   profileFallback,
+  resolveApiBackend,
   resolveRequestHost,
   startersFallback,
   unavailableProfile,
@@ -126,6 +127,10 @@ describe("apiBaseUrl", () => {
 });
 
 describe("resolveRequestHost", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("strips a port and lowercases", () => {
     expect(resolveRequestHost("Python.TalkToBen.ai:443")).toBe("python.talktoben.ai");
   });
@@ -133,6 +138,32 @@ describe("resolveRequestHost", () => {
   it("returns empty for blank input without window", () => {
     expect(resolveRequestHost(null)).toBe("");
     expect(resolveRequestHost("")).toBe("");
+  });
+
+  it("falls back to window.location.hostname in the browser", () => {
+    vi.stubGlobal("window", { location: { hostname: "Python.TalkToBen.ai" } });
+    expect(resolveRequestHost()).toBe("python.talktoben.ai");
+  });
+});
+
+describe("resolveApiBackend", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("defaults to Go", () => {
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api-python.talktoben.ai");
+    expect(resolveApiBackend("talktoben.ai")).toBe("go");
+  });
+
+  it("returns python on the hiring host when the Python URL is set", () => {
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api-python.talktoben.ai");
+    expect(resolveApiBackend("python.talktoben.ai")).toBe("python");
+  });
+
+  it("stays on Go when the Python URL is missing", () => {
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
+    expect(resolveApiBackend("python.talktoben.ai")).toBe("go");
   });
 });
 

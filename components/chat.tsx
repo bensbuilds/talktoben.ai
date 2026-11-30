@@ -38,6 +38,7 @@ import {
   embedOpeningMessage,
   openingMessageFallback,
   startersFallback,
+  type ApiBackend,
   type Profile,
 } from "@/lib/profile";
 
@@ -51,6 +52,8 @@ type ChatProps = {
   audienceId?: string;
   /** `embed` = chat-only chrome for iframe / widget hosts. */
   mode?: "page" | "embed";
+  /** Language backend serving this host (drives Under the Hood copy). */
+  apiBackend?: ApiBackend;
 };
 
 type Turn = ChatMessage & {
@@ -88,8 +91,13 @@ export function Chat({
   profileError,
   audienceId = "",
   mode = "page",
+  apiBackend = "go",
 }: ChatProps) {
   const embed = mode === "embed";
+  const pythonBackend = apiBackend === "python";
+  const apiLabel = pythonBackend ? "Python API" : "Go API";
+  const apiLanguage = pythonBackend ? "Python (FastAPI)" : "Go";
+  const twinLabel = pythonBackend ? "Go twin" : "Python FastAPI twin";
   const [turns, setTurns] = useState<Turn[]>(() => [openingTurn(profile, mode)]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -614,15 +622,23 @@ export function Chat({
       {!embed ? (
         <section id="under-the-hood" className="border-t border-border/80">
           <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-            <h2 className="mb-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Under the Hood
-            </h2>
+            <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Under the Hood
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Live backend:{" "}
+                <span className="font-medium text-foreground">
+                  {pythonBackend ? "Python (FastAPI)" : "Go"}
+                </span>
+              </p>
+            </div>
             <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
               <p>
-                TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and Go (with a
-                FastAPI twin behind the same OpenAPI contract). It streams answers about Ben’s
-                experience from a private curated knowledge store — not a live conversation with Ben
-                himself.
+                TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and {apiLanguage}{" "}
+                (with a {twinLabel} behind the same OpenAPI contract). It streams answers about
+                Ben’s experience from a private curated knowledge store — not a live conversation
+                with Ben himself.
               </p>
               <p>
                 The UI and API deploy independently on Amazon ECS Express Mode. The browser keeps
@@ -655,7 +671,7 @@ export function Chat({
                   <span className="hidden text-lg leading-none sm:mt-1 sm:block">→</span>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
-                  <p className="text-sm font-medium text-foreground">Go API</p>
+                  <p className="text-sm font-medium text-foreground">{apiLabel}</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     OpenAPI · orchestration · keys stay server-side
                   </p>
@@ -701,11 +717,28 @@ export function Chat({
               <div className="border-t border-border/80 pt-4">
                 <dt className="text-sm font-medium text-foreground">API</dt>
                 <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  A Go service on ECS Express Mode exposes{" "}
-                  <span className="font-mono text-xs text-foreground/80">GET /api/profile</span> and{" "}
-                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span> from
-                  a shared OpenAPI spec (Python FastAPI twin for parity). Credentials never reach
-                  the browser.
+                  {pythonBackend ? (
+                    <>
+                      A Python FastAPI service on ECS Express Mode exposes{" "}
+                      <span className="font-mono text-xs text-foreground/80">GET /api/profile</span>{" "}
+                      and{" "}
+                      <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>{" "}
+                      from a shared OpenAPI spec (Go twin for parity). This{" "}
+                      <span className="font-mono text-xs text-foreground/80">
+                        python.talktoben.ai
+                      </span>{" "}
+                      host is wired to that FastAPI backend. Credentials never reach the browser.
+                    </>
+                  ) : (
+                    <>
+                      A Go service on ECS Express Mode exposes{" "}
+                      <span className="font-mono text-xs text-foreground/80">GET /api/profile</span>{" "}
+                      and{" "}
+                      <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>{" "}
+                      from a shared OpenAPI spec (Python FastAPI twin for parity). Credentials never
+                      reach the browser.
+                    </>
+                  )}
                 </dd>
               </div>
               <div className="border-t border-border/80 pt-4">
