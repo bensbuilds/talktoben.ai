@@ -66,7 +66,7 @@ export const moreStarters = [
 
 /** Offline opening chat message used when the API profile is unavailable. */
 export const openingMessageFallback =
-  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a starter above, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are in About Me on the left (or below on a phone). Happy you're here.";
+  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a starter above, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are in About Me (tap About Ben on a phone). Happy you're here.";
 
 /** Offline profile with no private contact details. */
 export const profileFallback: Profile = {
