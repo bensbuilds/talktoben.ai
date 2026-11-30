@@ -64,10 +64,7 @@ describe("clearThemeSearchParam", () => {
 
   it("accepts search without a leading question mark", () => {
     const replaceState = vi.fn();
-    clearThemeSearchParam(
-      { pathname: "/", search: "theme=light", hash: "" },
-      { replaceState },
-    );
+    clearThemeSearchParam({ pathname: "/", search: "theme=light", hash: "" }, { replaceState });
     expect(replaceState).toHaveBeenCalledWith(null, "", "/");
   });
 
