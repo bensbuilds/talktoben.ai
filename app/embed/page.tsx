@@ -15,11 +15,7 @@ export default function EmbedPage({ searchParams }: EmbedProps) {
   );
 }
 
-async function EmbedChat({
-  searchParams,
-}: {
-  searchParams: Promise<{ for?: string | string[] }>;
-}) {
+async function EmbedChat({ searchParams }: { searchParams: Promise<{ for?: string | string[] }> }) {
   await connection();
   const params = await searchParams;
   const rawFor = Array.isArray(params.for) ? params.for[0] : params.for;

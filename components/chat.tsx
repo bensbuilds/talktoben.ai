@@ -302,7 +302,9 @@ export function Chat({
   }
 
   return (
-    <div className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}>
+    <div
+      className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
+    >
       <div className="flex h-dvh flex-col overflow-hidden">
         {embed ? (
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 px-3 py-2">
@@ -410,9 +412,7 @@ export function Chat({
                     >
                       <ListTree className="size-4" aria-hidden />
                     </span>
-                    <span className="min-w-0 flex-1 text-sm leading-5 font-medium">
-                      More…
-                    </span>
+                    <span className="min-w-0 flex-1 text-sm leading-5 font-medium">More…</span>
                     <ChevronDown
                       className={cn(
                         "size-4 shrink-0 text-muted-foreground transition-transform",
@@ -598,113 +598,114 @@ export function Chat({
       </div>
 
       {!embed ? (
-      <section id="under-the-hood" className="border-t border-border/80">
-        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <h2 className="mb-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Under the Hood
-          </h2>
-          <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
-            <p>
-              TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and Go. It streams
-              answers about Ben’s experience from a curated knowledge base — not a live conversation
-              with Ben himself.
-            </p>
-            <p>
-              The frontend and Go API deploy independently. The browser holds the session transcript
-              and sends it with each turn; replies stream back over Server-Sent Events (SSE).
-              Approved Markdown notes and profile JSON are embedded into the model prompt at request
-              time (prompt grounding, not RAG).
-            </p>
+        <section id="under-the-hood" className="border-t border-border/80">
+          <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <h2 className="mb-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              Under the Hood
+            </h2>
+            <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
+              <p>
+                TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and Go. It streams
+                answers about Ben’s experience from a curated knowledge base — not a live
+                conversation with Ben himself.
+              </p>
+              <p>
+                The frontend and Go API deploy independently. The browser holds the session
+                transcript and sends it with each turn; replies stream back over Server-Sent Events
+                (SSE). Approved Markdown notes and profile JSON are embedded into the model prompt
+                at request time (prompt grounding, not RAG).
+              </p>
+            </div>
+
+            <figure className="mt-8 max-w-4xl" aria-label="TalkToBen architecture">
+              <figcaption className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                Architecture
+              </figcaption>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-0">
+                <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
+                  <p className="text-sm font-medium text-foreground">Next.js + React</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    UI · session transcript · streaming display
+                  </p>
+                </div>
+                <div
+                  className="flex items-center justify-center px-2 text-xs text-muted-foreground sm:w-16 sm:flex-col sm:px-0"
+                  aria-hidden
+                >
+                  <span className="hidden sm:block">HTTP</span>
+                  <span className="hidden sm:block">SSE</span>
+                  <span className="sm:hidden">↓ HTTP / SSE</span>
+                  <span className="hidden text-lg leading-none sm:mt-1 sm:block">→</span>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
+                  <p className="text-sm font-medium text-foreground">Go API</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Validation · orchestration · keys stay server-side
+                  </p>
+                </div>
+                <div
+                  className="flex items-center justify-center px-2 text-xs text-muted-foreground sm:w-12 sm:flex-col sm:px-0"
+                  aria-hidden
+                >
+                  <span className="sm:hidden">↓</span>
+                  <span className="hidden text-lg leading-none sm:block">→</span>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
+                  <p className="text-sm font-medium text-foreground">OpenAI</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Response generation in streamed chunks
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+                <div className="hidden sm:block" aria-hidden />
+                <div className="hidden sm:block" aria-hidden />
+                <div className="border border-border/80 px-4 py-3">
+                  <p className="text-sm font-medium text-foreground">Knowledge base</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Markdown + JSON in the system prompt (not RAG). Loaded by the Go API before the
+                    OpenAI call.
+                  </p>
+                </div>
+              </div>
+            </figure>
+
+            <dl className="mt-8 grid max-w-4xl gap-5 sm:grid-cols-2">
+              <div className="border-t border-border/80 pt-4">
+                <dt className="text-sm font-medium text-foreground">Frontend</dt>
+                <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                  Next.js App Router and React. Server Components load the public profile; Client
+                  Components own the chat UI, composer, and in-memory transcript.
+                </dd>
+              </div>
+              <div className="border-t border-border/80 pt-4">
+                <dt className="text-sm font-medium text-foreground">API</dt>
+                <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                  A standalone Go service exposes{" "}
+                  <span className="font-mono text-xs text-foreground/80">GET /api/profile</span> and{" "}
+                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>, with
+                  request validation and body size limits. OpenAI credentials never reach the
+                  browser.
+                </dd>
+              </div>
+              <div className="border-t border-border/80 pt-4">
+                <dt className="text-sm font-medium text-foreground">Streaming</dt>
+                <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                  Replies stream as SSE chunks so visitors can read while the model is still
+                  generating. The browser can cancel an in-flight request; TalkToBen does not
+                  persist full chat transcripts in its own database.
+                </dd>
+              </div>
+              <div className="border-t border-border/80 pt-4">
+                <dt className="text-sm font-medium text-foreground">Knowledge</dt>
+                <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                  Approved Markdown notes and profile JSON are embedded in the system prompt. If a
+                  topic is not covered, the assistant says so instead of inventing details.
+                </dd>
+              </div>
+            </dl>
           </div>
-
-          <figure className="mt-8 max-w-4xl" aria-label="TalkToBen architecture">
-            <figcaption className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-              Architecture
-            </figcaption>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-0">
-              <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
-                <p className="text-sm font-medium text-foreground">Next.js + React</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  UI · session transcript · streaming display
-                </p>
-              </div>
-              <div
-                className="flex items-center justify-center px-2 text-xs text-muted-foreground sm:w-16 sm:flex-col sm:px-0"
-                aria-hidden
-              >
-                <span className="hidden sm:block">HTTP</span>
-                <span className="hidden sm:block">SSE</span>
-                <span className="sm:hidden">↓ HTTP / SSE</span>
-                <span className="hidden text-lg leading-none sm:mt-1 sm:block">→</span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
-                <p className="text-sm font-medium text-foreground">Go API</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Validation · orchestration · keys stay server-side
-                </p>
-              </div>
-              <div
-                className="flex items-center justify-center px-2 text-xs text-muted-foreground sm:w-12 sm:flex-col sm:px-0"
-                aria-hidden
-              >
-                <span className="sm:hidden">↓</span>
-                <span className="hidden text-lg leading-none sm:block">→</span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
-                <p className="text-sm font-medium text-foreground">OpenAI</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Response generation in streamed chunks
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
-              <div className="hidden sm:block" aria-hidden />
-              <div className="hidden sm:block" aria-hidden />
-              <div className="border border-border/80 px-4 py-3">
-                <p className="text-sm font-medium text-foreground">Knowledge base</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Markdown + JSON in the system prompt (not RAG). Loaded by the Go API before the
-                  OpenAI call.
-                </p>
-              </div>
-            </div>
-          </figure>
-
-          <dl className="mt-8 grid max-w-4xl gap-5 sm:grid-cols-2">
-            <div className="border-t border-border/80 pt-4">
-              <dt className="text-sm font-medium text-foreground">Frontend</dt>
-              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                Next.js App Router and React. Server Components load the public profile; Client
-                Components own the chat UI, composer, and in-memory transcript.
-              </dd>
-            </div>
-            <div className="border-t border-border/80 pt-4">
-              <dt className="text-sm font-medium text-foreground">API</dt>
-              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                A standalone Go service exposes{" "}
-                <span className="font-mono text-xs text-foreground/80">GET /api/profile</span> and{" "}
-                <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>, with
-                request validation and body size limits. OpenAI credentials never reach the browser.
-              </dd>
-            </div>
-            <div className="border-t border-border/80 pt-4">
-              <dt className="text-sm font-medium text-foreground">Streaming</dt>
-              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                Replies stream as SSE chunks so visitors can read while the model is still
-                generating. The browser can cancel an in-flight request; TalkToBen does not persist
-                full chat transcripts in its own database.
-              </dd>
-            </div>
-            <div className="border-t border-border/80 pt-4">
-              <dt className="text-sm font-medium text-foreground">Knowledge</dt>
-              <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                Approved Markdown notes and profile JSON are embedded in the system prompt. If a
-                topic is not covered, the assistant says so instead of inventing details.
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
+        </section>
       ) : null}
     </div>
   );
@@ -713,7 +714,9 @@ export function Chat({
 export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {}) {
   const embed = mode === "embed";
   return (
-    <div className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}>
+    <div
+      className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
+    >
       <div className="flex h-dvh flex-col overflow-hidden">
         {embed ? (
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 px-3 py-2">
