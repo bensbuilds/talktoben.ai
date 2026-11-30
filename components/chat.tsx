@@ -80,7 +80,8 @@ function openingTurn(profile: Profile, mode: "page" | "embed"): Turn {
     id: "opening",
     role: "assistant",
     content,
-    at: formatClock(new Date()),
+    // Empty until mount — `toLocaleTimeString` differs SSR (container) vs client → React #418.
+    at: "",
     localOnly: true,
   };
 }
@@ -111,6 +112,14 @@ export function Chat({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const moreRef = useRef<HTMLLIElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setTurns((prev) =>
+      prev.map((turn) =>
+        turn.id === "opening" && !turn.at ? { ...turn, at: formatClock(new Date()) } : turn,
+      ),
+    );
+  }, []);
 
   const updateScrollFades = useCallback(() => {
     const node = listRef.current;
@@ -531,7 +540,7 @@ export function Chat({
                               {turn.role === "user" ? "You" : `${displayName} (AI)`}
                             </span>
                             <span aria-hidden>·</span>
-                            <time>{turn.at}</time>
+                            <time suppressHydrationWarning>{turn.at}</time>
                           </div>
                           {turn.role === "assistant" ? (
                             <AssistantReply
