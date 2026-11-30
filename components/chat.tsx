@@ -26,7 +26,13 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { ProfileSidebar } from "@/components/profile-sidebar";
 import { SiteHeader } from "@/components/site-header";
-import { publicChatError, streamChat, submitAskBen, type ChatMessage } from "@/lib/chat";
+import {
+  ChatRequestError,
+  publicChatError,
+  streamChat,
+  submitAskBen,
+  type ChatMessage,
+} from "@/lib/chat";
 import {
   moreStarters,
   embedOpeningMessage,
@@ -240,7 +246,7 @@ export function Chat({
         },
         activeAudienceId || undefined,
       );
-    } catch {
+    } catch (error) {
       if (controller.signal.aborted) {
         // Replaced by a newer send, or the component unmounted.
         setTurns((current) =>
@@ -248,7 +254,8 @@ export function Chat({
         );
         return;
       }
-      setError(publicChatError());
+      const status = error instanceof ChatRequestError ? error.status : undefined;
+      setError(publicChatError(status));
       setTurns((current) => {
         const assistant = current.find((turn) => turn.id === assistantId);
         if (assistant && assistant.content.trim() !== "") {
@@ -443,24 +450,34 @@ export function Chat({
                 </ul>
               ) : null}
 
-              <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card/40 pr-2.5 sm:pr-3">
+              <div
+                className={cn(
+                  "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pr-2.5 sm:pr-3",
+                  embed ? "bg-transparent" : "rounded-2xl border border-border bg-card/40",
+                )}
+              >
                 <div
                   aria-hidden
                   className={cn(
-                    "pointer-events-none absolute inset-x-0 top-0 z-10 h-4 bg-gradient-to-b from-card to-transparent transition-opacity duration-200 sm:h-5",
+                    "pointer-events-none absolute inset-x-0 top-0 z-10 h-4 bg-gradient-to-b to-transparent transition-opacity duration-200 sm:h-5",
+                    embed ? "from-background" : "from-card",
                     fadeTop ? "opacity-100" : "opacity-0",
                   )}
                 />
                 <div
                   aria-hidden
                   className={cn(
-                    "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4 bg-gradient-to-t from-card to-transparent transition-opacity duration-200 sm:h-5",
+                    "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4 bg-gradient-to-t to-transparent transition-opacity duration-200 sm:h-5",
+                    embed ? "from-background" : "from-card",
                     fadeBottom ? "opacity-100" : "opacity-0",
                   )}
                 />
                 <div
                   ref={listRef}
-                  className="chat-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto py-4 pl-4 sm:py-5 sm:pl-5"
+                  className={cn(
+                    "chat-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto",
+                    embed ? "py-2 pl-1 sm:py-3 sm:pl-2" : "py-4 pl-4 sm:py-5 sm:pl-5",
+                  )}
                   aria-live="polite"
                 >
                   <ul className="flex min-w-0 flex-col gap-3">
@@ -573,7 +590,9 @@ export function Chat({
                   maxLength={4000}
                   disabled={busy}
                   placeholder={
-                    embed ? "Ask away!" : "Ask about experience, skills, projects, or career direction..."
+                    embed
+                      ? "Ask away!"
+                      : "Ask about experience, skills, projects, or career direction..."
                   }
                   className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
                 />
