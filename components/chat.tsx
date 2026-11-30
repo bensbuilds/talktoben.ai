@@ -573,9 +573,7 @@ export function Chat({
                   maxLength={4000}
                   disabled={busy}
                   placeholder={
-                    embed
-                      ? "Ask about experience or projects..."
-                      : "Ask about experience, skills, projects, or career direction..."
+                    embed ? "Ask away!" : "Ask about experience, skills, projects, or career direction..."
                   }
                   className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
                 />
