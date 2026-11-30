@@ -3,40 +3,25 @@
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-type Theme = "dark" | "light";
-
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+import { notifyThemeListeners, subscribeThemeListeners } from "@/components/theme-bridge";
+import { applyThemeClass, persistTheme, themeFromStorage, type Theme } from "@/lib/theme";
 
 function getStoredTheme(): Theme {
   if (typeof window === "undefined") {
     return "dark";
   }
-  const theme: Theme =
-    window.localStorage.getItem("talktoben-theme") === "light" ? "light" : "dark";
-  applyTheme(theme);
+  const theme = themeFromStorage();
+  applyThemeClass(theme);
   return theme;
 }
 
-function applyTheme(theme: Theme) {
-  const root = document.documentElement;
-  root.classList.toggle("dark", theme === "dark");
-  root.classList.toggle("light", theme === "light");
-}
-
 function setTheme(theme: Theme) {
-  window.localStorage.setItem("talktoben-theme", theme);
-  applyTheme(theme);
-  listeners.forEach((listener) => listener());
+  persistTheme(theme);
+  notifyThemeListeners();
 }
 
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, getStoredTheme, () => "dark");
+  const theme = useSyncExternalStore(subscribeThemeListeners, getStoredTheme, () => "dark");
 
   return (
     <Button
