@@ -169,41 +169,33 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
             rail ? "w-full shrink-0" : "mx-auto h-full w-44 lg:mx-0 lg:w-full",
           )}
         >
-          {/* Outer frame keeps the soft glow; inner clips the photo so the glow isn’t cut off. */}
           <div
             className={cn(
-              "portrait-frame bg-transparent",
+              "portrait-frame relative overflow-hidden bg-muted",
               rail ? "mx-auto w-[88%] rounded-full" : "rounded-xl",
             )}
           >
-            <div
-              className={cn(
-                "portrait-frame-media relative overflow-hidden bg-muted",
-                rail ? "rounded-full" : "rounded-xl",
-              )}
-            >
-              {profile.photoUrl ? (
-                <Image
-                  src={profile.photoUrl}
-                  alt={`Portrait of ${profile.name}`}
-                  width={rail ? 200 : 400}
-                  height={rail ? 200 : 400}
-                  priority
-                  className="aspect-square h-auto w-full object-cover"
-                />
-              ) : (
-                <div className="flex aspect-square w-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,oklch(0.4_0.08_255),oklch(0.22_0.03_255))]">
-                  <span
-                    className={cn(
-                      "font-semibold tracking-tight text-white/90",
-                      rail ? "text-3xl" : "text-4xl",
-                    )}
-                  >
-                    {profile.displayName.slice(0, 1)}
-                  </span>
-                </div>
-              )}
-            </div>
+            {profile.photoUrl ? (
+              <Image
+                src={profile.photoUrl}
+                alt={`Portrait of ${profile.name}`}
+                width={rail ? 200 : 400}
+                height={rail ? 200 : 400}
+                priority
+                className="aspect-square h-auto w-full object-cover"
+              />
+            ) : (
+              <div className="flex aspect-square w-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,oklch(0.4_0.08_255),oklch(0.22_0.03_255))]">
+                <span
+                  className={cn(
+                    "font-semibold tracking-tight text-white/90",
+                    rail ? "text-3xl" : "text-4xl",
+                  )}
+                >
+                  {profile.displayName.slice(0, 1)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
