@@ -9,6 +9,11 @@ permissions:
   id-token: write
   contents: read
 
+# One Express rollout at a time for this service.
+concurrency:
+  group: express-rollout-talktoben-web
+  cancel-in-progress: false
+
 env:
   AWS_REGION: us-east-2
   ECR_REPOSITORY: talktoben-web
@@ -69,8 +74,11 @@ jobs:
             ]
           }
           EOF
+          # 0.5 vCPU keeps old+new canary tasks under the 4 vCPU Fargate quota.
           aws ecs update-express-gateway-service \
             --service-arn "$SERVICE_ARN" \
             --primary-container file:///tmp/web-container.json \
+            --cpu 512 \
+            --memory 1024 \
             --query "service.status.statusCode" \
             --output text
