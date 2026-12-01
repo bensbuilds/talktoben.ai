@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const navLinks = [
@@ -41,13 +42,11 @@ export function SiteHeader() {
   }, [navOpen]);
 
   return (
-    <header className="shrink-0 border-b border-border/80">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:gap-4 sm:px-6 sm:py-2.5 lg:px-8">
-        <Link href="/" className="flex min-w-0 items-center gap-2 font-semibold tracking-tight">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-bold text-brand-foreground">
-            B
-          </span>
-          <span className="truncate">
+    <header className="shrink-0 border-b border-rule-seen">
+      <div className="mx-auto flex min-h-[62px] w-full max-w-7xl items-center justify-between gap-3 px-3 pt-3 pb-0.5 sm:gap-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight">
+          <BrandMark className="size-8 shrink-0 text-brand" />
+          <span className="truncate text-[0.98rem]">
             TalkToBen <span className="text-brand">AI</span>
           </span>
         </Link>
@@ -59,7 +58,7 @@ export function SiteHeader() {
               aria-expanded={navOpen}
               aria-controls={menuId}
               onClick={() => setNavOpen((open) => !open)}
-              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted/60"
+              className="inline-flex size-[30px] cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
               {navOpen ? (
                 <X className="size-4" aria-hidden />

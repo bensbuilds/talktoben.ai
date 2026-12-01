@@ -208,22 +208,27 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
         </div>
 
         <div className={cn("flex min-w-0 flex-col", rail ? "gap-2.5" : "h-full gap-5")}>
-          <div className={cn("flex flex-col", rail ? "gap-0.5 text-left" : "gap-1.5")}>
+          <div className={cn("flex flex-col", rail ? "gap-1.5 text-left" : "gap-2")}>
             <h2
               className={cn(
                 "font-semibold tracking-tight",
-                rail ? "text-xl" : "text-4xl sm:text-5xl",
+                rail ? "text-2xl leading-tight" : "text-4xl sm:text-5xl",
               )}
             >
               {profile.displayName}
             </h2>
-            <p className={cn("font-medium text-brand", rail ? "text-sm leading-5" : "text-lg")}>
+            <p
+              className={cn(
+                "font-medium text-brand",
+                rail ? "text-[0.95rem] leading-snug" : "text-lg",
+              )}
+            >
               {profile.headline}
             </p>
             <p
               className={cn(
-                "inline-flex items-center gap-1.5 text-foreground/90",
-                rail ? "text-xs" : "text-sm",
+                "inline-flex items-center gap-1.5 text-muted-foreground",
+                rail ? "mt-0.5 text-sm leading-snug" : "text-sm",
               )}
             >
               <MapPin className="size-3.5 shrink-0 text-brand" aria-hidden />

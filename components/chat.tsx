@@ -363,7 +363,7 @@ export function Chat({
         className={cn(
           embed
             ? "flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-3"
-            : "mx-auto flex w-full max-w-7xl flex-col lg:h-[calc(100dvh-3.25rem)] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:overflow-hidden lg:px-8 lg:pt-4",
+            : "mx-auto flex w-full max-w-7xl flex-col lg:h-[calc(100dvh-3.875rem)] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:overflow-hidden lg:px-8 lg:pt-4",
         )}
       >
         {!embed ? (
@@ -383,7 +383,7 @@ export function Chat({
             "relative order-1 flex min-h-0 min-w-0 flex-col gap-3 lg:order-2 lg:h-full lg:overflow-hidden",
             embed
               ? "min-h-0 flex-1 pb-3"
-              : "h-[calc(100dvh-3.25rem)] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:h-full lg:px-0 lg:pt-0 lg:pb-4",
+              : "h-[calc(100dvh-3.875rem)] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:h-full lg:px-0 lg:pt-0 lg:pb-4",
           )}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pb-1 sm:gap-4">
@@ -431,29 +431,31 @@ export function Chat({
                     />
                   </button>
                   {mobileStartersOpen ? (
-                    <div
-                      role="listbox"
-                      aria-label="Suggested questions"
-                      className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-[min(60dvh,24rem)] overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg"
-                    >
-                      <ul className="flex flex-col gap-0.5">
-                        {allStarterQuestions.map((question) => (
-                          <li key={question}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={false}
-                              className="w-full cursor-pointer rounded-xl px-2.5 py-2.5 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
-                              onClick={() => {
-                                setMobileStartersOpen(false);
-                                void send(question);
-                              }}
-                            >
-                              {question}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg">
+                      <div
+                        role="listbox"
+                        aria-label="Suggested questions"
+                        className="subtle-scroll max-h-[min(60dvh,24rem)] overflow-y-auto p-2"
+                      >
+                        <ul className="flex flex-col gap-0.5">
+                          {allStarterQuestions.map((question) => (
+                            <li key={question}>
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={false}
+                                className="w-full cursor-pointer rounded-xl px-2.5 py-2.5 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
+                                onClick={() => {
+                                  setMobileStartersOpen(false);
+                                  void send(question);
+                                }}
+                              >
+                                {question}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
                   ) : null}
                 </div>
@@ -519,29 +521,31 @@ export function Chat({
                       />
                     </button>
                     {desktopMoreOpen ? (
-                      <div
-                        role="listbox"
-                        aria-label="More questions"
-                        className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg"
-                      >
-                        <ul className="flex flex-col gap-0.5">
-                          {moreStarters.map((question) => (
-                            <li key={question}>
-                              <button
-                                type="button"
-                                role="option"
-                                aria-selected={false}
-                                className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
-                                onClick={() => {
-                                  setDesktopMoreOpen(false);
-                                  void send(question);
-                                }}
-                              >
-                                {question}
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
+                      <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg">
+                        <div
+                          role="listbox"
+                          aria-label="More questions"
+                          className="subtle-scroll max-h-72 overflow-y-auto p-2"
+                        >
+                          <ul className="flex flex-col gap-0.5">
+                            {moreStarters.map((question) => (
+                              <li key={question}>
+                                <button
+                                  type="button"
+                                  role="option"
+                                  aria-selected={false}
+                                  className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
+                                  onClick={() => {
+                                    setDesktopMoreOpen(false);
+                                    void send(question);
+                                  }}
+                                >
+                                  {question}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       </div>
                     ) : null}
                   </li>
@@ -574,7 +578,7 @@ export function Chat({
               <div
                 ref={listRef}
                 className={cn(
-                  "chat-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto",
+                  "chat-scroll subtle-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto",
                   embed ? "py-2 pl-1 sm:py-3 sm:pl-2" : "py-4 pl-4 sm:py-5 sm:pl-5",
                 )}
                 aria-live="polite"
@@ -865,7 +869,7 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {})
         className={cn(
           embed
             ? "flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-3"
-            : "mx-auto flex w-full max-w-7xl flex-col lg:h-[calc(100dvh-3.25rem)] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:overflow-hidden lg:px-8 lg:pt-4",
+            : "mx-auto flex w-full max-w-7xl flex-col lg:h-[calc(100dvh-3.875rem)] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:overflow-hidden lg:px-8 lg:pt-4",
         )}
       >
         {!embed ? (
@@ -880,7 +884,7 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {})
             "order-1 flex min-h-0 flex-col gap-3 lg:order-2",
             embed
               ? "flex-1 pb-3"
-              : "h-[calc(100dvh-3.25rem)] px-3 pt-3 pb-3 sm:px-6 lg:h-full lg:px-0 lg:pt-0",
+              : "h-[calc(100dvh-3.875rem)] px-3 pt-3 pb-3 sm:px-6 lg:h-full lg:px-0 lg:pt-0",
           )}
         >
           {!embed ? <div className="h-11 shrink-0 rounded-xl bg-muted sm:hidden" /> : null}
