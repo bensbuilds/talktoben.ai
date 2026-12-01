@@ -66,7 +66,7 @@ export const moreStarters = [
 
 /** Offline opening chat message used when the API profile is unavailable. */
 export const openingMessageFallback =
-  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a starter above, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are in About Me (tap About Ben on a phone). Happy you're here.";
+  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a suggested question, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are in About Me (menu on a phone). Happy you're here.";
 
 /**
  * Compact greeting for `/embed` (iframe / floating widget). Omits starter and About Me

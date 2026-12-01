@@ -127,11 +127,12 @@ export function Chat({
   const [fadeTop, setFadeTop] = useState(false);
   const [fadeBottom, setFadeBottom] = useState(false);
   const [askBenByTurn, setAskBenByTurn] = useState<Record<string, AskBenStatus>>({});
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
+  const [mobileStartersOpen, setMobileStartersOpen] = useState(false);
+  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const moreRef = useRef<HTMLLIElement>(null);
+  const moreRef = useRef<HTMLElement | null>(null);
+  const mobileStartersRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const openingAt = useOpeningClock();
 
@@ -165,6 +166,10 @@ export function Chat({
   }, [turns, error, scrollToEnd]);
 
   const starterList = profile.starters.length > 0 ? profile.starters : startersFallback;
+  const allStarterQuestions = [
+    ...starterList,
+    ...moreStarters.filter((question) => !starterList.includes(question)),
+  ];
   const displayName = profile.displayName || profile.name;
   const audience = profile.audience;
   const activeAudienceId = audience?.id || audienceId;
@@ -191,17 +196,22 @@ export function Chat({
   }, []);
 
   useEffect(() => {
-    if (!moreOpen) {
+    if (!mobileStartersOpen && !desktopMoreOpen) {
       return;
     }
     function onPointerDown(event: MouseEvent) {
-      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
-        setMoreOpen(false);
+      const target = event.target as Node;
+      if (mobileStartersOpen && !mobileStartersRef.current?.contains(target)) {
+        setMobileStartersOpen(false);
+      }
+      if (desktopMoreOpen && !moreRef.current?.contains(target)) {
+        setDesktopMoreOpen(false);
       }
     }
     function onKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key === "Escape") {
-        setMoreOpen(false);
+        setMobileStartersOpen(false);
+        setDesktopMoreOpen(false);
       }
     }
     window.addEventListener("mousedown", onPointerDown);
@@ -210,7 +220,7 @@ export function Chat({
       window.removeEventListener("mousedown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [moreOpen]);
+  }, [mobileStartersOpen, desktopMoreOpen]);
 
   async function send(text: string) {
     const content = text.trim();
@@ -348,68 +358,120 @@ export function Chat({
     <div
       className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
     >
-      <div className="flex h-dvh flex-col overflow-hidden">
-        {embed ? null : (
-          <SiteHeader
-            mobileAction={{
-              label: aboutOpen ? "Hide about" : "About Ben",
-              onClick: () => setAboutOpen((open) => !open),
-              expanded: aboutOpen,
-            }}
-          />
+      {embed ? null : <SiteHeader />}
+      <div
+        className={cn(
+          embed
+            ? "flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-3"
+            : "mx-auto flex w-full max-w-7xl flex-col lg:h-[calc(100dvh-3.25rem)] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:overflow-hidden lg:px-8 lg:pt-4",
         )}
-        <div
+      >
+        {!embed ? (
+          <aside
+            id="about"
+            className="order-2 scroll-mt-16 border-t border-border/80 px-4 py-8 sm:px-6 lg:order-1 lg:scroll-mt-0 lg:self-start lg:overflow-y-auto lg:border-t-0 lg:px-0 lg:py-3"
+          >
+            <h2 className="mb-4 text-2xl font-semibold tracking-tight text-foreground lg:sr-only">
+              About Me
+            </h2>
+            <ProfileSidebar profile={profile} variant="rail" />
+          </aside>
+        ) : null}
+
+        <section
           className={cn(
-            "relative mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 px-3 pt-3 sm:gap-5 sm:px-6 sm:pt-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden lg:px-8",
-            embed && "max-w-none px-3",
+            "relative order-1 flex min-h-0 min-w-0 flex-col gap-3 lg:order-2 lg:h-full lg:overflow-hidden",
+            embed
+              ? "min-h-0 flex-1 pb-3"
+              : "h-[calc(100dvh-3.25rem)] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:h-full lg:px-0 lg:pt-0 lg:pb-4",
           )}
         >
-          {!embed ? (
-            <div
-              id="about"
-              className={cn(
-                "min-h-0 lg:order-1 lg:block lg:max-h-full lg:self-start lg:overflow-y-auto lg:pt-3 lg:pb-4",
-                aboutOpen
-                  ? "absolute inset-x-0 top-0 z-40 max-h-[min(70dvh,32rem)] overflow-y-auto border-b border-border/80 bg-background px-3 pt-3 pb-4 shadow-lg sm:px-6 lg:static lg:z-auto lg:max-h-full lg:overflow-y-auto lg:border-b-0 lg:bg-transparent lg:px-0 lg:pt-3 lg:pb-4 lg:shadow-none"
-                  : "hidden lg:block",
-              )}
-            >
-              <p className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase lg:sr-only">
-                About me
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pb-1 sm:gap-4">
+            {!profileAvailable && profileError ? (
+              <p className="shrink-0 text-sm leading-6 text-muted-foreground">{profileError}</p>
+            ) : null}
+
+            {audience ? (
+              <p className="shrink-0 rounded-xl border border-border/80 bg-muted/30 px-3 py-2 text-sm leading-6 text-muted-foreground">
+                Tailored for <span className="font-medium text-foreground">{audience.company}</span>
+                <span className="text-muted-foreground"> — {audience.label}</span>
               </p>
-              <ProfileSidebar profile={profile} variant="rail" />
-            </div>
-          ) : null}
+            ) : null}
 
-          <section className="relative flex min-h-0 min-w-0 flex-col gap-3 pb-3 sm:gap-4 sm:pb-4 lg:order-2 lg:h-full lg:overflow-hidden">
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pb-1 sm:gap-4">
-              {!profileAvailable && profileError ? (
-                <p className="shrink-0 text-sm leading-6 text-muted-foreground">{profileError}</p>
-              ) : null}
+            {!embed ? (
+              <>
+                <div ref={mobileStartersRef} className="relative shrink-0 sm:hidden">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-haspopup="listbox"
+                    aria-expanded={mobileStartersOpen}
+                    onClick={() => setMobileStartersOpen((open) => !open)}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span
+                      className="flex size-8 shrink-0 items-center justify-center rounded-xl"
+                      style={{
+                        color: "var(--icon-starter-3)",
+                        backgroundColor:
+                          "color-mix(in srgb, var(--icon-starter-3) 18%, transparent)",
+                      }}
+                    >
+                      <ListTree className="size-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm leading-5 font-medium">
+                      Suggested questions
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "size-4 shrink-0 text-muted-foreground transition-transform",
+                        mobileStartersOpen && "rotate-180",
+                      )}
+                      aria-hidden
+                    />
+                  </button>
+                  {mobileStartersOpen ? (
+                    <div
+                      role="listbox"
+                      aria-label="Suggested questions"
+                      className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-[min(60dvh,24rem)] overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg"
+                    >
+                      <ul className="flex flex-col gap-0.5">
+                        {allStarterQuestions.map((question) => (
+                          <li key={question}>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={false}
+                              className="w-full cursor-pointer rounded-xl px-2.5 py-2.5 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
+                              onClick={() => {
+                                setMobileStartersOpen(false);
+                                void send(question);
+                              }}
+                            >
+                              {question}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
 
-              {audience ? (
-                <p className="shrink-0 rounded-xl border border-border/80 bg-muted/30 px-3 py-2 text-sm leading-6 text-muted-foreground">
-                  Tailored for{" "}
-                  <span className="font-medium text-foreground">{audience.company}</span>
-                  <span className="text-muted-foreground"> — {audience.label}</span>
-                </p>
-              ) : null}
-
-              {!embed ? (
-                <ul className="flex shrink-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+                <ul className="hidden shrink-0 gap-3 sm:grid sm:grid-cols-2 sm:pb-0 xl:grid-cols-4">
                   {starterList.slice(0, 3).map((starter, index) => {
                     const prompt = starterPrompts[index % starterPrompts.length];
                     const Icon = prompt.Icon;
                     return (
-                      <li key={starter} className="min-w-[12.5rem] shrink-0 sm:min-w-0">
+                      <li key={starter} className="min-w-0">
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => void send(starter)}
-                          className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
+                          className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <span
-                            className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-xl"
                             style={{
                               color: prompt.color,
                               backgroundColor: `color-mix(in srgb, ${prompt.color} 18%, transparent)`,
@@ -422,18 +484,23 @@ export function Chat({
                       </li>
                     );
                   })}
-                  <li ref={moreRef} className="relative min-w-[11rem] shrink-0 sm:min-w-0">
+                  <li
+                    ref={(node) => {
+                      moreRef.current = node;
+                    }}
+                    className="relative min-w-0"
+                  >
                     <button
                       type="button"
                       disabled={busy}
                       aria-haspopup="listbox"
-                      aria-expanded={moreOpen}
+                      aria-expanded={desktopMoreOpen}
                       aria-label="More questions"
-                      onClick={() => setMoreOpen((open) => !open)}
-                      className="flex h-full w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-3 sm:p-4"
+                      onClick={() => setDesktopMoreOpen((open) => !open)}
+                      className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <span
-                        className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-xl"
                         style={{
                           color: "var(--icon-starter-3)",
                           backgroundColor:
@@ -446,16 +513,16 @@ export function Chat({
                       <ChevronDown
                         className={cn(
                           "size-4 shrink-0 text-muted-foreground transition-transform",
-                          moreOpen && "rotate-180",
+                          desktopMoreOpen && "rotate-180",
                         )}
                         aria-hidden
                       />
                     </button>
-                    {moreOpen ? (
+                    {desktopMoreOpen ? (
                       <div
                         role="listbox"
                         aria-label="More questions"
-                        className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:inset-x-0"
+                        className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg"
                       >
                         <ul className="flex flex-col gap-0.5">
                           {moreStarters.map((question) => (
@@ -466,7 +533,7 @@ export function Chat({
                                 aria-selected={false}
                                 className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
                                 onClick={() => {
-                                  setMoreOpen(false);
+                                  setDesktopMoreOpen(false);
                                   void send(question);
                                 }}
                               >
@@ -479,173 +546,173 @@ export function Chat({
                     ) : null}
                   </li>
                 </ul>
-              ) : null}
+              </>
+            ) : null}
 
+            <div
+              className={cn(
+                "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pr-2.5 sm:pr-3",
+                embed ? "bg-transparent" : "rounded-2xl border border-border bg-card/40",
+              )}
+            >
               <div
+                aria-hidden
                 className={cn(
-                  "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pr-2.5 sm:pr-3",
-                  embed ? "bg-transparent" : "rounded-2xl border border-border bg-card/40",
+                  "pointer-events-none absolute inset-x-0 top-0 z-10 h-4 bg-gradient-to-b to-transparent transition-opacity duration-200 sm:h-5",
+                  embed ? "from-background" : "from-card",
+                  fadeTop ? "opacity-100" : "opacity-0",
                 )}
+              />
+              <div
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4 bg-gradient-to-t to-transparent transition-opacity duration-200 sm:h-5",
+                  embed ? "from-background" : "from-card",
+                  fadeBottom ? "opacity-100" : "opacity-0",
+                )}
+              />
+              <div
+                ref={listRef}
+                className={cn(
+                  "chat-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto",
+                  embed ? "py-2 pl-1 sm:py-3 sm:pl-2" : "py-4 pl-4 sm:py-5 sm:pl-5",
+                )}
+                aria-live="polite"
               >
-                <div
-                  aria-hidden
-                  className={cn(
-                    "pointer-events-none absolute inset-x-0 top-0 z-10 h-4 bg-gradient-to-b to-transparent transition-opacity duration-200 sm:h-5",
-                    embed ? "from-background" : "from-card",
-                    fadeTop ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <div
-                  aria-hidden
-                  className={cn(
-                    "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4 bg-gradient-to-t to-transparent transition-opacity duration-200 sm:h-5",
-                    embed ? "from-background" : "from-card",
-                    fadeBottom ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <div
-                  ref={listRef}
-                  className={cn(
-                    "chat-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto",
-                    embed ? "py-2 pl-1 sm:py-3 sm:pl-2" : "py-4 pl-4 sm:py-5 sm:pl-5",
-                  )}
-                  aria-live="polite"
-                >
-                  <ul className="flex min-w-0 flex-col gap-3">
-                    {turns.map((turn, index) => {
-                      const priorUser = [...turns.slice(0, index)]
-                        .reverse()
-                        .find((item) => item.role === "user" && !item.localOnly);
-                      const showAskBen =
-                        turn.role === "assistant" &&
-                        !turn.pending &&
-                        !turn.localOnly &&
-                        Boolean(turn.content) &&
-                        looksLikeUnknownAnswer(turn.content);
-                      const askBenStatus = askBenByTurn[turn.id] ?? "idle";
-                      return (
-                        <ChatBubble
-                          key={turn.id}
-                          className={
-                            turn.role === "user"
-                              ? "border-border bg-muted/50 dark:border-border dark:bg-muted"
-                              : "border-border bg-card dark:border-border/80 dark:bg-background/60"
-                          }
-                        >
-                          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-                            {turn.role === "assistant" && profile.photoUrl ? (
-                              <Image
-                                src={profile.photoUrl}
-                                alt=""
-                                width={28}
-                                height={28}
-                                className="size-7 rounded-full object-cover"
-                              />
-                            ) : (
-                              <span className="flex size-7 items-center justify-center rounded-full bg-brand/15 text-brand">
-                                {turn.role === "user" ? (
-                                  <UserRound className="size-3.5" aria-hidden />
-                                ) : (
-                                  <Bot className="size-3.5" aria-hidden />
-                                )}
-                              </span>
-                            )}
-                            <span className="font-medium text-foreground">
-                              {turn.role === "user" ? "You" : `${displayName} (AI)`}
-                            </span>
-                            <span aria-hidden>·</span>
-                            <time suppressHydrationWarning>
-                              {turn.id === "opening" ? openingAt : turn.at}
-                            </time>
-                          </div>
-                          {turn.role === "assistant" ? (
-                            <AssistantReply
-                              text={turn.content}
-                              pending={Boolean(turn.pending)}
-                              showAskBen={showAskBen}
-                              askBenStatus={askBenStatus}
-                              onAskBen={() => {
-                                void forwardAskBen(turn.id, priorUser?.content ?? "", turn.content);
-                              }}
-                              onProgress={scrollToEnd}
+                <ul className="mt-auto flex min-w-0 flex-col gap-3">
+                  {turns.map((turn, index) => {
+                    const priorUser = [...turns.slice(0, index)]
+                      .reverse()
+                      .find((item) => item.role === "user" && !item.localOnly);
+                    const showAskBen =
+                      turn.role === "assistant" &&
+                      !turn.pending &&
+                      !turn.localOnly &&
+                      Boolean(turn.content) &&
+                      looksLikeUnknownAnswer(turn.content);
+                    const askBenStatus = askBenByTurn[turn.id] ?? "idle";
+                    return (
+                      <ChatBubble
+                        key={turn.id}
+                        className={
+                          turn.role === "user"
+                            ? "border-border bg-muted/50 dark:border-border dark:bg-muted"
+                            : "border-border bg-card dark:border-border/80 dark:bg-background/60"
+                        }
+                      >
+                        <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                          {turn.role === "assistant" && profile.photoUrl ? (
+                            <Image
+                              src={profile.photoUrl}
+                              alt=""
+                              width={28}
+                              height={28}
+                              className="size-7 rounded-full object-cover"
                             />
                           ) : (
-                            <p className="whitespace-pre-wrap break-words text-sm leading-7">
-                              <LinkedText text={turn.content} />
-                            </p>
+                            <span className="flex size-7 items-center justify-center rounded-full bg-brand/15 text-brand">
+                              {turn.role === "user" ? (
+                                <UserRound className="size-3.5" aria-hidden />
+                              ) : (
+                                <Bot className="size-3.5" aria-hidden />
+                              )}
+                            </span>
                           )}
-                        </ChatBubble>
-                      );
-                    })}
-                  </ul>
-                </div>
+                          <span className="font-medium text-foreground">
+                            {turn.role === "user" ? "You" : `${displayName} (AI)`}
+                          </span>
+                          <span aria-hidden>·</span>
+                          <time suppressHydrationWarning>
+                            {turn.id === "opening" ? openingAt : turn.at}
+                          </time>
+                        </div>
+                        {turn.role === "assistant" ? (
+                          <AssistantReply
+                            text={turn.content}
+                            pending={Boolean(turn.pending)}
+                            showAskBen={showAskBen}
+                            askBenStatus={askBenStatus}
+                            onAskBen={() => {
+                              void forwardAskBen(turn.id, priorUser?.content ?? "", turn.content);
+                            }}
+                            onProgress={scrollToEnd}
+                          />
+                        ) : (
+                          <p className="whitespace-pre-wrap break-words text-sm leading-7">
+                            <LinkedText text={turn.content} />
+                          </p>
+                        )}
+                      </ChatBubble>
+                    );
+                  })}
+                </ul>
               </div>
-
-              {error ? (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-100"
-                >
-                  <TriangleAlert
-                    className="size-4 shrink-0 text-amber-600 dark:text-amber-300"
-                    aria-hidden
-                  />
-                  <p className="min-w-0 flex-1 leading-6">{error}</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={retry}
-                    disabled={busy}
-                    className="cursor-pointer border-amber-500/50 bg-background/70 hover:bg-background disabled:cursor-not-allowed dark:border-amber-400/40"
-                  >
-                    Retry
-                  </Button>
-                </div>
-              ) : null}
             </div>
 
-            <form
-              onSubmit={onSubmit}
-              className="shrink-0 rounded-xl border border-border bg-background px-2 py-1"
-            >
-              <label htmlFor="chat-input" className="sr-only">
-                Message
-              </label>
-              <div className="flex items-center gap-2">
-                <textarea
-                  id="chat-input"
-                  ref={inputRef}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  onKeyDown={onKeyDown}
-                  rows={1}
-                  maxLength={4000}
-                  disabled={busy}
-                  placeholder={
-                    embed
-                      ? "Ask away!"
-                      : "Ask about experience, skills, projects, or career direction..."
-                  }
-                  className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
+            {error ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-100"
+              >
+                <TriangleAlert
+                  className="size-4 shrink-0 text-amber-600 dark:text-amber-300"
+                  aria-hidden
                 />
+                <p className="min-w-0 flex-1 leading-6">{error}</p>
                 <Button
-                  type="submit"
-                  size="icon-sm"
-                  disabled={busy || draft.trim() === ""}
-                  className="rounded-full bg-brand text-brand-foreground hover:bg-brand/90"
-                  aria-label={busy ? "Sending" : "Send message"}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={retry}
+                  disabled={busy}
+                  className="cursor-pointer border-amber-500/50 bg-background/70 hover:bg-background disabled:cursor-not-allowed dark:border-amber-400/40"
                 >
-                  <ArrowUp />
+                  Retry
                 </Button>
               </div>
-            </form>
-          </section>
-        </div>
+            ) : null}
+          </div>
+
+          <form
+            onSubmit={onSubmit}
+            className="shrink-0 rounded-xl border border-border bg-background px-2 py-1"
+          >
+            <label htmlFor="chat-input" className="sr-only">
+              Message
+            </label>
+            <div className="flex items-center gap-2">
+              <textarea
+                id="chat-input"
+                ref={inputRef}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onKeyDown}
+                rows={1}
+                maxLength={4000}
+                disabled={busy}
+                placeholder={
+                  embed
+                    ? "Ask away!"
+                    : "Ask about experience, skills, projects, or career direction..."
+                }
+                className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
+              />
+              <Button
+                type="submit"
+                size="icon-sm"
+                disabled={busy || draft.trim() === ""}
+                className="rounded-full bg-brand text-brand-foreground hover:bg-brand/90"
+                aria-label={busy ? "Sending" : "Send message"}
+              >
+                <ArrowUp />
+              </Button>
+            </div>
+          </form>
+        </section>
       </div>
 
       {!embed ? (
-        <section id="under-the-hood" className="border-t border-border/80">
+        <section id="under-the-hood" className="scroll-mt-16 border-t border-border/80">
           <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -683,7 +750,7 @@ export function Chat({
                 <div className="flex min-w-0 flex-1 flex-col justify-center border border-border/80 px-4 py-3">
                   <p className="text-sm font-medium text-foreground">Next.js + React</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Full page · /embed · mobile About overlay
+                    Full page · /embed · mobile section menu
                   </p>
                 </div>
                 <div
@@ -733,7 +800,7 @@ export function Chat({
                 <dt className="text-sm font-medium text-foreground">Frontend</dt>
                 <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
                   Next.js App Router and React 19. Server Components load the public profile; Client
-                  Components own chat, streaming, and the About Ben panel on small screens.{" "}
+                  Components own chat, streaming, and the mobile section menu.{" "}
                   <span className="font-mono text-xs text-foreground/80">/embed</span> is the same
                   chat without site chrome, locked down with{" "}
                   <span className="font-mono text-xs text-foreground/80">frame-ancestors</span>.
@@ -797,39 +864,40 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {})
     <div
       className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
     >
-      <div className="flex h-dvh flex-col overflow-hidden">
-        {embed ? null : <SiteHeader />}
+      {embed ? null : <SiteHeader />}
+      <div
+        className={cn(
+          embed
+            ? "flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-3"
+            : "mx-auto flex w-full max-w-7xl flex-col lg:h-[calc(100dvh-3.25rem)] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:overflow-hidden lg:px-8 lg:pt-4",
+        )}
+      >
+        {!embed ? (
+          <div className="order-2 hidden space-y-3 lg:order-1 lg:block lg:py-3">
+            <div className="aspect-square w-full rounded-full bg-muted" />
+            <div className="h-6 w-16 rounded bg-muted" />
+            <div className="h-16 rounded bg-muted" />
+          </div>
+        ) : null}
         <div
           className={cn(
-            "mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 px-3 pt-3 sm:gap-5 sm:px-6 sm:pt-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden lg:px-8",
-            embed && "max-w-none",
+            "order-1 flex min-h-0 flex-col gap-3 lg:order-2",
+            embed
+              ? "flex-1 pb-3"
+              : "h-[calc(100dvh-3.25rem)] px-3 pt-3 pb-3 sm:px-6 lg:h-full lg:px-0 lg:pt-0",
           )}
         >
+          {!embed ? <div className="h-11 shrink-0 rounded-xl bg-muted sm:hidden" /> : null}
           {!embed ? (
-            <div className="hidden space-y-3 lg:block">
-              <div className="aspect-square w-full rounded-full bg-muted" />
-              <div className="h-6 w-16 rounded bg-muted" />
-              <div className="h-16 rounded bg-muted" />
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className="h-8 rounded-xl bg-muted" />
-                <div className="h-8 rounded-xl bg-muted" />
-                <div className="h-8 rounded-xl bg-muted" />
-                <div className="h-8 rounded-xl bg-muted" />
-              </div>
+            <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
+              <div className="h-16 rounded-2xl bg-muted" />
+              <div className="h-16 rounded-2xl bg-muted" />
+              <div className="h-16 rounded-2xl bg-muted" />
+              <div className="h-16 rounded-2xl bg-muted" />
             </div>
           ) : null}
-          <div className="flex min-h-0 flex-col gap-3 pb-3 sm:gap-4 sm:pb-4">
-            {!embed ? (
-              <div className="flex gap-2 overflow-hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-3">
-                <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
-                <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
-                <div className="h-12 min-w-[12.5rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
-                <div className="h-12 min-w-[11rem] shrink-0 rounded-2xl bg-muted sm:h-16 sm:min-w-0" />
-              </div>
-            ) : null}
-            <div className="min-h-0 flex-1 rounded-2xl bg-muted" />
-            <div className="h-12 shrink-0 rounded-xl bg-muted" />
-          </div>
+          <div className="min-h-0 flex-1 rounded-2xl bg-muted" />
+          <div className="h-12 shrink-0 rounded-xl bg-muted" />
         </div>
       </div>
     </div>

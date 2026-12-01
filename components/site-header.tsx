@@ -1,20 +1,45 @@
 "use client";
 
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-type MobileAction = {
-  label: string;
-  onClick: () => void;
-  expanded?: boolean;
-};
+const navLinks = [
+  { href: "#about", label: "About Me" },
+  { href: "#under-the-hood", label: "Under the Hood" },
+] as const;
 
-type SiteHeaderProps = {
-  /** Phone-only control (e.g. toggle About). Hidden from `lg` up. */
-  mobileAction?: MobileAction;
-};
+/**
+ * Site chrome: brand, mobile section menu, and theme toggle.
+ */
+export function SiteHeader() {
+  const [navOpen, setNavOpen] = useState(false);
+  const navRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
 
-export function SiteHeader({ mobileAction }: SiteHeaderProps = {}) {
+  useEffect(() => {
+    if (!navOpen) {
+      return;
+    }
+    function onPointerDown(event: MouseEvent) {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setNavOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setNavOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [navOpen]);
+
   return (
     <header className="shrink-0 border-b border-border/80">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:gap-4 sm:px-6 sm:py-2.5 lg:px-8">
@@ -26,18 +51,44 @@ export function SiteHeader({ mobileAction }: SiteHeaderProps = {}) {
             TalkToBen <span className="text-brand">AI</span>
           </span>
         </Link>
-        <div className="flex shrink-0 items-center gap-2">
-          {mobileAction ? (
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div ref={navRef} className="relative lg:hidden">
             <button
               type="button"
-              onClick={mobileAction.onClick}
-              aria-expanded={mobileAction.expanded}
-              aria-controls="about"
-              className="cursor-pointer rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 lg:hidden"
+              aria-label={navOpen ? "Close menu" : "Open menu"}
+              aria-expanded={navOpen}
+              aria-controls={menuId}
+              onClick={() => setNavOpen((open) => !open)}
+              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted/60"
             >
-              {mobileAction.label}
+              {navOpen ? (
+                <X className="size-4" aria-hidden />
+              ) : (
+                <Menu className="size-4" aria-hidden />
+              )}
             </button>
-          ) : null}
+            {navOpen ? (
+              <nav
+                id={menuId}
+                aria-label="Page sections"
+                className="absolute top-[calc(100%+0.5rem)] right-0 z-50 min-w-[12rem] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+              >
+                <ul className="flex flex-col gap-0.5">
+                  {navLinks.map((link) => (
+                    <li key={link.href}>
+                      <a
+                        href={link.href}
+                        className="block cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                        onClick={() => setNavOpen(false)}
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+          </div>
           <ThemeToggle />
         </div>
       </div>

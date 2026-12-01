@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Chat } from "@/components/chat";
 import type { Profile } from "@/lib/profile";
@@ -51,34 +52,59 @@ describe("Chat", () => {
     cleanup();
   });
 
-  it("renders the opening message and starters", () => {
+  it("renders the opening message and a mobile starters control", () => {
     render(<Chat profile={fixtureProfile} profileAvailable />);
 
-    expect(screen.getByText("Hey — fixture opening message for tests.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Tell me about your experience." }),
+      screen.getByText((content) => content.includes("fixture opening message for tests")),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "What's your tech stack?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Suggested questions/i })).toBeInTheDocument();
+  });
+
+  it("lists every starter in the mobile dropdown", async () => {
+    const user = userEvent.setup();
+    render(<Chat profile={fixtureProfile} profileAvailable />);
+
+    await user.click(screen.getByRole("button", { name: /Suggested questions/i }));
+    expect(
+      screen.getByRole("option", { name: "Tell me about your experience." }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "How do you approach system design?" }),
+    ).toBeInTheDocument();
+  });
+
+  it("exposes About Me and Under the Hood in the mobile menu", async () => {
+    const user = userEvent.setup();
+    render(<Chat profile={fixtureProfile} profileAvailable />);
+
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("link", { name: "About Me" })).toHaveAttribute("href", "#about");
+    expect(screen.getByRole("link", { name: "Under the Hood" })).toHaveAttribute(
+      "href",
+      "#under-the-hood",
+    );
+    expect(screen.getByRole("heading", { name: "About Me" })).toBeInTheDocument();
   });
 
   it("labels the live backend as Go by default", () => {
     render(<Chat profile={fixtureProfile} profileAvailable />);
 
-    expect(screen.getByText("Live backend:")).toBeInTheDocument();
-    expect(screen.getByText("Go", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText(/Live backend:/i)).toBeInTheDocument();
     expect(screen.getByText("Go API")).toBeInTheDocument();
   });
 
   it("labels the live backend as Python when apiBackend is python", () => {
     render(<Chat profile={fixtureProfile} profileAvailable apiBackend="python" />);
 
-    expect(screen.getByText("Python (FastAPI)")).toBeInTheDocument();
     expect(screen.getByText("Python API")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Under the Hood" })).toBeInTheDocument();
   });
 
   it("keeps Under the Hood off the embed surface", () => {
     render(<Chat profile={fixtureProfile} profileAvailable mode="embed" />);
 
     expect(screen.queryByRole("heading", { name: "Under the Hood" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open menu" })).not.toBeInTheDocument();
   });
 });
