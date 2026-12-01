@@ -78,6 +78,7 @@ jobs:
           aws ecs update-express-gateway-service \
             --service-arn "$SERVICE_ARN" \
             --primary-container file:///tmp/web-container.json \
+            --network-configuration "securityGroups=sg-0a1cce284f28a92c6,subnets=subnet-0de764fff14b4ab39,subnet-0e07b1ec99fa146d0,subnet-05af776426ae17152" \
             --cpu 256 \
             --memory 512 \
             --query "service.status.statusCode" \
