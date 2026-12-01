@@ -66,14 +66,14 @@ export const moreStarters = [
 
 /** Offline opening chat message used when the API profile is unavailable. */
 export const openingMessageFallback =
-  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a suggested question, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are in About Me (menu on a phone). Happy you're here.";
+  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Grab a suggested question, or just ask whatever you're curious about — experience, stack, projects, what's next, whatever feels useful. Contact and résumés are with my profile on this page. Happy you're here.";
 
 /**
  * Compact greeting for `/embed` (iframe / floating widget). Omits starter and About Me
  * cues that only exist on the full-page chat.
  */
 export const embedOpeningMessage =
-  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Ask about experience, stack, projects, or what's next — whatever feels useful. Happy you're here.";
+  "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Ask me anything about experience, stack, projects, or what's next. Happy you're here.";
 
 /** Offline profile with no private contact details. */
 export const profileFallback: Profile = {

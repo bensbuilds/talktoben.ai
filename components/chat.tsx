@@ -579,7 +579,7 @@ export function Chat({
                 )}
                 aria-live="polite"
               >
-                <ul className="mt-auto flex min-w-0 flex-col gap-3">
+                <ul className="flex min-w-0 flex-col gap-3">
                   {turns.map((turn, index) => {
                     const priorUser = [...turns.slice(0, index)]
                       .reverse()
@@ -690,11 +690,7 @@ export function Chat({
                 rows={1}
                 maxLength={4000}
                 disabled={busy}
-                placeholder={
-                  embed
-                    ? "Ask away!"
-                    : "Ask about experience, skills, projects, or career direction..."
-                }
+                placeholder="Ask me anything..."
                 className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
               />
               <Button
