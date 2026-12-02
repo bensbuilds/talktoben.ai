@@ -1,5 +1,5 @@
 // Public career profile returned by GET /api/profile.
-// Field names match talktoben-api-go/openapi.yaml (shared contract).
+// Field names match talktoben-openapi/openapi.yaml (shared contract).
 
 /** A themed area of focus with a short description. */
 export type FocusArea = {
@@ -180,6 +180,7 @@ export function resolveApiBackend(host?: string | null, search?: string | null):
 export function apiBaseUrl(host?: string | null, search?: string | null): string {
   const resolvedSearch = search ?? (typeof window !== "undefined" ? window.location.search : null);
   if (resolveApiBackend(host, resolvedSearch) === "python") {
+    // resolveApiBackend only returns "python" when this variable is set.
     return process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL!.replace(/\/$/, "");
   }
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");

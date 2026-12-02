@@ -24,11 +24,13 @@ type ChipLink = {
   title: string;
   href: string;
   icon: ComponentType<IconProps>;
+  /** Link target for linked chips, or a short token for downloads. Empty means not configured. */
   value: string;
   color: string;
   download?: boolean;
 };
 
+// Assumes US numbers: a bare 10-digit number gets a +1 prefix.
 function phoneHref(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   if (!digits) {

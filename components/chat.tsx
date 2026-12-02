@@ -65,6 +65,7 @@ type Turn = ChatMessage & {
   localOnly?: boolean;
 };
 
+// One icon per starter slot. icon-starter-3 is skipped; the "More…" button uses it.
 const starterPrompts = [
   { Icon: Briefcase, color: "var(--icon-starter-1)" },
   { Icon: Code2, color: "var(--icon-starter-2)" },
@@ -74,8 +75,7 @@ const starterPrompts = [
 function openingTurn(profile: Profile, mode: "page" | "embed"): Turn {
   const content =
     mode === "embed"
-      ? (embedOpeningMessage ?? "").trim() ||
-        "Hey — I'm Ben's AI stand-in (not the real Ben, but I try to sound like him). Ask about experience, stack, projects, or what's next — whatever feels useful. Happy you're here."
+      ? embedOpeningMessage
       : profile.openingMessage.trim() || openingMessageFallback;
   return {
     id: "opening",
@@ -174,6 +174,7 @@ export function Chat({
   const audience = profile.audience;
   const activeAudienceId = audience?.id || audienceId;
 
+  // Re-run when the message count changes so the fade hints update.
   useEffect(() => {
     const node = listRef.current;
     if (!node) {
@@ -232,19 +233,7 @@ export function Chat({
     const controller = new AbortController();
     abortRef.current = controller;
 
-    // Drop a trailing failed user turn (no completed assistant reply) so roles
-    // stay alternating when the visitor asks something new after an error.
-    const baseTurns = (() => {
-      const ready = turns.filter((turn) => !turn.pending);
-      if (ready.length === 0) {
-        return ready;
-      }
-      const last = ready[ready.length - 1];
-      if (last.role === "user") {
-        return ready.slice(0, -1);
-      }
-      return ready;
-    })();
+    const baseTurns = withoutTrailingUserTurn(turns);
 
     const history: ChatMessage[] = [
       ...baseTurns
@@ -938,6 +927,15 @@ function ChatBubble({ className, children }: { className?: string; children: Rea
   );
 }
 
+/**
+ * Drop a trailing failed user turn (no completed assistant reply) so roles
+ * stay alternating when the visitor asks something new after an error.
+ */
+function withoutTrailingUserTurn(turns: Turn[]): Turn[] {
+  const ready = turns.filter((turn) => !turn.pending);
+  return ready.at(-1)?.role === "user" ? ready.slice(0, -1) : ready;
+}
+
 function formatClock(date: Date): string {
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
@@ -973,6 +971,7 @@ function LinkedText({ text }: { text: string }) {
         </a>,
       );
     } else {
+      // Keep trailing sentence punctuation outside the link.
       const trimmed = raw.replace(/[),.;:!?]+$/u, "");
       const trailing = raw.slice(trimmed.length);
       nodes.push(
@@ -998,6 +997,8 @@ function LinkedText({ text }: { text: string }) {
   return <>{nodes.length > 0 ? nodes : text}</>;
 }
 
+// Heuristic: replies that admit they lack the answer get the "Send to the real Ben" button.
+// Model output uses both straight and curly apostrophes, so both forms are matched.
 function looksLikeUnknownAnswer(content: string): boolean {
   return /not in (my |the )?(public |published )?notes|not (coming |in my )?mind|can('t|’t|not) remember|offhand|have to ask (the real )?Ben|I('ll| will) have to ask (the real )?Ben|don('t|’t) have (that |it |that one )?(written|locked|documented)|written down/i.test(
     content,
@@ -1084,6 +1085,19 @@ function AssistantReply({
   );
 }
 
+const PUNCTUATION_PATTERN = /[.,!?;:]/;
+
+/** Milliseconds before revealing the next character. Pauses longer at line breaks and punctuation. */
+function typingDelay(char: string): number {
+  if (char === "\n") {
+    return 140;
+  }
+  if (PUNCTUATION_PATTERN.test(char)) {
+    return 90;
+  }
+  return char === " " ? 32 : 28;
+}
+
 /** Reveal assistant text at a steady typing pace (follows SSE as it grows). */
 function TypewriterText({
   text,
@@ -1094,7 +1108,7 @@ function TypewriterText({
   onProgress?: () => void;
   onDoneChange?: (done: boolean) => void;
 }) {
-  const source = text ?? "";
+  const source = text;
   const [reduced] = useState(() => prefersReducedMotion());
   const [count, setCount] = useState(() => (reduced ? source.length : 0));
   const [trackedText, setTrackedText] = useState(source);
@@ -1121,9 +1135,9 @@ function TypewriterText({
       return;
     }
     const nextChar = source[count] ?? "";
-    const step = nextChar === "\n" || /[.,!?;:]/.test(nextChar) ? 1 : nextChar === " " ? 1 : 2;
-    const delay =
-      nextChar === "\n" ? 140 : /[.,!?;:]/.test(nextChar) ? 90 : nextChar === " " ? 32 : 28;
+    const isPause = nextChar === "\n" || PUNCTUATION_PATTERN.test(nextChar);
+    const step = isPause || nextChar === " " ? 1 : 2;
+    const delay = typingDelay(nextChar);
     const id = window.setTimeout(() => {
       setCount((current) => Math.min(current + step, source.length));
       onProgress?.();
