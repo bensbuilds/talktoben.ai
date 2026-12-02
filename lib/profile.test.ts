@@ -6,9 +6,11 @@ import {
   disclosureFallback,
   embedOpeningMessage,
   getProfile,
+  loadChatProfile,
   moreStarters,
   normalizeAudienceId,
   openingMessageFallback,
+  parseChatSearchParams,
   type Profile,
   profileFallback,
   resolveApiBackend,
@@ -342,6 +344,92 @@ describe("getProfile", () => {
   it.each(invalidBodies)("rejects a profile with invalid %s", async (_name, body) => {
     fetchMock.mockResolvedValue(jsonResponse(body));
     await expect(getProfile()).rejects.toThrow("returned a profile the site does not understand");
+  });
+});
+
+describe("parseChatSearchParams", () => {
+  it("normalizes single string values", () => {
+    expect(parseChatSearchParams({ for: "  Acme-Corp ", lang: "python" })).toEqual({
+      audienceId: "acme-corp",
+      search: "?lang=python",
+    });
+  });
+
+  it("picks the first value when a query parameter repeats", () => {
+    expect(parseChatSearchParams({ for: ["acme", "other"], lang: ["go", "python"] })).toEqual({
+      audienceId: "acme",
+      search: "?lang=go",
+    });
+  });
+
+  it("returns empty values when parameters are missing or invalid", () => {
+    expect(parseChatSearchParams({})).toEqual({ audienceId: "", search: "" });
+    expect(parseChatSearchParams({ for: "123bad", lang: "" })).toEqual({
+      audienceId: "",
+      search: "",
+    });
+  });
+
+  it("percent-encodes lang values", () => {
+    expect(parseChatSearchParams({ lang: "go&foo=1" })).toEqual({
+      audienceId: "",
+      search: "?lang=go%26foo%3D1",
+    });
+  });
+});
+
+describe("loadChatProfile", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("returns ok with the loaded profile", async () => {
+    const body = fixtureProfile();
+    fetchMock.mockResolvedValue(jsonResponse(body));
+    const result = await loadChatProfile("acme", "talktoben.ai", "?lang=go");
+    expect(result).toEqual({ ok: true, profile: body });
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${BASE}/api/profile?for=acme`,
+      expect.objectContaining({ cache: "no-store" }),
+    );
+  });
+
+  it("omits ?for= when audienceId is empty", async () => {
+    const body = fixtureProfile();
+    fetchMock.mockResolvedValue(jsonResponse(body));
+    const result = await loadChatProfile("");
+    expect(result.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${BASE}/api/profile`,
+      expect.objectContaining({ cache: "no-store" }),
+    );
+  });
+
+  it("returns ok: false with the error message on failure", async () => {
+    fetchMock.mockRejectedValue(new Error("boom"));
+    const result = await loadChatProfile("");
+    expect(result).toEqual({
+      ok: false,
+      message: "The profile could not be loaded right now. Please try again shortly.",
+    });
+  });
+
+  it("uses a fallback message when a non-Error is thrown", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () => Promise.reject("not an Error"),
+    } as unknown as Response);
+    const result = await loadChatProfile("");
+    expect(result).toEqual({ ok: false, message: "The profile could not be loaded." });
   });
 });
 

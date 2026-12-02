@@ -245,6 +245,48 @@ export async function getProfile(
   return body;
 }
 
+/** Query parameters accepted by the full-page and embed chat routes. */
+export type ChatSearchParams = {
+  for?: string | string[];
+  lang?: string | string[];
+};
+
+/**
+ * Normalize `?for=` and `?lang=` from Next.js `searchParams`.
+ * When a query key appears more than once, the first value wins.
+ */
+export function parseChatSearchParams(params: ChatSearchParams): {
+  audienceId: string;
+  search: string;
+} {
+  const rawFor = Array.isArray(params.for) ? params.for[0] : params.for;
+  const rawLang = Array.isArray(params.lang) ? params.lang[0] : params.lang;
+  return {
+    audienceId: normalizeAudienceId(rawFor),
+    search: rawLang ? `?lang=${encodeURIComponent(rawLang)}` : "",
+  };
+}
+
+/** Result of loading a profile for a chat page without throwing to Next's error boundary. */
+export type ProfileLoadResult = { ok: true; profile: Profile } | { ok: false; message: string };
+
+/**
+ * Load the public profile for a chat page, catching failures so the page can
+ * still render with the offline fallback profile and an error notice.
+ */
+export async function loadChatProfile(
+  audienceId: string,
+  host?: string | null,
+  search?: string | null,
+): Promise<ProfileLoadResult> {
+  try {
+    return { ok: true, profile: await getProfile(audienceId || undefined, host, search) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The profile could not be loaded.";
+    return { ok: false, message };
+  }
+}
+
 /**
  * Error for a failed profile load. Visitors see plain copy, since the message is
  * rendered in the chat. Development keeps the detail (API URL, start command).
