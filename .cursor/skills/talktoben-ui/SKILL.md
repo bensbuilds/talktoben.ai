@@ -1,6 +1,6 @@
 ---
 name: talktoben-ui
-description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai). Use when editing the public frontend, CI/Docker for the UI, profile fallbacks, or chat client code.
+description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai). Use when editing the public frontend, CI/Docker for the UI, profile fallbacks, chat client code, the README, deploy docs, or the Under the Hood section.
 ---
 
 # TalkToBen UI skill
@@ -36,6 +36,14 @@ Format with Biome (`pnpm format`); lint with ESLint; tests with Vitest.
 - Image: ECR `talktoben-web`; `NEXT_PUBLIC_API_BASE_URL` is a **build-arg**.
 - Node **22** in Dockerfile and CI (not 26).
 - `/embed` is the iframe surface (`frame-ancestors *`); `/` stays self-framed only.
+
+## Docs
+
+Update these in the same change when the facts they state change. Follow `portfolio-docs` for the cross-repo map.
+
+- `README.md` matches `docs/deploy.md`: one image serves `talktoben.ai` (Go API) and `python.talktoben.ai` (Python API). Markdown and `.cursor/` pushes skip the image rollout.
+- `components/under-the-hood.tsx` names the live routes (`GET /api/profile`, `POST /api/chat`, `POST /api/ask-ben`), SSE, S3 reload, `/embed`, and storage: the transcript stays in the browser, the API logs the latest question, and a gap reply can be sent to the real Ben.
+- If that visitor copy changes, update `talktoben-knowledge` `knowledge/site.md` in the same effort. Keep the exact words `Under the Hood`.
 
 ## Related
 

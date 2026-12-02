@@ -28,6 +28,8 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) and try [/?for=example](http://localhost:3000/?for=example).
 
+`next dev` can also call a Python API on port 8081 (Go stays on 8080) without setting `NEXT_PUBLIC_PYTHON_API_BASE_URL`. Start it with `uv run uvicorn app.main:app --reload --port 8081`, then open the developer panel and choose Python.
+
 ## Embed on another site
 
 Use the chat-only route in an iframe (no CORS change required — the widget talks to talktoben.ai / your API from inside the frame):
@@ -60,7 +62,7 @@ Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `l
 
 ## Deploy
 
-Amazon ECS Express Mode. Target URLs: `https://talktoben.ai` and API `https://api.talktoben.ai`. See [`docs/deploy.md`](docs/deploy.md) and the cutover checklist [`docs/custom-domain-cutover.md`](docs/custom-domain-cutover.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`.
+Amazon ECS Express Mode. One image serves `https://talktoben.ai` (Go API `https://api.talktoben.ai`) and `https://python.talktoben.ai` (Python API `https://api.python.talktoben.ai`). The Host header picks the API. See [`docs/deploy.md`](docs/deploy.md) and the cutover checklist [`docs/custom-domain-cutover.md`](docs/custom-domain-cutover.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`. A push that only changes Markdown or `.cursor/` skips that rollout.
 
 ## Related repos
 
