@@ -275,12 +275,30 @@ describe("getProfile", () => {
     await expect(getProfile()).resolves.not.toHaveProperty("audience");
   });
 
-  it("throws a friendly error when the API is unreachable", async () => {
+  it("shows visitors plain copy when the API is unreachable", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
-    await expect(getProfile()).rejects.toThrow(`The TalkToBen API at ${BASE} did not respond.`);
+    await expect(getProfile()).rejects.toThrow(
+      "The profile could not be loaded right now. Please try again shortly.",
+    );
   });
 
-  it("throws with the HTTP status for non-OK responses", async () => {
+  it("shows visitors plain copy for non-OK responses", async () => {
+    fetchMock.mockResolvedValue(new Response("nope", { status: 503 }));
+    await expect(getProfile()).rejects.toThrow(
+      "The profile could not be loaded right now. Please try again shortly.",
+    );
+  });
+
+  it("keeps the API URL and start hint in development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    await expect(getProfile()).rejects.toThrow(
+      `The TalkToBen API at ${BASE} did not respond. Start it with: go run ./cmd/server`,
+    );
+  });
+
+  it("keeps the HTTP status in development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
     fetchMock.mockResolvedValue(new Response("nope", { status: 503 }));
     await expect(getProfile()).rejects.toThrow(`The TalkToBen API at ${BASE} returned HTTP 503.`);
   });
