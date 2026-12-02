@@ -120,7 +120,7 @@ export const API_BACKEND_SITE_HOSTS: Record<ApiBackend, string> = {
 };
 
 /** Hostnames that should call the Python API twin instead of Go. */
-export const PYTHON_SITE_HOSTS = new Set([API_BACKEND_SITE_HOSTS.python]);
+const PYTHON_SITE_HOSTS = new Set([API_BACKEND_SITE_HOSTS.python]);
 
 /**
  * Parse `?lang=go|python` from a query string. Invalid / missing → null.
