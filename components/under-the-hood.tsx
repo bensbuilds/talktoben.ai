@@ -192,14 +192,6 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               {twinLabel} lives in <RepoLink repo={API_REPOS[twinBackend]} />.
             </dd>
           </div>
-          <div className="border-t border-border/80 pt-4 sm:col-span-2">
-            <dt className="text-sm font-medium text-foreground">Source</dt>
-            <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Public code for this host: <RepoLink repo={UI_REPO} />,{" "}
-              <RepoLink repo={API_REPOS[apiBackend]} />, and <RepoLink repo={OPENAPI_REPO} />. The{" "}
-              {twinLabel} lives in <RepoLink repo={API_REPOS[twinBackend]} />.
-            </dd>
-          </div>
         </dl>
       </div>
     </section>
