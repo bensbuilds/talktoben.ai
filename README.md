@@ -55,10 +55,29 @@ pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test:coverage   # Vitest; 100% of lib/
+pnpm test:e2e        # Playwright; install Chromium once (see below)
 pnpm build
 ```
 
 Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `lib/`, JSDoc on exported `lib/` symbols, Biome + ESLint clean.
+
+## Browser tests
+
+`e2e/` is the shared visitor suite: chat, a streamed reply, keyboard use, WCAG A/AA, `/` and `/embed`, and a phone width plus a desktop width. Vitest remains the coverage gate for `lib/`.
+
+The suite starts a fixture API (`GET /api/profile`, `POST /api/chat` SSE) and this Next.js app on port 3100, using `.next-e2e` so it can run beside `pnpm dev`. A later frontend runs the same specs by calling that fixture and setting `PLAYWRIGHT_BASE_URL`.
+
+```powershell
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+The fixture listens on `http://127.0.0.1:8099` (`FIXTURE_API_PORT` changes the port). Another frontend:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = "http://127.0.0.1:4200"
+pnpm test:e2e
+```
 
 ## Deploy
 

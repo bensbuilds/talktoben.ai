@@ -18,6 +18,7 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 3. **No smells** — `pnpm format:check`, `pnpm lint`, `pnpm typecheck` clean. No dead exports or unused deps.
 4. Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Route Handlers unless intentionally changing the ADR.
 5. Root `middleware.ts` stays a thin Next adapter; put redirect/routing decisions in `lib/` (e.g. `lang-redirect.ts`) so they stay under the coverage gate.
+6. Visitor behavior (chat, streaming, keyboard, WCAG A/AA, `/` and `/embed`, phone and desktop) lives in `e2e/` and runs with `pnpm test:e2e`. Playwright is separate from the Vitest coverage gate. `PLAYWRIGHT_BASE_URL` points the same specs at another frontend; that app must call the fixture API the suite starts.
 
 ## Local checks
 
@@ -26,10 +27,12 @@ pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test:coverage
+pnpm exec playwright install chromium
+pnpm test:e2e
 $env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:8080"; pnpm build
 ```
 
-Format with Biome (`pnpm format`); lint with ESLint; tests with Vitest.
+Format with Biome (`pnpm format`); lint with ESLint; unit tests with Vitest; browser tests with Playwright.
 
 ## Deploy notes
 

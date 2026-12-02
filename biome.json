@@ -10,6 +10,7 @@
       "**",
       "!!**/node_modules",
       "!!**/.next",
+      "!!**/.next-e2e",
       "!!**/pnpm-lock.yaml",
       "!!**/app/globals.css"
     ]
