@@ -24,10 +24,11 @@ type ChipLink = {
   title: string;
   href: string;
   icon: ComponentType<IconProps>;
-  /** Link target for linked chips, or a short token for downloads. Empty means not configured. */
-  value: string;
+  /** False when the profile has no value for this link yet; the chip shows "(soon)" and is not a link. */
+  enabled: boolean;
   color: string;
-  download?: boolean;
+  /** Set for file downloads: the name the browser saves the file under. */
+  downloadName?: string;
 };
 
 // Assumes US numbers: a bare 10-digit number gets a +1 prefix.
@@ -75,7 +76,7 @@ function LinkedInLogo({ className, style, ...rest }: IconProps) {
 
 export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProps) {
   const rail = variant === "rail";
-  const [resumeOpen, setResumeOpen] = useState(false);
+  // The API may omit the website link; the résumé site is the default.
   const websiteHost = profile.links.website ? hostLabel(profile.links.website) : "whoisben.dev";
 
   const contactLinks: ChipLink[] = [
@@ -85,7 +86,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       title: profile.links.email || "Email",
       href: profile.links.email ? `mailto:${profile.links.email}` : "",
       icon: Mail,
-      value: profile.links.email,
+      enabled: Boolean(profile.links.email),
       color: "var(--icon-email)",
     },
     {
@@ -94,7 +95,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       title: profile.links.linkedin || "LinkedIn",
       href: profile.links.linkedin,
       icon: LinkedInLogo,
-      value: profile.links.linkedin,
+      enabled: Boolean(profile.links.linkedin),
       color: "var(--icon-linkedin)",
     },
     {
@@ -103,7 +104,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       title: profile.links.github || "GitHub",
       href: profile.links.github,
       icon: Code2,
-      value: profile.links.github,
+      enabled: Boolean(profile.links.github),
       color: "var(--icon-github)",
     },
     {
@@ -112,7 +113,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       title: profile.links.phone ? formatPhone(profile.links.phone) : "Phone",
       href: profile.links.phone ? phoneHref(profile.links.phone) : "",
       icon: Phone,
-      value: profile.links.phone,
+      enabled: Boolean(profile.links.phone),
       color: "var(--icon-phone)",
     },
   ];
@@ -124,7 +125,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       title: `${websiteHost} — web résumé`,
       href: profile.links.website,
       icon: Globe,
-      value: profile.links.website,
+      enabled: Boolean(profile.links.website),
       color: "var(--icon-website)",
     },
     {
@@ -133,9 +134,9 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       title: "Download résumé (PDF)",
       href: "/files/Benjamin_Gregg_Resume.pdf",
       icon: FileText,
-      value: "pdf",
+      enabled: true,
       color: "var(--icon-pdf)",
-      download: true,
+      downloadName: "Benjamin_Gregg_Resume.pdf",
     },
     {
       key: "docx",
@@ -143,9 +144,9 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       title: "Download résumé (Word)",
       href: "/files/Benjamin_Gregg_Resume.docx",
       icon: FileText,
-      value: "docx",
+      enabled: true,
       color: "var(--icon-word)",
-      download: true,
+      downloadName: "Benjamin_Gregg_Resume.docx",
     },
   ];
 
@@ -242,33 +243,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
             ))}
 
             {rail ? (
-              <div className="flex flex-col gap-1.5">
-                <button
-                  type="button"
-                  aria-expanded={resumeOpen}
-                  onClick={() => setResumeOpen((open) => !open)}
-                  className={cn(chipClass, "cursor-pointer")}
-                >
-                  <FileText
-                    className="size-4 shrink-0"
-                    style={{ color: "var(--icon-pdf)" }}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 truncate text-left">Résumé</span>
-                  <ChevronDown
-                    className={cn(
-                      "size-3.5 shrink-0 text-muted-foreground transition-transform",
-                      resumeOpen && "rotate-180",
-                    )}
-                    aria-hidden
-                  />
-                </button>
-                {resumeOpen
-                  ? resumeLinks.map((link) => (
-                      <ChipLinkRow key={link.key} link={link} rail={rail} chipClass={chipClass} />
-                    ))
-                  : null}
-              </div>
+              <RailResumeMenu links={resumeLinks} chipClass={chipClass} />
             ) : (
               resumeLinks.map((link) => (
                 <ChipLinkRow key={link.key} link={link} rail={rail} chipClass={chipClass} />
@@ -278,6 +253,34 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Rail-only résumé toggle: shows the résumé links when opened. */
+function RailResumeMenu({ links, chipClass }: { links: ChipLink[]; chipClass: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className={cn(chipClass, "cursor-pointer")}
+      >
+        <FileText className="size-4 shrink-0" style={{ color: "var(--icon-pdf)" }} aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-left">Résumé</span>
+        <ChevronDown
+          className={cn(
+            "size-3.5 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
+      </button>
+      {open
+        ? links.map((link) => <ChipLinkRow key={link.key} link={link} rail chipClass={chipClass} />)
+        : null}
+    </div>
   );
 }
 
@@ -291,7 +294,6 @@ function ChipLinkRow({
   chipClass: string;
 }) {
   const Icon = link.icon;
-  const enabled = Boolean(link.value);
   const content = (
     <>
       <Icon
@@ -300,11 +302,11 @@ function ChipLinkRow({
         aria-hidden
       />
       <span className="min-w-0 truncate select-text">
-        {enabled ? link.label : `${link.label} (soon)`}
+        {link.enabled ? link.label : `${link.label} (soon)`}
       </span>
     </>
   );
-  if (!enabled) {
+  if (!link.enabled) {
     return (
       <span title={link.title} className={cn(chipClass, "text-muted-foreground")}>
         {content}
@@ -315,15 +317,9 @@ function ChipLinkRow({
     <a
       href={link.href}
       title={link.title}
-      download={
-        link.download
-          ? link.key === "pdf"
-            ? "Benjamin_Gregg_Resume.pdf"
-            : "Benjamin_Gregg_Resume.docx"
-          : undefined
-      }
-      target={!link.download && link.href.startsWith("http") ? "_blank" : undefined}
-      rel={!link.download && link.href.startsWith("http") ? "noopener noreferrer" : undefined}
+      download={link.downloadName}
+      target={!link.downloadName && link.href.startsWith("http") ? "_blank" : undefined}
+      rel={!link.downloadName && link.href.startsWith("http") ? "noopener noreferrer" : undefined}
       className={chipClass}
     >
       {content}

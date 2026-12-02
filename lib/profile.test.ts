@@ -299,6 +299,15 @@ describe("getProfile", () => {
     );
   });
 
+  it("names the Python start command when the Python API is unreachable in development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    await expect(getProfile(undefined, "python.talktoben.ai")).rejects.toThrow(
+      "The TalkToBen API at https://api.python.talktoben.ai did not respond. Start it with: uv run uvicorn app.main:app --reload --port 8080",
+    );
+  });
+
   it("keeps the HTTP status in development", async () => {
     vi.stubEnv("NODE_ENV", "development");
     fetchMock.mockResolvedValue(new Response("nope", { status: 503 }));
