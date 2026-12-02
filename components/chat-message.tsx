@@ -209,45 +209,44 @@ function TypewriterText({
   onProgress?: () => void;
   onDoneChange?: (done: boolean) => void;
 }) {
-  const source = text;
   const [reduced] = useState(() => prefersReducedMotion());
-  const [count, setCount] = useState(() => (reduced ? source.length : 0));
-  const [trackedText, setTrackedText] = useState(source);
+  const [count, setCount] = useState(() => (reduced ? text.length : 0));
+  const [trackedText, setTrackedText] = useState(text);
 
   // Adjust local typewriter progress when the streamed text changes
   // (React: store previous prop and update state during render).
-  if (source !== trackedText) {
-    setTrackedText(source);
+  if (text !== trackedText) {
+    setTrackedText(text);
     if (reduced) {
-      setCount(source.length);
-    } else if (source.startsWith(trackedText) || trackedText.startsWith(source)) {
-      setCount((current) => Math.min(current, source.length));
+      setCount(text.length);
+    } else if (text.startsWith(trackedText) || trackedText.startsWith(text)) {
+      setCount((current) => Math.min(current, text.length));
     } else {
       setCount(0);
     }
   }
 
   useEffect(() => {
-    onDoneChange?.(reduced || count >= source.length);
-  }, [count, source.length, onDoneChange, reduced]);
+    onDoneChange?.(reduced || count >= text.length);
+  }, [count, text.length, onDoneChange, reduced]);
 
   useEffect(() => {
-    if (reduced || count >= source.length) {
+    if (reduced || count >= text.length) {
       return;
     }
-    const nextChar = source[count] ?? "";
+    const nextChar = text[count] ?? "";
     const isPause = nextChar === "\n" || PUNCTUATION_PATTERN.test(nextChar);
     const step = isPause || nextChar === " " ? 1 : 2;
     const delay = typingDelay(nextChar);
     const id = window.setTimeout(() => {
-      setCount((current) => Math.min(current + step, source.length));
+      setCount((current) => Math.min(current + step, text.length));
       onProgress?.();
     }, delay);
     return () => window.clearTimeout(id);
-  }, [count, source, onProgress, reduced]);
+  }, [count, text, onProgress, reduced]);
 
-  const shown = source.slice(0, Math.min(count, source.length));
-  const typing = !reduced && count < source.length;
+  const shown = text.slice(0, Math.min(count, text.length));
+  const typing = !reduced && count < text.length;
 
   return (
     <>
