@@ -1,45 +1,18 @@
 // Public career profile returned by GET /api/profile.
-// Field names match talktoben-openapi/openapi.yaml (shared contract).
+// Types are derived from types/openapi.d.ts (generated from talktoben-openapi/openapi.yaml).
+import type { components } from "@/types/openapi";
 
 /** A themed area of focus with a short description. */
-export type FocusArea = {
-  title: string;
-  detail: string;
-};
+export type FocusArea = components["schemas"]["FocusArea"];
 
 /** Public contact/profile links; email and phone may be empty. */
-export type ProfileLinks = {
-  email: string;
-  linkedin: string;
-  github: string;
-  phone: string;
-  website: string;
-};
+export type ProfileLinks = components["schemas"]["ProfileLinks"];
 
 /** Audience overlay metadata attached to a profile when `?for=` matches. */
-export type AudienceMeta = {
-  id: string;
-  label: string;
-  company: string;
-};
+export type AudienceMeta = components["schemas"]["AudienceMeta"];
 
 /** Public career profile returned by GET /api/profile. */
-export type Profile = {
-  name: string;
-  displayName: string;
-  headline: string;
-  location: string;
-  summary: string;
-  photoUrl: string;
-  disclosure: string;
-  placeholder: boolean;
-  focusAreas: FocusArea[];
-  skills: string[];
-  starters: string[];
-  openingMessage: string;
-  links: ProfileLinks;
-  audience?: AudienceMeta;
-};
+export type Profile = components["schemas"]["Profile"];
 
 /** Shown when the API cannot be reached. Keep this aligned with profile.json. */
 export const disclosureFallback =
@@ -110,9 +83,9 @@ export function unavailableProfile(message: string): Profile {
 export type ApiBackend = "go" | "python";
 
 /**
- * Production UI hostname for each API twin. CORS stays 1:1 with these hosts;
- * `?lang=` redirects (middleware) or whoisben embed picks the matching origin.
- * Add a key when a new twin ships.
+ * Production UI hostname for each API twin. The UI uses this to pick the API for the host
+ * it runs on. Each API accepts one browser origin (its CORS_ALLOWED_ORIGIN), so keep these
+ * in step with that setting. Add a key when a new twin ships.
  */
 export const API_BACKEND_SITE_HOSTS: Record<ApiBackend, string> = {
   go: "talktoben.ai",
@@ -205,6 +178,12 @@ export function normalizeAudienceId(value: string | undefined | null): string {
   return id;
 }
 
+/** Command that starts the Go API locally; shown in development error messages. */
+const GO_START_COMMAND = "go run ./cmd/server";
+
+/** Command that starts the Python API locally; shown in development error messages. */
+const PYTHON_START_COMMAND = "uv run uvicorn app.main:app --reload --port 8080";
+
 /**
  * Fetch the public profile (optionally for an audience).
  * Pass `host` on the server (from the request Host header) so `python.talktoben.ai`
@@ -216,6 +195,8 @@ export async function getProfile(
   search?: string | null,
 ): Promise<Profile> {
   const base = apiBaseUrl(host, search);
+  const startCommand =
+    resolveApiBackend(host, search) === "python" ? PYTHON_START_COMMAND : GO_START_COMMAND;
   const forId = normalizeAudienceId(audienceId);
   const url = forId
     ? `${base}/api/profile?for=${encodeURIComponent(forId)}`
@@ -228,7 +209,7 @@ export async function getProfile(
     });
   } catch {
     throw profileLoadError(
-      `The TalkToBen API at ${base} did not respond. Start it with: go run ./cmd/server`,
+      `The TalkToBen API at ${base} did not respond. Start it with: ${startCommand}`,
     );
   }
   if (!response.ok) {
