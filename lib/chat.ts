@@ -85,6 +85,7 @@ export async function streamChat(
         throw new ChatRequestError(publicChatError());
       }
       if (event.event === "done") {
+        // This break leaves only the for loop; the while loop exits because finished is set.
         finished = true;
         handlers.onDone();
         break;
