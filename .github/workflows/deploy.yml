@@ -3,6 +3,10 @@ name: Deploy web image
 on:
   push:
     branches: [main]
+    # Markdown and Cursor config are not part of the image, so docs-only pushes skip the rollout.
+    paths-ignore:
+      - "**/*.md"
+      - ".cursor/**"
   workflow_dispatch:
 
 permissions:
