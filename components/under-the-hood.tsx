@@ -4,11 +4,43 @@ type UnderTheHoodProps = {
   apiBackend: ApiBackend;
 };
 
+type GithubRepo = {
+  name: string;
+  href: string;
+};
+
+const GITHUB_ORG = "https://github.com/bensbuilds";
+
+function githubRepo(name: string): GithubRepo {
+  return { name, href: `${GITHUB_ORG}/${name}` };
+}
+
+const UI_REPO = githubRepo("talktoben.ai");
+const OPENAPI_REPO = githubRepo("talktoben-openapi");
+const API_REPOS: Record<ApiBackend, GithubRepo> = {
+  go: githubRepo("talktoben-api-go"),
+  python: githubRepo("talktoben-api-python"),
+};
+
+function RepoLink({ repo }: { repo: GithubRepo }) {
+  return (
+    <a
+      href={repo.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-medium text-brand underline-offset-2 hover:underline"
+    >
+      {repo.name}
+    </a>
+  );
+}
+
 /** Architecture overview rendered below the full-page chat (omitted in `/embed`). */
 export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
   const pythonBackend = apiBackend === "python";
   const apiLabel = pythonBackend ? "Python API" : "Go API";
   const apiLanguage = pythonBackend ? "Python (FastAPI)" : "Go";
+  const twinBackend: ApiBackend = pythonBackend ? "go" : "python";
   const twinLabel = pythonBackend ? "Go twin" : "Python FastAPI twin";
 
   return (
@@ -147,6 +179,14 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               <span className="font-mono text-xs text-foreground/80">?for=</span> audience overlays
               re-rank approved facts only. If a topic is not covered, the assistant says so instead
               of inventing details.
+            </dd>
+          </div>
+          <div className="border-t border-border/80 pt-4 sm:col-span-2">
+            <dt className="text-sm font-medium text-foreground">Source</dt>
+            <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+              Public code for this host: <RepoLink repo={UI_REPO} />,{" "}
+              <RepoLink repo={API_REPOS[apiBackend]} />, and <RepoLink repo={OPENAPI_REPO} />. The{" "}
+              {twinLabel} lives in <RepoLink repo={API_REPOS[twinBackend]} />.
             </dd>
           </div>
         </dl>
