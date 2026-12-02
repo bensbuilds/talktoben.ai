@@ -227,12 +227,12 @@ export async function getProfile(
       signal: AbortSignal.timeout(5_000),
     });
   } catch {
-    throw new Error(
+    throw profileLoadError(
       `The TalkToBen API at ${base} did not respond. Start it with: go run ./cmd/server`,
     );
   }
   if (!response.ok) {
-    throw new Error(`The TalkToBen API at ${base} returned HTTP ${response.status}.`);
+    throw profileLoadError(`The TalkToBen API at ${base} returned HTTP ${response.status}.`);
   }
   const body: unknown = await response.json();
   // Some twins serialize absent overlays as `null`; treat like omit (Go omitempty).
@@ -243,6 +243,18 @@ export async function getProfile(
     throw new Error("The TalkToBen API returned a profile the site does not understand.");
   }
   return body;
+}
+
+/**
+ * Error for a failed profile load. Visitors see plain copy, since the message is
+ * rendered in the chat. Development keeps the detail (API URL, start command).
+ */
+function profileLoadError(detail: string): Error {
+  return new Error(
+    process.env.NODE_ENV === "development"
+      ? detail
+      : "The profile could not be loaded right now. Please try again shortly.",
+  );
 }
 
 function isProfile(value: unknown): value is Profile {
