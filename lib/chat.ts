@@ -1,13 +1,11 @@
 import { apiBaseUrl } from "@/lib/profile";
-
-/** Speaker of a chat message. */
-export type ChatRole = "user" | "assistant";
+import type { components } from "@/types/openapi";
 
 /** One turn of the conversation sent to the chat API. */
-export type ChatMessage = {
-  role: ChatRole;
-  content: string;
-};
+export type ChatMessage = components["schemas"]["ChatMessage"];
+
+/** Speaker of a chat message. */
+export type ChatRole = ChatMessage["role"];
 
 /** Callbacks and optional abort signal for `streamChat`. */
 export type StreamHandlers = {

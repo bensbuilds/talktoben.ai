@@ -18,6 +18,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Check OpenAPI types drift
+        run: |
+          pnpm openapi:generate
+          git diff --exit-code types/openapi.d.ts
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
