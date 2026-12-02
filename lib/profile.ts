@@ -1,45 +1,18 @@
 // Public career profile returned by GET /api/profile.
-// Field names match talktoben-openapi/openapi.yaml (shared contract).
+// Types are derived from types/openapi.d.ts (generated from talktoben-openapi/openapi.yaml).
+import type { components } from "@/types/openapi";
 
 /** A themed area of focus with a short description. */
-export type FocusArea = {
-  title: string;
-  detail: string;
-};
+export type FocusArea = components["schemas"]["FocusArea"];
 
 /** Public contact/profile links; email and phone may be empty. */
-export type ProfileLinks = {
-  email: string;
-  linkedin: string;
-  github: string;
-  phone: string;
-  website: string;
-};
+export type ProfileLinks = components["schemas"]["ProfileLinks"];
 
 /** Audience overlay metadata attached to a profile when `?for=` matches. */
-export type AudienceMeta = {
-  id: string;
-  label: string;
-  company: string;
-};
+export type AudienceMeta = components["schemas"]["AudienceMeta"];
 
 /** Public career profile returned by GET /api/profile. */
-export type Profile = {
-  name: string;
-  displayName: string;
-  headline: string;
-  location: string;
-  summary: string;
-  photoUrl: string;
-  disclosure: string;
-  placeholder: boolean;
-  focusAreas: FocusArea[];
-  skills: string[];
-  starters: string[];
-  openingMessage: string;
-  links: ProfileLinks;
-  audience?: AudienceMeta;
-};
+export type Profile = components["schemas"]["Profile"];
 
 /** Shown when the API cannot be reached. Keep this aligned with profile.json. */
 export const disclosureFallback =
