@@ -736,7 +736,9 @@ export function Chat({
                 The UI and API deploy independently on Amazon ECS Express Mode. The browser keeps
                 the session transcript and posts each turn straight to the API; replies stream back
                 over Server-Sent Events (SSE). Approved Markdown and profile JSON load from S3 into
-                the system prompt at request time (prompt grounding, not RAG). A chat-only{" "}
+                the API’s memory and reload when the content sync publishes a new revision, so edits
+                go live without a redeploy. Each turn builds the system prompt from those notes
+                (prompt grounding, not RAG). A chat-only{" "}
                 <span className="font-mono text-xs text-foreground/80">/embed</span> route lets
                 other sites (like whoisben.dev) host the same assistant in an iframe.
               </p>
@@ -844,7 +846,8 @@ export function Chat({
               <div className="border-t border-border/80 pt-4">
                 <dt className="text-sm font-medium text-foreground">Knowledge</dt>
                 <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  Private Markdown and profile JSON sync to S3 on merge. Optional{" "}
+                  Private Markdown and profile JSON sync to S3 on merge, and the APIs pick up new
+                  revisions within about a minute. Optional{" "}
                   <span className="font-mono text-xs text-foreground/80">?for=</span> audience
                   overlays re-rank approved facts only. If a topic is not covered, the assistant
                   says so instead of inventing details.
