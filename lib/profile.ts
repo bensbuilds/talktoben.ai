@@ -123,14 +123,36 @@ export function resolveRequestHost(hostHeader?: string | null): string {
 }
 
 /**
- * Which API twin this host uses (`python` only when the Python site Host is
- * active and `NEXT_PUBLIC_PYTHON_API_BASE_URL` is baked in).
+ * Python origin used by `next dev` when `NEXT_PUBLIC_PYTHON_API_BASE_URL` is unset.
+ * 8081 leaves 8080 free for the Go API.
+ */
+const DEV_PYTHON_API_BASE_URL = "http://localhost:8081";
+
+/**
+ * Python API origin.
+ * Uses `NEXT_PUBLIC_PYTHON_API_BASE_URL` when it is set. `next dev` falls back to
+ * `http://localhost:8081` so the developer panel can switch twins without a rebuild.
+ * Empty outside development when the variable is unset.
+ */
+export function pythonApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL?.replace(/\/$/, "") ?? "";
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "development") {
+    return DEV_PYTHON_API_BASE_URL;
+  }
+  return "";
+}
+
+/**
+ * Which API twin this host uses (`python` only when a Python origin is available).
  * Optional `search` lets `?lang=` override (useful locally; production middleware
  * redirects mismatched hosts first).
  */
 export function resolveApiBackend(host?: string | null, search?: string | null): ApiBackend {
   const fromLang = search != null && search !== "" ? apiBackendFromSearch(search) : null;
-  const pythonReady = Boolean(process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL?.replace(/\/$/, ""));
+  const pythonReady = pythonApiBaseUrl() !== "";
   if (fromLang === "go") {
     return "go";
   }
@@ -146,15 +168,14 @@ export function resolveApiBackend(host?: string | null, search?: string | null):
 
 /**
  * Resolve the API base URL.
- * On `python.talktoben.ai` (or `?lang=python`), uses `NEXT_PUBLIC_PYTHON_API_BASE_URL`
- * when set. Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
+ * On `python.talktoben.ai` (or `?lang=python`), uses the Python origin from
+ * `pythonApiBaseUrl`. Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
  * In the browser, `window.location.search` supplies `?lang=` when `search` is omitted.
  */
 export function apiBaseUrl(host?: string | null, search?: string | null): string {
   const resolvedSearch = search ?? (typeof window !== "undefined" ? window.location.search : null);
   if (resolveApiBackend(host, resolvedSearch) === "python") {
-    // resolveApiBackend only returns "python" when this variable is set.
-    return process.env.NEXT_PUBLIC_PYTHON_API_BASE_URL!.replace(/\/$/, "");
+    return pythonApiBaseUrl();
   }
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
   if (configured) {
@@ -182,7 +203,7 @@ export function normalizeAudienceId(value: string | undefined | null): string {
 const GO_START_COMMAND = "go run ./cmd/server";
 
 /** Command that starts the Python API locally; shown in development error messages. */
-const PYTHON_START_COMMAND = "uv run uvicorn app.main:app --reload --port 8080";
+const PYTHON_START_COMMAND = "uv run uvicorn app.main:app --reload --port 8081";
 
 /**
  * Fetch the public profile (optionally for an audience).

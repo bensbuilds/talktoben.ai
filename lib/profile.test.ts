@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   apiBackendFromSearch,
   apiBaseUrl,
+  pythonApiBaseUrl,
   API_BACKEND_SITE_HOSTS,
   disclosureFallback,
   embedOpeningMessage,
@@ -127,7 +128,23 @@ describe("apiBaseUrl", () => {
   it("falls back to Go when Python URL is unset", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
     expect(apiBaseUrl("python.talktoben.ai")).toBe(BASE);
+  });
+
+  it("uses localhost:8081 for Python in development when the URL is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(pythonApiBaseUrl()).toBe("http://localhost:8081");
+    expect(resolveApiBackend("localhost", "?lang=python")).toBe("python");
+    expect(apiBaseUrl("localhost", "?lang=python")).toBe("http://localhost:8081");
+  });
+
+  it("defaults Python when the variable is missing in development", () => {
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", undefined);
+    vi.stubEnv("NODE_ENV", "development");
+    expect(pythonApiBaseUrl()).toBe("http://localhost:8081");
   });
 
   it("reads ?lang= from window.location.search in the browser", () => {
@@ -176,6 +193,7 @@ describe("resolveApiBackend", () => {
 
   it("stays on Go when the Python URL is missing", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
     expect(resolveApiBackend("python.talktoben.ai")).toBe("go");
   });
 
@@ -304,7 +322,7 @@ describe("getProfile", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
     await expect(getProfile(undefined, "python.talktoben.ai")).rejects.toThrow(
-      "The TalkToBen API at https://api.python.talktoben.ai did not respond. Start it with: uv run uvicorn app.main:app --reload --port 8080",
+      "The TalkToBen API at https://api.python.talktoben.ai did not respond. Start it with: uv run uvicorn app.main:app --reload --port 8081",
     );
   });
 
