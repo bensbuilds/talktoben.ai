@@ -146,19 +146,21 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               {pythonBackend ? (
                 <>
                   A Python FastAPI service on ECS Express Mode exposes{" "}
-                  <span className="font-mono text-xs text-foreground/80">GET /api/profile</span> and{" "}
-                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span> from
-                  a shared OpenAPI spec (Go twin for parity). This{" "}
+                  <span className="font-mono text-xs text-foreground/80">GET /api/profile</span>,{" "}
+                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>, and{" "}
+                  <span className="font-mono text-xs text-foreground/80">POST /api/ask-ben</span>{" "}
+                  from a shared OpenAPI spec (Go twin for parity). This{" "}
                   <span className="font-mono text-xs text-foreground/80">python.talktoben.ai</span>{" "}
                   host is wired to that FastAPI backend. Credentials never reach the browser.
                 </>
               ) : (
                 <>
                   A Go service on ECS Express Mode exposes{" "}
-                  <span className="font-mono text-xs text-foreground/80">GET /api/profile</span> and{" "}
-                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span> from
-                  a shared OpenAPI spec (Python FastAPI twin for parity). Credentials never reach
-                  the browser.
+                  <span className="font-mono text-xs text-foreground/80">GET /api/profile</span>,{" "}
+                  <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>, and{" "}
+                  <span className="font-mono text-xs text-foreground/80">POST /api/ask-ben</span>{" "}
+                  from a shared OpenAPI spec (Python FastAPI twin for parity). Credentials never
+                  reach the browser.
                 </>
               )}
             </dd>
@@ -167,8 +169,9 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
             <dt className="text-sm font-medium text-foreground">Streaming</dt>
             <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
               The browser talks to the API directly over SSE — no Next.js chat proxy. Visitors can
-              cancel an in-flight request; TalkToBen does not persist full chat transcripts in its
-              own database.
+              cancel an in-flight request. The full transcript stays in the browser. The API appends
+              the latest question from each turn to a JSONL log and does not keep a transcript
+              database.
             </dd>
           </div>
           <div className="border-t border-border/80 pt-4">
@@ -178,7 +181,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               revisions within about a minute. Optional{" "}
               <span className="font-mono text-xs text-foreground/80">?for=</span> audience overlays
               re-rank approved facts only. If a topic is not covered, the assistant says so instead
-              of inventing details.
+              of inventing details, and the visitor can send that question to the real Ben.
             </dd>
           </div>
           <div className="border-t border-border/80 pt-4 sm:col-span-2">
