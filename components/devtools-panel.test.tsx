@@ -1,0 +1,275 @@
+/** @vitest-environment jsdom */
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DevtoolsPanel } from "@/components/devtools-panel";
+import { DEVTOOLS_OPEN_KEY } from "@/lib/devtools";
+
+const assignLocation = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/devtools", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/devtools")>("@/lib/devtools");
+  return { ...actual, assignLocation };
+});
+
+const BASE = "https://api.example.test";
+const PYTHON = "https://api.python.example.test";
+
+const fetchMock = vi.fn();
+
+function pressShortcut(overrides: KeyboardEventInit = {}) {
+  act(() => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        code: "KeyD",
+        ctrlKey: true,
+        altKey: true,
+        ...overrides,
+      }),
+    );
+  });
+}
+
+describe("DevtoolsPanel", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+    assignLocation.mockReset();
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: "ok" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("stays hidden until the shortcut, then closes again", () => {
+    render(<DevtoolsPanel />);
+    expect(
+      screen.queryByRole("complementary", { name: "Developer tools" }),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyD" }));
+    });
+    expect(
+      screen.queryByRole("complementary", { name: "Developer tools" }),
+    ).not.toBeInTheDocument();
+
+    pressShortcut({ repeat: true });
+    expect(
+      screen.queryByRole("complementary", { name: "Developer tools" }),
+    ).not.toBeInTheDocument();
+
+    pressShortcut();
+    expect(screen.getByRole("complementary", { name: "Developer tools" })).toBeInTheDocument();
+    expect(screen.getByText("Next.js · TypeScript")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Python" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "talktoben-api-go" })).toHaveAttribute(
+      "href",
+      "https://github.com/bensbuilds/talktoben-api-go",
+    );
+    expect(window.sessionStorage.getItem(DEVTOOLS_OPEN_KEY)).toBe("open");
+    expect(document.getElementById("devtools-close")).toHaveFocus();
+
+    pressShortcut();
+    expect(
+      screen.queryByRole("complementary", { name: "Developer tools" }),
+    ).not.toBeInTheDocument();
+    expect(window.sessionStorage.getItem(DEVTOOLS_OPEN_KEY)).toBeNull();
+  });
+
+  it("opens from ?devtools=1, then removes that flag", () => {
+    window.history.replaceState(null, "", "/?devtools=1&theme=dark");
+    render(<DevtoolsPanel />);
+
+    expect(screen.getByRole("complementary", { name: "Developer tools" })).toBeInTheDocument();
+    expect(window.location.search).toBe("?theme=dark");
+    expect(window.sessionStorage.getItem(DEVTOOLS_OPEN_KEY)).toBe("open");
+  });
+
+  it("reopens when this tab already had it open", () => {
+    window.sessionStorage.setItem(DEVTOOLS_OPEN_KEY, "open");
+    render(<DevtoolsPanel />);
+    expect(screen.getByRole("complementary", { name: "Developer tools" })).toBeInTheDocument();
+  });
+
+  it("closes from Escape and from the close button", async () => {
+    const user = userEvent.setup();
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(
+      screen.queryByRole("complementary", { name: "Developer tools" }),
+    ).not.toBeInTheDocument();
+
+    pressShortcut();
+    await user.click(screen.getByRole("button", { name: "Close developer tools" }));
+    expect(
+      screen.queryByRole("complementary", { name: "Developer tools" }),
+    ).not.toBeInTheDocument();
+    expect(window.sessionStorage.getItem(DEVTOOLS_OPEN_KEY)).toBeNull();
+  });
+
+  it("reloads onto the Python API and back to Go", () => {
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", PYTHON);
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    expect(screen.getByRole("button", { name: "Python" })).toBeEnabled();
+    expect(screen.getByText(/python.talktoben.ai/)).toBeInTheDocument();
+
+    act(() => {
+      screen.getByRole("button", { name: "Go" }).click();
+    });
+    expect(assignLocation).not.toHaveBeenCalled();
+
+    act(() => {
+      screen.getByRole("button", { name: "Python" }).click();
+    });
+    expect(assignLocation).toHaveBeenCalledWith("/?lang=python", expect.any(Function));
+  });
+
+  it("labels the Python twin and returns to Go", () => {
+    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", PYTHON);
+    window.history.replaceState(null, "", "/?lang=python");
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    expect(screen.getByRole("button", { name: "Python" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: "talktoben-api-python" })).toHaveAttribute(
+      "href",
+      "https://github.com/bensbuilds/talktoben-api-python",
+    );
+
+    act(() => {
+      screen.getByRole("button", { name: "Go" }).click();
+    });
+    expect(assignLocation).toHaveBeenCalledWith("/", expect.any(Function));
+  });
+
+  it("applies, rejects, and clears an audience id", async () => {
+    const user = userEvent.setup();
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    await user.type(screen.getByLabelText("Audience id"), "123");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/slug/i);
+    expect(assignLocation).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText("Audience id"));
+    await user.type(screen.getByLabelText("Audience id"), "fixture-co");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(assignLocation).toHaveBeenCalledWith("/?for=fixture-co", expect.any(Function));
+  });
+
+  it("does not reload when the audience id is already applied, and clear removes it", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/?for=acme");
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    expect(screen.getByText("On this page: acme")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(assignLocation).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(assignLocation).toHaveBeenCalledWith("/", expect.any(Function));
+  });
+
+  it("runs health and shows the response", async () => {
+    const user = userEvent.setup();
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    const region = await screen.findByRole("region", { name: "API response" });
+    expect(region.textContent).toContain('"status": "ok"');
+    expect(region.textContent).toContain("GET 200");
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${BASE}/health`,
+      expect.objectContaining({ method: "GET", cache: "no-store" }),
+    );
+  });
+
+  it("streams a chat probe and shows a network error", async () => {
+    const user = userEvent.setup();
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    await user.selectOptions(screen.getByLabelText("Call"), "chat");
+    await user.clear(screen.getByLabelText("Message"));
+    expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
+
+    await user.type(screen.getByLabelText("Message"), "Hello");
+    fetchMock.mockResolvedValueOnce(new Response("event: token\ndata: hi\n\n", { status: 200 }));
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(await screen.findByText(/event: token/)).toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      messages: [{ role: "user", content: "Hello" }],
+    });
+
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(await screen.findByText("offline")).toBeInTheDocument();
+  });
+
+  it("asks before emailing Ben, and skips the send when cancelled", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    await user.selectOptions(screen.getByLabelText("Call"), "ask-ben");
+    expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Question"), "Where next?");
+    await user.type(screen.getByLabelText("Reply"), "Columbus.");
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(confirm).toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${BASE}/api/ask-ben`,
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("copies a curl command and reports a clipboard failure", async () => {
+    const user = userEvent.setup();
+    render(<DevtoolsPanel />);
+    pressShortcut();
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    await screen.findByRole("region", { name: "API response" });
+
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await user.click(screen.getByRole("button", { name: "Copy curl" }));
+    expect(await screen.findByText("Copied curl.")).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining(`curl.exe -sS "${BASE}/health"`),
+    );
+
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    await user.click(screen.getByRole("button", { name: "Copy curl" }));
+    expect(await screen.findByText(/Could not copy/)).toBeInTheDocument();
+  });
+});

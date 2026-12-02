@@ -76,6 +76,7 @@ describe("langRedirectUrl", () => {
 
   it("stays put when Python is requested but the Python API URL is unset", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
     expect(
       langRedirectUrl({
         search: "?lang=python",

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { DevtoolsPanel } from "@/components/devtools-panel";
 import { ThemeBridge } from "@/components/theme-bridge";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col">
         <ThemeBridge />
         {children}
+        <DevtoolsPanel />
       </body>
     </html>
   );

@@ -28,6 +28,8 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) and try [/?for=example](http://localhost:3000/?for=example).
 
+`next dev` can also call a Python API on port 8081 (Go stays on 8080) without setting `NEXT_PUBLIC_PYTHON_API_BASE_URL`. Start it with `uv run uvicorn app.main:app --reload --port 8081`, then open the developer panel (Ctrl+Alt+D) and choose Python.
+
 ## Embed on another site
 
 Use the chat-only route in an iframe (no CORS change required — the widget talks to talktoben.ai / your API from inside the frame):
