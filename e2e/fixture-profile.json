@@ -1,0 +1,24 @@
+{
+  "reply": "Fixture reply.",
+  "profile": {
+    "name": "Benjamin",
+    "displayName": "Ben",
+    "headline": "Senior Software Engineer",
+    "location": "Columbus, Ohio",
+    "summary": "Fixture summary for the shared browser suite.",
+    "photoUrl": "/images/portraits/portrait.jpg",
+    "disclosure": "Fixture disclosure. This is not a live conversation.",
+    "placeholder": false,
+    "focusAreas": [{ "title": "Experience", "detail": "Fixture detail." }],
+    "skills": ["TypeScript"],
+    "starters": ["What is your experience?", "Which stack do you use?", "What is next?"],
+    "openingMessage": "Fixture opening from the shared profile.",
+    "links": {
+      "email": "",
+      "linkedin": "https://linkedin.example.invalid/in/fixture",
+      "github": "https://github.example.invalid/fixture",
+      "phone": "",
+      "website": "https://fixture.example.invalid"
+    }
+  }
+}
