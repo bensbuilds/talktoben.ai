@@ -119,6 +119,8 @@ export interface components {
       /** @description Assistant greeting seeded into the chat transcript on first load. */
       openingMessage: string;
       links: components["schemas"]["ProfileLinks"];
+      /** @description Public sites the chat may render as cards when a reply contains the site URL. Omitted when empty. Card fields come from this list, not from the model. */
+      projects?: components["schemas"]["Project"][];
       /** @description Present when `for` matched a known audience overlay. */
       audience?: components["schemas"]["AudienceMeta"];
     };
@@ -138,6 +140,16 @@ export interface components {
     FocusArea: {
       title: string;
       detail: string;
+    };
+    /** @description A public site the chat can show as a card. */
+    Project: {
+      /** @description Stable key, unique within the profile. */
+      id: string;
+      name: string;
+      /** @description Absolute https URL. A reply that contains this URL may show the card. */
+      url: string;
+      /** @description One-line summary from the approved notes. */
+      summary: string;
     };
     ChatRequest: {
       /** @description Session transcript. Roles must alternate. The last message must be from the user. */

@@ -5,6 +5,9 @@ import type { components } from "@/types/openapi";
 /** A themed area of focus with a short description. */
 export type FocusArea = components["schemas"]["FocusArea"];
 
+/** A public site the chat may render as a card when a reply contains its URL. */
+export type ProfileProject = components["schemas"]["Project"];
+
 /** Public contact/profile links; email and phone may be empty. */
 export type ProfileLinks = components["schemas"]["ProfileLinks"];
 
@@ -324,7 +327,23 @@ function isProfile(value: unknown): value is Profile {
     typeof value.openingMessage === "string" &&
     value.openingMessage.trim() !== "" &&
     isLinks(value.links) &&
+    (value.projects === undefined ||
+      (Array.isArray(value.projects) && value.projects.every(isProject))) &&
     (value.audience === undefined || isAudienceMeta(value.audience))
+  );
+}
+
+function isProject(value: unknown): value is ProfileProject {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    value.id.trim() !== "" &&
+    typeof value.name === "string" &&
+    value.name.trim() !== "" &&
+    typeof value.url === "string" &&
+    value.url.trim() !== "" &&
+    typeof value.summary === "string" &&
+    value.summary.trim() !== ""
   );
 }
 

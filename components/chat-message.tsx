@@ -3,6 +3,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Mail } from "lucide-react";
 import { cn } from "cn";
+import ReactMarkdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
+import {
+  prepareAssistantMarkdown,
+  projectsMentionedInReply,
+  type ProjectCard,
+} from "@/lib/assistant-markdown";
 
 /** Delivery state for the "Send this question to the real Ben" action on an assistant turn. */
 export type AskBenStatus = "idle" | "sending" | "sent" | "error";
@@ -105,24 +112,23 @@ export function looksLikeUnknownAnswer(content: string): boolean {
   );
 }
 
-/** Streamed assistant reply body with pending indicator, typewriter reveal, and Ask Ben footer. */
+/** Streamed assistant reply: Markdown body, profile project cards, and Ask Ben footer. */
 export function AssistantReply({
   text,
   pending,
   showAskBen,
   askBenStatus,
   onAskBen,
-  onProgress,
+  projects = [],
 }: {
   text: string;
   pending: boolean;
   showAskBen: boolean;
   askBenStatus: AskBenStatus;
   onAskBen: () => void;
-  onProgress: () => void;
+  /** Approved sites. A card renders only when `text` contains that site's URL. */
+  projects?: readonly ProjectCard[];
 }) {
-  const [typedDone, setTypedDone] = useState(() => prefersReducedMotion());
-
   if (!text && pending) {
     return (
       <p className="whitespace-pre-wrap break-words text-sm leading-7">
@@ -131,12 +137,40 @@ export function AssistantReply({
     );
   }
 
+  const cards = projectsMentionedInReply(text, projects);
+
   return (
     <>
-      <p className="whitespace-pre-wrap break-words text-sm leading-7">
-        <TypewriterText text={text} onProgress={onProgress} onDoneChange={setTypedDone} />
-      </p>
-      {showAskBen && typedDone && !pending ? (
+      <div className="break-words text-sm leading-7">
+        <AssistantMarkdown text={text} />
+        {pending ? (
+          <span
+            className="type-caret ml-0.5 inline-block h-[1em] w-[0.08em] translate-y-[0.1em] bg-foreground align-baseline"
+            aria-hidden
+          />
+        ) : null}
+      </div>
+      {cards.length > 0 ? (
+        <ul className="mt-3 flex flex-col gap-2">
+          {cards.map((project) => (
+            <li key={project.id}>
+              <a
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.name}. ${project.summary}`}
+                className="block rounded-xl border border-border px-3 py-2 transition-colors hover:border-brand/50 hover:bg-muted/40"
+              >
+                <span className="block text-sm font-medium text-brand">{project.name}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                  {project.summary}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {showAskBen && !pending ? (
         <div className="mt-3 border-t border-border/70 pt-3">
           {askBenStatus === "sent" ? (
             <p className="text-xs text-muted-foreground">
@@ -163,6 +197,89 @@ export function AssistantReply({
   );
 }
 
+const assistantMarkdownClassName = cn(
+  "[&_a]:font-medium [&_a]:text-brand [&_a]:underline-offset-2 hover:[&_a]:underline",
+  "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]",
+  "[&_li>p]:m-0 [&_li]:mt-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5",
+  "[&_p+p]:mt-2 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3",
+  "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
+  "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5",
+);
+
+function AssistantMarkdown({ text }: { text: string }) {
+  return (
+    <div className={assistantMarkdownClassName}>
+      <ReactMarkdown
+        remarkPlugins={[remarkBreaks]}
+        allowedElements={["p", "br", "ul", "ol", "li", "a", "code", "pre"]}
+        unwrapDisallowed
+        components={{ a: MarkdownAnchor }}
+      >
+        {prepareAssistantMarkdown(text)}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+function MarkdownAnchor({ href, children }: { href?: string; children?: ReactNode }) {
+  if (href === "#under-the-hood") {
+    return (
+      <a
+        href="#under-the-hood"
+        className={chatLinkClassName}
+        onClick={(event) => {
+          event.preventDefault();
+          const target = document.querySelector("#under-the-hood");
+          if (target instanceof HTMLElement) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+            window.history.replaceState(null, "", "#under-the-hood");
+          }
+        }}
+      >
+        {children}
+      </a>
+    );
+  }
+  if (!href || !isSafeHref(href)) {
+    return <span>{children}</span>;
+  }
+  const external = /^https?:\/\//i.test(href);
+  return (
+    <a
+      href={href}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className={chatLinkClassName}
+    >
+      {displayLinkLabel(href, children)}
+    </a>
+  );
+}
+
+function isSafeHref(href: string): boolean {
+  if (href.startsWith("/") && !href.startsWith("//")) {
+    return true;
+  }
+  return /^https?:\/\//i.test(href);
+}
+
+function displayLinkLabel(href: string, children: ReactNode): ReactNode {
+  const label = linkLabelText(children);
+  if (label === href) {
+    return href.replace(/^https?:\/\//, "");
+  }
+  return children;
+}
+
+function linkLabelText(children: ReactNode): string | null {
+  if (typeof children === "string") {
+    return children;
+  }
+  if (Array.isArray(children) && children.length === 1 && typeof children[0] === "string") {
+    return children[0];
+  }
+  return null;
+}
+
 function PendingDots() {
   const [frame, setFrame] = useState(0);
 
@@ -183,80 +300,5 @@ function PendingDots() {
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-const PUNCTUATION_PATTERN = /[.,!?;:]/;
-
-/** Milliseconds before revealing the next character. Pauses longer at line breaks and punctuation. */
-function typingDelay(char: string): number {
-  if (char === "\n") {
-    return 140;
-  }
-  if (PUNCTUATION_PATTERN.test(char)) {
-    return 90;
-  }
-  return char === " " ? 32 : 28;
-}
-
-/** Reveal assistant text at a steady typing pace (follows SSE as it grows). */
-function TypewriterText({
-  text,
-  onProgress,
-  onDoneChange,
-}: {
-  text: string;
-  onProgress?: () => void;
-  onDoneChange?: (done: boolean) => void;
-}) {
-  const [reduced] = useState(() => prefersReducedMotion());
-  const [count, setCount] = useState(() => (reduced ? text.length : 0));
-  const [trackedText, setTrackedText] = useState(text);
-
-  // Adjust local typewriter progress when the streamed text changes
-  // (React: store previous prop and update state during render).
-  if (text !== trackedText) {
-    setTrackedText(text);
-    if (reduced) {
-      setCount(text.length);
-    } else if (text.startsWith(trackedText) || trackedText.startsWith(text)) {
-      setCount((current) => Math.min(current, text.length));
-    } else {
-      setCount(0);
-    }
-  }
-
-  useEffect(() => {
-    onDoneChange?.(reduced || count >= text.length);
-  }, [count, text.length, onDoneChange, reduced]);
-
-  useEffect(() => {
-    if (reduced || count >= text.length) {
-      return;
-    }
-    const nextChar = text[count] ?? "";
-    const isPause = nextChar === "\n" || PUNCTUATION_PATTERN.test(nextChar);
-    const step = isPause || nextChar === " " ? 1 : 2;
-    const delay = typingDelay(nextChar);
-    const id = window.setTimeout(() => {
-      setCount((current) => Math.min(current + step, text.length));
-      onProgress?.();
-    }, delay);
-    return () => window.clearTimeout(id);
-  }, [count, text, onProgress, reduced]);
-
-  const shown = text.slice(0, Math.min(count, text.length));
-  const typing = !reduced && count < text.length;
-
-  return (
-    <>
-      <LinkedText text={shown} />
-      {typing ? (
-        <span
-          className="type-caret ml-0.5 inline-block h-[1em] w-[0.08em] translate-y-[0.1em] bg-foreground align-baseline"
-          aria-hidden
-        />
-      ) : null}
-    </>
   );
 }

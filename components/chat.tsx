@@ -427,10 +427,10 @@ export function Chat({
                             pending={Boolean(turn.pending)}
                             showAskBen={showAskBen}
                             askBenStatus={askBenStatus}
+                            projects={profile.projects ?? []}
                             onAskBen={() => {
                               void forwardAskBen(turn.id, priorUser?.content ?? "", turn.content);
                             }}
-                            onProgress={scrollToEnd}
                           />
                         ) : (
                           <p className="whitespace-pre-wrap break-words text-sm leading-7">
