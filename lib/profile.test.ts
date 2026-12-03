@@ -49,6 +49,16 @@ function fixtureProfile(overrides: Record<string, unknown> = {}): Record<string,
   };
 }
 
+function project(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "site",
+    name: "Site",
+    url: "https://example.invalid",
+    summary: "Summary",
+    ...overrides,
+  };
+}
+
 function jsonResponse(body: unknown, init?: ResponseInit): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -256,6 +266,20 @@ describe("getProfile", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps optional project cards from the profile", async () => {
+    const projects = [
+      {
+        id: "whoisben.dev",
+        name: "whoisben.dev",
+        url: "https://whoisben.dev",
+        summary: "Portfolio site.",
+      },
+    ];
+    fetchMock.mockResolvedValue(jsonResponse(fixtureProfile({ projects })));
+    const profile = await getProfile();
+    expect(profile.projects).toEqual(projects);
+  });
+
   it("fetches the default profile", async () => {
     const body = fixtureProfile();
     fetchMock.mockResolvedValue(jsonResponse(body));
@@ -362,6 +386,17 @@ describe("getProfile", () => {
     ["links github type", fixtureProfile({ links: { ...links(), github: 1 } })],
     ["links phone type", fixtureProfile({ links: { ...links(), phone: 1 } })],
     ["links website type", fixtureProfile({ links: { ...links(), website: 1 } })],
+    ["projects not array", fixtureProfile({ projects: "x" })],
+    ["projects null", fixtureProfile({ projects: null })],
+    ["projects bad entry", fixtureProfile({ projects: [null] })],
+    ["projects id type", fixtureProfile({ projects: [project({ id: 1 })] })],
+    ["projects id blank", fixtureProfile({ projects: [project({ id: " " })] })],
+    ["projects name type", fixtureProfile({ projects: [project({ name: 1 })] })],
+    ["projects name blank", fixtureProfile({ projects: [project({ name: " " })] })],
+    ["projects url type", fixtureProfile({ projects: [project({ url: 1 })] })],
+    ["projects url blank", fixtureProfile({ projects: [project({ url: " " })] })],
+    ["projects summary type", fixtureProfile({ projects: [project({ summary: 1 })] })],
+    ["projects summary blank", fixtureProfile({ projects: [project({ summary: " " })] })],
     ["audience not object", fixtureProfile({ audience: "x" })],
     ["audience id type", fixtureProfile({ audience: { id: 1, label: "l", company: "c" } })],
     ["audience label type", fixtureProfile({ audience: { id: "i", label: 1, company: "c" } })],
