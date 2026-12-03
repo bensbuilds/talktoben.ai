@@ -1,5 +1,5 @@
 {
-  "reply": "Fixture reply.",
+  "reply": "Fixture reply.\n\n- TypeScript\n- Go\n\nSee https://cards.example.invalid.",
   "profile": {
     "name": "Benjamin",
     "displayName": "Ben",
@@ -13,6 +13,20 @@
     "skills": ["TypeScript"],
     "starters": ["What is your experience?", "Which stack do you use?", "What is next?"],
     "openingMessage": "Fixture opening from the shared profile.",
+    "projects": [
+      {
+        "id": "cards.example.invalid",
+        "name": "Fixture site",
+        "url": "https://cards.example.invalid",
+        "summary": "Fixture project card."
+      },
+      {
+        "id": "other.example.invalid",
+        "name": "Other site",
+        "url": "https://other.example.invalid",
+        "summary": "Unmentioned project."
+      }
+    ],
     "links": {
       "email": "",
       "linkedin": "https://linkedin.example.invalid/in/fixture",
