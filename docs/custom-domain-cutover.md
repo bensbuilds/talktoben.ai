@@ -117,7 +117,7 @@ curl.exe -sS https://api.python.talktoben.ai/api/profile
 In a browser:
 
 1. Open `https://talktoben.ai` — send a starter; stream should work (Go API / CORS).
-2. Open `https://python.talktoben.ai` — same UI wired to the Python API (`api.python.talktoben.ai`).
+2. Open `https://python.talktoben.ai` — it redirects to `https://talktoben.ai/?backend=python`, which calls the Python API (`api.python.talktoben.ai`).
 3. Open `https://talktoben.ai/embed` — chat-only chrome.
 4. Open `https://whoisben.dev` — click the floating **TalkToBen AI** control; the chat panel loads.
 

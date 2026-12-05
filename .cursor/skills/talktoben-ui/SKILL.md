@@ -44,7 +44,7 @@ Format with Biome (`pnpm format`); lint with ESLint; unit tests with Vitest; bro
 
 Update these in the same change when the facts they state change. Follow `portfolio-docs` for the cross-repo map.
 
-- `README.md` matches `docs/deploy.md`: one image serves `talktoben.ai` (Go API) and `python.talktoben.ai` (Python API). Markdown and `.cursor/` pushes skip the image rollout.
+- `README.md` matches `docs/deploy.md`: one image serves `talktoben.ai`. `?backend=python` calls the Python API. `python.talktoben.ai` redirects there. Markdown and `.cursor/` pushes skip the image rollout.
 - `components/under-the-hood.tsx` names the live routes (`GET /api/profile`, `POST /api/chat`, `POST /api/ask-ben`), SSE, S3 reload, `/embed`, and storage: the transcript stays in the browser, the API logs the latest question, and a gap reply can be sent to the real Ben.
 - If that visitor copy changes, update `talktoben-knowledge` `knowledge/site.md` in the same effort. Keep the exact words `Under the Hood`.
 

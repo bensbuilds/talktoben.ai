@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | This repo (Next.js) | Amazon ECS Express Mode | `https://talktoben.ai` (also `www`) |
 | Go API (default) | [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go) | `https://api.talktoben.ai` |
-| Python site + API | same web image + [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | `https://python.talktoben.ai` → `https://api.python.talktoben.ai` |
+| Python API | [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | `https://talktoben.ai/?backend=python` → `https://api.python.talktoben.ai` |
 
 Express Mode fallback URLs \(keep for rollback\):
 
@@ -25,7 +25,7 @@ docker build `
   -t talktoben-web .
 ```
 
-GitHub Actions builds with both. The UI picks Python when the browser Host is `python.talktoben.ai`.
+GitHub Actions builds with both. The UI picks Python when the query is `?backend=python` (`?lang=python` still works and redirects to that). `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`.
 
 ## Runtime env
 
@@ -50,9 +50,9 @@ Cutover checklist:
 1. Registrar nameservers → Route 53 delegation set for the zone.
 2. ACM certificate covering the hosts above reaches **ISSUED**.
 3. Attach that cert to the Express ALB HTTPS listener; add the custom hosts on the existing host-header listener rules.
-4. Set Go `CORS_ALLOWED_ORIGIN=https://talktoben.ai` and Python `CORS_ALLOWED_ORIGIN=https://python.talktoben.ai` (exact origins; no `*`).
+4. Set Go `CORS_ALLOWED_ORIGIN` to the Next.js and Angular origins, and Python `CORS_ALLOWED_ORIGIN` to those same page origins (exact origins; no `*`). The page calls the Python API from `talktoben.ai`, not from a separate site host.
 5. Redeploy the web image with both `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_PYTHON_API_BASE_URL`.
-6. Smoke: apex + Go health/chat; `https://python.talktoben.ai` + `https://api.python.talktoben.ai/health`.
+6. Smoke: apex + Go health/chat; `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`; `https://api.python.talktoben.ai/health`.
 
 Step-by-step CLI commands: [`custom-domain-cutover.md`](custom-domain-cutover.md).
 

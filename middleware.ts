@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { langRedirectUrl } from "@/lib/lang-redirect";
 
 /**
- * Edge entry for `?lang=` twin routing. Decision logic lives in
- * `lib/lang-redirect.ts` (unit-tested); this file only adapts Next request/response.
+ * Edge entry for `?backend=` canonicalization and the python.talktoben.ai redirect.
+ * Decision logic lives in `lib/lang-redirect.ts` (unit-tested); this file only adapts
+ * Next request/response.
  */
 export function middleware(request: NextRequest) {
   const redirect = langRedirectUrl({
@@ -17,7 +18,7 @@ export function middleware(request: NextRequest) {
   return NextResponse.redirect(redirect);
 }
 
-/** Limit lang redirects to the full-site and embed entrypoints. */
+/** Limit backend redirects to the full-site and embed entrypoints. */
 export const config = {
   matcher: ["/", "/embed"],
 };

@@ -165,7 +165,7 @@ function StackSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
     if (backend === "python" && !snapshot.pythonConfigured) {
       return;
     }
-    const next = hrefForBackend(window.location.href, backend, window.location.hostname);
+    const next = hrefForBackend(window.location.href, backend);
     if (next === hrefWithUpdates(window.location.href, {})) {
       return;
     }
@@ -213,7 +213,7 @@ function StackSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
           </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {snapshot.pythonConfigured
-              ? `Reloads the page and calls ${snapshot.pythonApiBase}. On talktoben.ai, Python opens python.talktoben.ai so the browser can call that API.`
+              ? `Reloads this page and calls ${snapshot.pythonApiBase}.`
               : "This build has no Python API URL. Set NEXT_PUBLIC_PYTHON_API_BASE_URL and rebuild to enable it."}
           </p>
         </div>

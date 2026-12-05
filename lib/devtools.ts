@@ -194,12 +194,10 @@ export function assignLocation(url: string, assign: (next: string) => void): voi
 
 /**
  * Path that selects `backend`.
- * Drops `lang` when it matches the host's own backend, so localhost Go and
- * python.talktoben.ai stay free of a redundant query.
+ * Go is the default, so that choice drops the parameter. The older `lang` key is removed.
  */
-export function hrefForBackend(href: string, backend: ApiBackend, host: string): string {
-  const natural = resolveApiBackend(host, "");
-  return hrefWithUpdates(href, { lang: backend === natural ? null : backend });
+export function hrefForBackend(href: string, backend: ApiBackend): string {
+  return hrefWithUpdates(href, { backend: backend === "go" ? null : backend, lang: null });
 }
 
 /**
