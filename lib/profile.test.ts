@@ -429,6 +429,10 @@ describe("parseChatSearchParams", () => {
       audienceId: "acme",
       search: "?backend=go",
     });
+    expect(parseChatSearchParams({ lang: ["python", "go"] })).toEqual({
+      audienceId: "",
+      search: "?backend=python",
+    });
   });
 
   it("returns empty values when parameters are missing or invalid", () => {
