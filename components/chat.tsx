@@ -431,6 +431,7 @@ export function Chat({
                             onAskBen={() => {
                               void forwardAskBen(turn.id, priorUser?.content ?? "", turn.content);
                             }}
+                            onProgress={scrollToEnd}
                           />
                         ) : (
                           <p className="whitespace-pre-wrap break-words text-sm leading-7">

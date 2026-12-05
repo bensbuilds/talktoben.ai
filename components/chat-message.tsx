@@ -119,6 +119,7 @@ export function AssistantReply({
   showAskBen,
   askBenStatus,
   onAskBen,
+  onProgress,
   projects = [],
 }: {
   text: string;
@@ -126,9 +127,13 @@ export function AssistantReply({
   showAskBen: boolean;
   askBenStatus: AskBenStatus;
   onAskBen: () => void;
-  /** Approved sites. A card renders only when `text` contains that site's URL. */
+  /** Called as each typed step lands, so the transcript can follow the caret. */
+  onProgress?: () => void;
+  /** Approved sites. A card renders only when the typed text contains that site's URL. */
   projects?: readonly ProjectCard[];
 }) {
+  const { shown, typing } = useTypedReveal(text, onProgress);
+
   if (!text && pending) {
     return (
       <p className="whitespace-pre-wrap break-words text-sm leading-7">
@@ -137,13 +142,14 @@ export function AssistantReply({
     );
   }
 
-  const cards = projectsMentionedInReply(text, projects);
+  const cards = projectsMentionedInReply(shown, projects);
+  const showCaret = pending || typing;
 
   return (
     <>
       <div className="break-words text-sm leading-7">
-        <AssistantMarkdown text={text} />
-        {pending ? (
+        <AssistantMarkdown text={shown} />
+        {showCaret ? (
           <span
             className="type-caret ml-0.5 inline-block h-[1em] w-[0.08em] translate-y-[0.1em] bg-foreground align-baseline"
             aria-hidden
@@ -170,7 +176,7 @@ export function AssistantReply({
           ))}
         </ul>
       ) : null}
-      {showAskBen && !pending ? (
+      {showAskBen && !pending && !typing ? (
         <div className="mt-3 border-t border-border/70 pt-3">
           {askBenStatus === "sent" ? (
             <p className="text-xs text-muted-foreground">
@@ -301,4 +307,56 @@ function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+}
+
+const PUNCTUATION_PATTERN = /[.,!?;:]/;
+
+/** Milliseconds before revealing the next character. Pauses longer at line breaks and punctuation. */
+function typingDelay(char: string): number {
+  if (char === "\n") {
+    return 140;
+  }
+  if (PUNCTUATION_PATTERN.test(char)) {
+    return 90;
+  }
+  return char === " " ? 32 : 28;
+}
+
+/**
+ * Reveal Markdown at the pre-Markdown typing pace.
+ * The source is sliced, then parsed, so lists and links appear as the caret reaches them.
+ * Reduced motion shows the whole reply at once.
+ */
+function useTypedReveal(text: string, onProgress?: () => void): { shown: string; typing: boolean } {
+  const [reduced] = useState(() => prefersReducedMotion());
+  const [count, setCount] = useState(() => (prefersReducedMotion() ? text.length : 0));
+  const [trackedText, setTrackedText] = useState(text);
+
+  if (text !== trackedText) {
+    setTrackedText(text);
+    if (reduced) {
+      setCount(text.length);
+    } else if (text.startsWith(trackedText) || trackedText.startsWith(text)) {
+      setCount((current) => Math.min(current, text.length));
+    } else {
+      setCount(0);
+    }
+  }
+
+  useEffect(() => {
+    if (reduced || count >= text.length) {
+      return;
+    }
+    const nextChar = text[count] ?? "";
+    const isPause = nextChar === "\n" || PUNCTUATION_PATTERN.test(nextChar);
+    const step = isPause || nextChar === " " ? 1 : 2;
+    const id = window.setTimeout(() => {
+      setCount((current) => Math.min(current + step, text.length));
+      onProgress?.();
+    }, typingDelay(nextChar));
+    return () => window.clearTimeout(id);
+  }, [count, text, onProgress, reduced]);
+
+  const shown = text.slice(0, Math.min(count, text.length));
+  return { shown, typing: !reduced && count < text.length };
 }

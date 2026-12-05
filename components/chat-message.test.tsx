@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AssistantReply } from "@/components/chat-message";
@@ -93,5 +93,84 @@ describe("AssistantReply", () => {
   it("shows waiting dots before the first token", () => {
     render(<AssistantReply {...replyProps} text="" pending />);
     expect(screen.getByLabelText("Waiting for reply")).toBeInTheDocument();
+  });
+
+  it("types two characters at a time and pauses on a line break", () => {
+    vi.useFakeTimers();
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+
+    try {
+      const { container } = render(<AssistantReply {...replyProps} text={"Hi\nGo"} />);
+      expect(container.querySelector(".type-caret")).not.toBeNull();
+      expect(screen.queryByText("Hi")).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(28);
+      });
+      expect(screen.getByText("Hi")).toBeInTheDocument();
+      expect(container.textContent).not.toContain("Go");
+
+      act(() => {
+        vi.advanceTimersByTime(139);
+      });
+      expect(container.textContent).not.toContain("Go");
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(container.textContent).toContain("Hi");
+      expect(container.textContent).not.toContain("Go");
+
+      act(() => {
+        vi.advanceTimersByTime(28);
+      });
+      expect(container.textContent).toContain("Go");
+      expect(container.querySelector(".type-caret")).toBeNull();
+    } finally {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds a project card until the typed text reaches its URL", () => {
+    vi.useFakeTimers();
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+
+    try {
+      render(
+        <AssistantReply {...replyProps} text="See https://whoisben.dev." projects={[project]} />,
+      );
+      expect(screen.queryByText("Portfolio site.")).not.toBeInTheDocument();
+
+      for (let step = 0; step < 80; step += 1) {
+        act(() => {
+          vi.advanceTimersByTime(140);
+        });
+      }
+      expect(screen.getByText("Portfolio site.")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+    }
   });
 });
