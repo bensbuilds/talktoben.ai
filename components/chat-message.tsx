@@ -147,14 +147,8 @@ export function AssistantReply({
 
   return (
     <>
-      <div className="break-words text-sm leading-7">
+      <div className={cn("break-words text-sm leading-7", showCaret && "is-typing")}>
         <AssistantMarkdown text={shown} />
-        {showCaret ? (
-          <span
-            className="type-caret ml-0.5 inline-block h-[1em] w-[0.08em] translate-y-[0.1em] bg-foreground align-baseline"
-            aria-hidden
-          />
-        ) : null}
       </div>
       {cards.length > 0 ? (
         <ul className="mt-3 flex flex-col gap-2">
@@ -214,7 +208,7 @@ const assistantMarkdownClassName = cn(
 
 function AssistantMarkdown({ text }: { text: string }) {
   return (
-    <div className={assistantMarkdownClassName}>
+    <div className={cn(assistantMarkdownClassName, "assistant-markdown")}>
       <ReactMarkdown
         remarkPlugins={[remarkBreaks]}
         allowedElements={["p", "br", "ul", "ol", "li", "a", "code", "pre"]}

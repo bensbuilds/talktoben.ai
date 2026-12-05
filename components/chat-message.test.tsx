@@ -111,7 +111,7 @@ describe("AssistantReply", () => {
 
     try {
       const { container } = render(<AssistantReply {...replyProps} text={"Hi\nGo"} />);
-      expect(container.querySelector(".type-caret")).not.toBeNull();
+      expect(container.querySelector(".is-typing")).not.toBeNull();
       expect(screen.queryByText("Hi")).not.toBeInTheDocument();
 
       act(() => {
@@ -135,7 +135,7 @@ describe("AssistantReply", () => {
         vi.advanceTimersByTime(28);
       });
       expect(container.textContent).toContain("Go");
-      expect(container.querySelector(".type-caret")).toBeNull();
+      expect(container.querySelector(".is-typing")).toBeNull();
     } finally {
       window.matchMedia = matchMedia;
       vi.useRealTimers();
