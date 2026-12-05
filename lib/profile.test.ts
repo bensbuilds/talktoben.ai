@@ -3,7 +3,7 @@ import {
   apiBackendFromSearch,
   apiBaseUrl,
   pythonApiBaseUrl,
-  API_BACKEND_SITE_HOSTS,
+  CANONICAL_SITE_HOST,
   disclosureFallback,
   embedOpeningMessage,
   getProfile,
@@ -147,8 +147,8 @@ describe("apiBaseUrl", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     vi.stubEnv("NODE_ENV", "development");
     expect(pythonApiBaseUrl()).toBe("http://localhost:8081");
-    expect(resolveApiBackend("localhost", "?lang=python")).toBe("python");
-    expect(apiBaseUrl("localhost", "?lang=python")).toBe("http://localhost:8081");
+    expect(resolveApiBackend("localhost", "?backend=python")).toBe("python");
+    expect(apiBaseUrl("localhost", "?backend=python")).toBe("http://localhost:8081");
   });
 
   it("defaults Python when the variable is missing in development", () => {
@@ -157,10 +157,10 @@ describe("apiBaseUrl", () => {
     expect(pythonApiBaseUrl()).toBe("http://localhost:8081");
   });
 
-  it("reads ?lang= from window.location.search in the browser", () => {
+  it("reads ?backend= from window.location.search in the browser", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
-    vi.stubGlobal("window", { location: { search: "?lang=python", hostname: "localhost" } });
+    vi.stubGlobal("window", { location: { search: "?backend=python", hostname: "localhost" } });
     expect(apiBaseUrl("localhost")).toBe("https://api.python.talktoben.ai");
     vi.unstubAllGlobals();
   });
@@ -207,29 +207,32 @@ describe("resolveApiBackend", () => {
     expect(resolveApiBackend("python.talktoben.ai")).toBe("go");
   });
 
-  it("honors ?lang= over the request host", () => {
+  it("honors ?backend= over the request host and still accepts ?lang=", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
+    expect(resolveApiBackend("talktoben.ai", "?backend=python")).toBe("python");
     expect(resolveApiBackend("talktoben.ai", "?lang=python")).toBe("python");
-    expect(resolveApiBackend("python.talktoben.ai", "?lang=go")).toBe("go");
+    expect(resolveApiBackend("python.talktoben.ai", "?backend=go")).toBe("go");
   });
 });
 
 describe("apiBackendFromSearch", () => {
-  it("reads go and python", () => {
-    expect(apiBackendFromSearch("?lang=python&for=seesaw")).toBe("python");
+  it("reads backend, then the older lang name", () => {
+    expect(apiBackendFromSearch("?backend=python&for=seesaw")).toBe("python");
     expect(apiBackendFromSearch("lang=go")).toBe("go");
+    expect(apiBackendFromSearch("?backend=python&lang=go")).toBe("python");
   });
 
   it("returns null for missing or unknown values", () => {
     expect(apiBackendFromSearch("")).toBeNull();
+    expect(apiBackendFromSearch("?backend=rust")).toBeNull();
     expect(apiBackendFromSearch("?lang=rust")).toBeNull();
   });
 });
 
 describe("siteHostForBackend", () => {
-  it("maps each twin to its production UI host", () => {
-    expect(siteHostForBackend("go")).toBe(API_BACKEND_SITE_HOSTS.go);
-    expect(siteHostForBackend("python")).toBe(API_BACKEND_SITE_HOSTS.python);
+  it("uses one site for both API twins", () => {
+    expect(siteHostForBackend("go")).toBe(CANONICAL_SITE_HOST);
+    expect(siteHostForBackend("python")).toBe(CANONICAL_SITE_HOST);
   });
 });
 
@@ -411,16 +414,24 @@ describe("getProfile", () => {
 
 describe("parseChatSearchParams", () => {
   it("normalizes single string values", () => {
-    expect(parseChatSearchParams({ for: "  Acme-Corp ", lang: "python" })).toEqual({
+    expect(parseChatSearchParams({ for: "  Acme-Corp ", backend: "python" })).toEqual({
       audienceId: "acme-corp",
-      search: "?lang=python",
+      search: "?backend=python",
+    });
+    expect(parseChatSearchParams({ lang: "python" })).toEqual({
+      audienceId: "",
+      search: "?backend=python",
     });
   });
 
   it("picks the first value when a query parameter repeats", () => {
-    expect(parseChatSearchParams({ for: ["acme", "other"], lang: ["go", "python"] })).toEqual({
+    expect(parseChatSearchParams({ for: ["acme", "other"], backend: ["go", "python"] })).toEqual({
       audienceId: "acme",
-      search: "?lang=go",
+      search: "?backend=go",
+    });
+    expect(parseChatSearchParams({ lang: ["python", "go"] })).toEqual({
+      audienceId: "",
+      search: "?backend=python",
     });
   });
 
@@ -433,9 +444,9 @@ describe("parseChatSearchParams", () => {
   });
 
   it("percent-encodes lang values", () => {
-    expect(parseChatSearchParams({ lang: "go&foo=1" })).toEqual({
+    expect(parseChatSearchParams({ backend: "go&foo=1" })).toEqual({
       audienceId: "",
-      search: "?lang=go%26foo%3D1",
+      search: "?backend=go%26foo%3D1",
     });
   });
 });

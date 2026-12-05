@@ -131,31 +131,21 @@ describe("href helpers", () => {
     expect(hrefWithUpdates("https://talktoben.ai/?for=acme", { for: "" })).toBe("/");
   });
 
-  it("selects a backend and drops lang when the host already uses it", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", PYTHON);
-    expect(
-      hrefForBackend("https://talktoben.ai/embed?for=acme#top", "python", "talktoben.ai"),
-    ).toBe("/embed?for=acme&lang=python#top");
-    expect(hrefForBackend("https://talktoben.ai/?lang=python", "go", "talktoben.ai")).toBe("/");
-    expect(
-      hrefForBackend(
-        "https://python.talktoben.ai/?lang=python&for=acme#x",
-        "python",
-        "python.talktoben.ai",
-      ),
-    ).toBe("/?for=acme#x");
-    expect(hrefForBackend("https://python.talktoben.ai/", "go", "Python.TalkToBen.ai:443")).toBe(
-      "/?lang=go",
+  it("selects a backend and drops the older lang parameter", () => {
+    expect(hrefForBackend("https://talktoben.ai/embed?for=acme#top", "python")).toBe(
+      "/embed?for=acme&backend=python#top",
     );
-    vi.unstubAllEnvs();
+    expect(hrefForBackend("https://talktoben.ai/?lang=python", "go")).toBe("/");
+    expect(hrefForBackend("https://talktoben.ai/?backend=python&for=acme#x", "python")).toBe(
+      "/?backend=python&for=acme#x",
+    );
+    expect(hrefForBackend("https://python.talktoben.ai/?lang=python", "go")).toBe("/");
   });
 
-  it("writes lang=python even when that API URL is unset", () => {
+  it("writes backend=python even when that API URL is unset", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     expect(
-      parsed(hrefForBackend("https://talktoben.ai/", "python", "talktoben.ai")).searchParams.get(
-        "lang",
-      ),
+      parsed(hrefForBackend("https://talktoben.ai/", "python")).searchParams.get("backend"),
     ).toBe("python");
     vi.unstubAllEnvs();
   });

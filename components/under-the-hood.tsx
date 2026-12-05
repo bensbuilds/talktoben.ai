@@ -149,9 +149,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                   <span className="font-mono text-xs text-foreground/80">GET /api/profile</span>,{" "}
                   <span className="font-mono text-xs text-foreground/80">POST /api/chat</span>, and{" "}
                   <span className="font-mono text-xs text-foreground/80">POST /api/ask-ben</span>{" "}
-                  from a shared OpenAPI spec (Go twin for parity). This{" "}
-                  <span className="font-mono text-xs text-foreground/80">python.talktoben.ai</span>{" "}
-                  host is wired to that FastAPI backend. Credentials never reach the browser.
+                  from a shared OpenAPI spec (Go twin for parity). This page calls that FastAPI
+                  backend. Credentials never reach the browser.
                 </>
               ) : (
                 <>

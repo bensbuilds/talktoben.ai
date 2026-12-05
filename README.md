@@ -81,7 +81,7 @@ pnpm test:e2e
 
 ## Deploy
 
-Amazon ECS Express Mode. One image serves `https://talktoben.ai` (Go API `https://api.talktoben.ai`) and `https://python.talktoben.ai` (Python API `https://api.python.talktoben.ai`). The Host header picks the API. See [`docs/deploy.md`](docs/deploy.md) and the cutover checklist [`docs/custom-domain-cutover.md`](docs/custom-domain-cutover.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`. A push that only changes Markdown or `.cursor/` skips that rollout.
+Amazon ECS Express Mode. One image serves `https://talktoben.ai`. It calls the Go API at `https://api.talktoben.ai`, or the Python API at `https://api.python.talktoben.ai` when the page is opened with `?backend=python`. `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`. See [`docs/deploy.md`](docs/deploy.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`. A push that only changes Markdown or `.cursor/` skips that rollout.
 
 ## Related repos
 

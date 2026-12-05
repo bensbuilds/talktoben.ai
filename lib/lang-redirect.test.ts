@@ -1,12 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { langRedirectUrl } from "@/lib/lang-redirect";
 
 describe("langRedirectUrl", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("returns null when lang is missing or unknown", () => {
+  it("returns null when the query is already canonical", () => {
     expect(
       langRedirectUrl({
         search: "",
@@ -16,73 +12,81 @@ describe("langRedirectUrl", () => {
     ).toBeNull();
     expect(
       langRedirectUrl({
-        search: "?lang=rust",
+        search: "?backend=python&for=seesaw",
         hostHeader: "talktoben.ai",
-        href: "https://talktoben.ai/",
+        href: "https://talktoben.ai/?backend=python&for=seesaw",
+      }),
+    ).toBeNull();
+    expect(
+      langRedirectUrl({
+        search: "?backend=rust",
+        hostHeader: "localhost:3000",
+        href: "http://localhost:3000/?backend=rust",
       }),
     ).toBeNull();
   });
 
-  it("returns null on non-production hosts", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
+  it("rewrites ?lang= to ?backend= without leaving a local host", () => {
     expect(
       langRedirectUrl({
         search: "?lang=python",
         hostHeader: "localhost:3000",
         href: "http://localhost:3000/?lang=python",
       }),
-    ).toBeNull();
+    ).toBe("http://localhost:3000/?backend=python");
   });
 
-  it("returns null when already on the matching twin", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
-    expect(
-      langRedirectUrl({
-        search: "?lang=python",
-        hostHeader: "python.talktoben.ai",
-        href: "https://python.talktoben.ai/embed?lang=python",
-      }),
-    ).toBeNull();
-    expect(
-      langRedirectUrl({
-        search: "?lang=go",
-        hostHeader: "talktoben.ai",
-        href: "https://talktoben.ai/?lang=go",
-      }),
-    ).toBeNull();
-  });
-
-  it("redirects Go host to the Python twin", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
+  it("rewrites the apex onto ?backend=python and keeps the path", () => {
     expect(
       langRedirectUrl({
         search: "?lang=python&for=seesaw",
         hostHeader: "talktoben.ai",
         href: "https://talktoben.ai/embed?lang=python&for=seesaw",
       }),
-    ).toBe("https://python.talktoben.ai/embed?lang=python&for=seesaw");
+    ).toBe("https://talktoben.ai/embed?for=seesaw&backend=python");
   });
 
-  it("redirects Python host to the Go twin and clears an explicit port", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
+  it("drops a Go selector", () => {
+    expect(
+      langRedirectUrl({
+        search: "?lang=go",
+        hostHeader: "talktoben.ai",
+        href: "https://talktoben.ai/?lang=go",
+      }),
+    ).toBe("https://talktoben.ai/");
+    expect(
+      langRedirectUrl({
+        search: "?backend=go",
+        hostHeader: "talktoben.ai",
+        href: "https://talktoben.ai/?backend=go",
+      }),
+    ).toBe("https://talktoben.ai/");
+  });
+
+  it("sends the legacy Python host to the apex", () => {
+    expect(
+      langRedirectUrl({
+        search: "",
+        hostHeader: "python.talktoben.ai",
+        href: "https://python.talktoben.ai/embed",
+      }),
+    ).toBe("https://talktoben.ai/embed?backend=python");
     expect(
       langRedirectUrl({
         search: "lang=go",
         hostHeader: "python.talktoben.ai:443",
         href: "https://python.talktoben.ai:443/?lang=go",
       }),
-    ).toBe("https://talktoben.ai/?lang=go");
+    ).toBe("https://talktoben.ai/");
   });
 
-  it("stays put when Python is requested but the Python API URL is unset", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
-    vi.stubEnv("NODE_ENV", "production");
+  it("lets ?backend= win over ?lang=", () => {
     expect(
       langRedirectUrl({
-        search: "?lang=python",
+        search: "?backend=python&lang=go",
         hostHeader: "talktoben.ai",
-        href: "https://talktoben.ai/?lang=python",
+        href: "https://talktoben.ai/?backend=python&lang=go",
       }),
-    ).toBeNull();
+    ).toBe("https://talktoben.ai/?backend=python");
   });
 });

@@ -133,7 +133,7 @@ describe("DevtoolsPanel", () => {
     pressShortcut();
 
     expect(screen.getByRole("button", { name: "Python" })).toBeEnabled();
-    expect(screen.getByText(/python.talktoben.ai/)).toBeInTheDocument();
+    expect(screen.getByText(/api\.python\.example\.test/)).toBeInTheDocument();
 
     act(() => {
       screen.getByRole("button", { name: "Go" }).click();
@@ -143,7 +143,7 @@ describe("DevtoolsPanel", () => {
     act(() => {
       screen.getByRole("button", { name: "Python" }).click();
     });
-    expect(assignLocation).toHaveBeenCalledWith("/?lang=python", expect.any(Function));
+    expect(assignLocation).toHaveBeenCalledWith("/?backend=python", expect.any(Function));
   });
 
   it("labels the Python twin and returns to Go", () => {
