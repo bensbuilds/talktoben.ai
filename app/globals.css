@@ -267,12 +267,26 @@
   }
 }
 
-.type-caret {
+/* On the last line of the reply. A caret after the paragraph would start a new line. */
+.is-typing > .assistant-markdown > p:last-child::after,
+.is-typing > .assistant-markdown > pre:last-child::after,
+.is-typing > .assistant-markdown > :is(ul, ol):last-child > li:last-child:not(:has(p))::after,
+.is-typing > .assistant-markdown > :is(ul, ol):last-child > li:last-child > p:last-of-type::after {
+  content: "";
+  display: inline-block;
+  width: 0.08em;
+  height: 1em;
+  margin-left: 0.125rem;
+  vertical-align: -0.1em;
+  background: var(--foreground);
   animation: type-caret-blink 1s step-end infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .type-caret {
+  .is-typing > .assistant-markdown > p:last-child::after,
+  .is-typing > .assistant-markdown > pre:last-child::after,
+  .is-typing > .assistant-markdown > :is(ul, ol):last-child > li:last-child:not(:has(p))::after,
+  .is-typing > .assistant-markdown > :is(ul, ol):last-child > li:last-child > p:last-of-type::after {
     animation: none;
   }
 }
