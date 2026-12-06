@@ -158,7 +158,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
   );
 
   return (
-    <aside className={cn("py-1", rail && "flex flex-col gap-2.5")}>
+    <aside className={cn("pb-1", rail && "flex flex-col gap-2.5")}>
       <div
         className={cn(
           rail

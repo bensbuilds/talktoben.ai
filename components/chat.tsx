@@ -307,7 +307,7 @@ export function Chat({
         {!embed ? (
           <aside
             id="about"
-            className="order-2 scroll-mt-16 border-t border-border/80 px-4 py-8 sm:px-6 lg:order-1 lg:scroll-mt-0 lg:self-start lg:overflow-y-auto lg:border-t-0 lg:px-0 lg:py-3"
+            className="order-2 scroll-mt-16 border-t border-border/80 px-4 py-8 sm:px-6 lg:order-1 lg:scroll-mt-0 lg:self-start lg:overflow-y-auto lg:border-t-0 lg:px-0 lg:pt-0 lg:pb-3"
           >
             <h2 className="mb-4 text-2xl font-semibold tracking-tight text-foreground lg:sr-only">
               About Me
@@ -523,7 +523,7 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {})
         )}
       >
         {!embed ? (
-          <div className="order-2 hidden space-y-3 lg:order-1 lg:block lg:py-3">
+          <div className="order-2 hidden space-y-3 lg:order-1 lg:block lg:pt-0 lg:pb-3">
             <div className="aspect-square w-full rounded-full bg-muted" />
             <div className="h-6 w-16 rounded bg-muted" />
             <div className="h-16 rounded bg-muted" />
