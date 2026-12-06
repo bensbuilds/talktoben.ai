@@ -12,3 +12,4 @@ alwaysApply: true
 - Keep types aligned with `talktoben-api-go/openapi.yaml` / `talktoben-api-python/openapi.yaml`.
 - CI expects: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`. Node 22 in Docker/CI. Format with Biome; lint with ESLint.
 - Quality: 100% Vitest coverage of `lib/`; JSDoc on exported `lib/` symbols; no lint/format smells.
+- Keep visitor UX aligned with `talktoben-ui-angular` (see `frontend-parity.mdc`).

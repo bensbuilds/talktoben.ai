@@ -1,0 +1,11 @@
+---
+description: Keep Next and Angular TalkToBen frontends aligned
+alwaysApply: true
+---
+
+# Frontend parity (Next ↔ Angular)
+
+- Visitor-facing layout, chrome, copy, and chat behavior must stay aligned with [`talktoben-ui-angular`](https://github.com/bensbuilds/talktoben-ui-angular).
+- When this repo changes visitor UX, port the same behavior to Angular in the same effort (paired PRs). Do not treat Next as the only UI.
+- Cross-frontend Playwright covers layout/appearance and happy-path chat. It does **not** catch every UX change (for example chat error copy). Port those changes anyway; extend e2e when a path must stay locked.
+- If Angular is deferred, say so in the PR Notes with a reason. Otherwise assume both frontends ship together.
