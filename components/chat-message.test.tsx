@@ -41,20 +41,74 @@ describe("AssistantReply", () => {
   it("renders opening prompts as buttons in the same card style as site links", async () => {
     const user = userEvent.setup();
     const onPrompt = vi.fn();
+    const onProgress = vi.fn();
     render(
       <AssistantReply
         {...replyProps}
         text="Hey — tuned for Affirm."
         prompts={["How does this map to Affirm?"]}
         onPrompt={onPrompt}
+        onProgress={onProgress}
       />,
     );
 
     const button = screen.getByRole("button", { name: "How does this map to Affirm?" });
     expect(button.className).toContain("rounded-xl");
     expect(button.className).toContain("border-border");
+    expect(onProgress).not.toHaveBeenCalled();
     await user.click(button);
     expect(onPrompt).toHaveBeenCalledWith("How does this map to Affirm?");
+  });
+
+  it("types opening prompts one at a time after the greeting", () => {
+    vi.useFakeTimers();
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+
+    try {
+      render(
+        <AssistantReply
+          {...replyProps}
+          text="Hi"
+          prompts={["How does this map to Affirm?", "Second question?"]}
+          onPrompt={vi.fn()}
+        />,
+      );
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(28);
+      });
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(28);
+      });
+      const first = screen.getByRole("button", { name: "How does this map to Affirm?" });
+      expect(first).toBeDisabled();
+      expect(first).not.toHaveTextContent("Affirm?");
+      expect(screen.queryByRole("button", { name: "Second question?" })).not.toBeInTheDocument();
+
+      for (let step = 0; step < 80; step += 1) {
+        act(() => {
+          vi.advanceTimersByTime(140);
+        });
+      }
+      expect(screen.getByRole("button", { name: "How does this map to Affirm?" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Second question?" })).toBeEnabled();
+    } finally {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+    }
   });
 
   it("shows one profile card when the reply contains that URL", () => {
@@ -161,7 +215,7 @@ describe("AssistantReply", () => {
     }
   });
 
-  it("holds a project card until the typed text reaches its URL", () => {
+  it("types a project card after the reply, then the follow-up question", () => {
     vi.useFakeTimers();
     const matchMedia = window.matchMedia;
     window.matchMedia = ((query: string) => ({
@@ -175,18 +229,56 @@ describe("AssistantReply", () => {
       dispatchEvent: () => false,
     })) as typeof window.matchMedia;
 
-    try {
-      render(
-        <AssistantReply {...replyProps} text="See https://whoisben.dev." projects={[project]} />,
-      );
-      expect(screen.queryByText("Portfolio site.")).not.toBeInTheDocument();
+    const cardName = "whoisben.dev. Portfolio site.";
 
-      for (let step = 0; step < 80; step += 1) {
-        act(() => {
-          vi.advanceTimersByTime(140);
-        });
+    function advanceNext(): void {
+      act(() => {
+        vi.advanceTimersToNextTimer();
+      });
+    }
+
+    try {
+      const { container } = render(
+        <AssistantReply
+          {...replyProps}
+          text="See https://whoisben.dev."
+          projects={[project]}
+          prompts={["What next?"]}
+          onPrompt={vi.fn()}
+        />,
+      );
+
+      let guard = 0;
+      while (container.querySelector(".is-typing") && guard < 200) {
+        advanceNext();
+        guard += 1;
+      }
+      expect(container.querySelector(".is-typing")).toBeNull();
+      expect(container.textContent).toContain("whoisben.dev");
+      expect(screen.queryByRole("link", { name: cardName })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "What next?" })).not.toBeInTheDocument();
+
+      advanceNext();
+      const card = screen.getByRole("link", { name: cardName });
+      expect(card).toHaveAttribute("aria-disabled", "true");
+      expect(card.querySelector(".prompt-caret")).not.toBeNull();
+      expect(card).not.toHaveTextContent("Portfolio");
+      expect(screen.queryByRole("button", { name: "What next?" })).not.toBeInTheDocument();
+
+      guard = 0;
+      while (card.getAttribute("aria-disabled") === "true" && guard < 200) {
+        advanceNext();
+        guard += 1;
       }
       expect(screen.getByText("Portfolio site.")).toBeInTheDocument();
+      expect(card).not.toHaveAttribute("aria-disabled");
+      expect(card.querySelector(".prompt-caret")).toBeNull();
+      expect(screen.queryByRole("button", { name: "What next?" })).not.toBeInTheDocument();
+
+      advanceNext();
+      const prompt = screen.getByRole("button", { name: "What next?" });
+      expect(prompt).toBeDisabled();
+      expect(prompt).not.toHaveTextContent("What next?");
     } finally {
       window.matchMedia = matchMedia;
       vi.useRealTimers();
