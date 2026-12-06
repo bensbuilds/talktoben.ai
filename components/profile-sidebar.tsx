@@ -192,6 +192,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
           )}
         >
           <div
+            data-region="portrait"
             className={cn(
               "portrait-frame relative overflow-hidden bg-muted",
               rail ? "mx-auto w-[88%] rounded-full" : "rounded-xl",
@@ -224,6 +225,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
         <div className={cn("flex min-w-0 flex-col", rail ? "gap-2.5" : "h-full gap-5")}>
           <div className={cn("flex flex-col", rail ? "gap-1.5 text-left" : "gap-2")}>
             <h2
+              data-region="profile-name"
               className={cn(
                 "font-semibold tracking-tight",
                 rail ? "text-2xl leading-tight" : "text-4xl sm:text-5xl",
@@ -232,6 +234,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
               {profile.displayName}
             </h2>
             <p
+              data-region="headline"
               className={cn(
                 "font-medium text-brand",
                 rail ? "text-[0.95rem] leading-snug" : "text-lg",
@@ -240,6 +243,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
               {profile.headline}
             </p>
             <p
+              data-region="location"
               className={cn(
                 "inline-flex items-center gap-1.5 text-muted-foreground",
                 rail ? "mt-0.5 text-sm leading-snug" : "text-sm",
@@ -319,7 +323,7 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
                 href={link.href}
                 title={link.title}
                 download={link.downloadName}
-                aria-label={link.title}
+                aria-label={link.key === "pdf" ? "PDF résumé" : "Word résumé"}
                 className="inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap transition-colors hover:!text-muted-foreground focus-visible:!text-muted-foreground dark:hover:!text-[var(--muted)] dark:focus-visible:!text-[var(--muted)]"
                 style={{ color: link.color }}
               >
@@ -358,13 +362,18 @@ function ChipLinkRow({
   );
   if (!link.enabled) {
     return (
-      <span title={link.title} className={cn(chipClass, "text-muted-foreground")}>
+      <span
+        data-region={`chip-${link.key}`}
+        title={link.title}
+        className={cn(chipClass, "text-muted-foreground")}
+      >
         {content}
       </span>
     );
   }
   return (
     <a
+      data-region={`chip-${link.key}`}
       href={link.href}
       title={link.title}
       download={link.downloadName}

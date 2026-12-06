@@ -31,7 +31,7 @@ import {
   submitAskBen,
   type ChatMessage,
 } from "@/lib/chat";
-import { splitOpeningPrompts } from "@/lib/opening-prompts";
+import { splitReplyPrompts } from "@/lib/reply-prompts";
 import {
   embedOpeningMessage,
   openingMessageFallback,
@@ -61,10 +61,13 @@ type Turn = ChatMessage & {
 };
 
 function openingTurn(profile: Profile, mode: "page" | "embed"): Turn {
+  const opening = profile.openingMessage.trim();
+  // The short embed greeting drops full-page cues. An audience overlay brings
+  // its own greeting, including the Worth asking buttons.
   const content =
-    mode === "embed"
+    mode === "embed" && (!profile.audience || opening === "")
       ? embedOpeningMessage
-      : profile.openingMessage.trim() || openingMessageFallback;
+      : opening || openingMessageFallback;
   return {
     id: "opening",
     role: "assistant",
@@ -185,9 +188,7 @@ export function Chat({
     const baseTurns = withoutTrailingUserTurn(turns);
 
     const history: ChatMessage[] = [
-      ...baseTurns
-        .filter((turn) => !turn.localOnly)
-        .map(({ role, content: body }) => ({ role, content: body })),
+      ...baseTurns.filter((turn) => !turn.localOnly).map(transcriptMessage),
       { role: "user", content },
     ];
     const userId = crypto.randomUUID();
@@ -308,6 +309,7 @@ export function Chat({
         {!embed ? (
           <aside
             id="about"
+            data-region="about"
             className="order-2 scroll-mt-16 border-t border-border/80 px-4 py-8 sm:px-6 lg:order-1 lg:scroll-mt-0 lg:self-start lg:overflow-y-auto lg:border-t-0 lg:px-0 lg:pt-0 lg:pb-3"
           >
             <h2 className="mb-4 text-2xl font-semibold tracking-tight text-foreground lg:sr-only">
@@ -318,6 +320,7 @@ export function Chat({
         ) : null}
 
         <section
+          data-region="chat"
           className={cn(
             "relative order-1 flex min-h-0 min-w-0 flex-col gap-3 lg:order-2 lg:h-full lg:overflow-hidden",
             embed
@@ -330,13 +333,6 @@ export function Chat({
               <p className="shrink-0 text-sm leading-6 text-muted-foreground">{profileError}</p>
             ) : null}
 
-            {audience ? (
-              <p className="shrink-0 rounded-xl border border-border/80 bg-muted/30 px-3 py-2 text-sm leading-6 text-muted-foreground">
-                Tailored for <span className="font-medium text-foreground">{audience.company}</span>
-                <span className="text-muted-foreground"> — {audience.label}</span>
-              </p>
-            ) : null}
-
             {!embed ? (
               <StarterPrompts
                 starters={starterList}
@@ -346,6 +342,7 @@ export function Chat({
             ) : null}
 
             <div
+              data-region="transcript"
               className={cn(
                 "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pr-2.5 sm:pr-3",
                 embed ? "bg-transparent" : "rounded-2xl border border-border bg-card/40",
@@ -380,18 +377,21 @@ export function Chat({
                     const priorUser = [...turns.slice(0, index)]
                       .reverse()
                       .find((item) => item.role === "user" && !item.localOnly);
+                    const reply =
+                      turn.role === "assistant"
+                        ? splitReplyPrompts(turn.content, { streaming: Boolean(turn.pending) })
+                        : null;
                     const showAskBen =
-                      turn.role === "assistant" &&
+                      reply != null &&
                       !turn.pending &&
                       !turn.localOnly &&
-                      Boolean(turn.content) &&
-                      looksLikeUnknownAnswer(turn.content);
+                      Boolean(reply.body) &&
+                      looksLikeUnknownAnswer(reply.body);
                     const askBenStatus = askBenByTurn[turn.id] ?? "idle";
-                    const opening =
-                      turn.id === "opening" ? splitOpeningPrompts(turn.content) : null;
                     return (
                       <ChatBubble
                         key={turn.id}
+                        region={turn.id === "opening" ? "opening" : undefined}
                         className={
                           turn.role === "user"
                             ? "border-border bg-muted/50 dark:border-border dark:bg-muted"
@@ -426,18 +426,22 @@ export function Chat({
                         </div>
                         {turn.role === "assistant" ? (
                           <AssistantReply
-                            text={opening ? opening.body : turn.content}
+                            text={reply ? reply.body : turn.content}
                             pending={Boolean(turn.pending)}
                             showAskBen={showAskBen}
                             askBenStatus={askBenStatus}
                             projects={profile.projects ?? []}
-                            prompts={opening?.prompts}
+                            prompts={reply?.prompts}
                             promptsDisabled={busy}
                             onPrompt={(question) => {
                               void send(question);
                             }}
                             onAskBen={() => {
-                              void forwardAskBen(turn.id, priorUser?.content ?? "", turn.content);
+                              void forwardAskBen(
+                                turn.id,
+                                priorUser?.content ?? "",
+                                reply?.body.trim() ? reply.body : turn.content,
+                              );
                             }}
                             onProgress={scrollToEnd}
                           />
@@ -478,6 +482,7 @@ export function Chat({
           </div>
 
           <form
+            data-region="composer"
             onSubmit={onSubmit}
             className="shrink-0 rounded-xl border border-border bg-background px-2 py-1"
           >
@@ -486,6 +491,7 @@ export function Chat({
             </label>
             <div className="flex items-center gap-2">
               <textarea
+                data-region="message"
                 id="chat-input"
                 ref={inputRef}
                 value={draft}
@@ -498,6 +504,7 @@ export function Chat({
                 className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
               />
               <Button
+                data-region="send"
                 type="submit"
                 size="icon-sm"
                 disabled={busy || draft.trim() === ""}
@@ -560,6 +567,15 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {})
       </div>
     </div>
   );
+}
+
+/** Assistant text for the next request, without the tappable follow-up list. */
+function transcriptMessage(turn: Turn): ChatMessage {
+  if (turn.role !== "assistant") {
+    return { role: turn.role, content: turn.content };
+  }
+  const body = splitReplyPrompts(turn.content).body.trim();
+  return { role: "assistant", content: body === "" ? turn.content.trim() : body };
 }
 
 /**
