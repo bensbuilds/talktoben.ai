@@ -321,7 +321,12 @@ export function Chat({
             <h2 className="mb-4 text-2xl font-semibold tracking-tight text-foreground lg:sr-only">
               About Me
             </h2>
-            <ProfileSidebar profile={profile} variant="rail" />
+            <ProfileSidebar
+              profile={profile}
+              variant="rail"
+              audienceId={activeAudienceId}
+              apiBackend={apiBackend}
+            />
           </aside>
         ) : null}
 
