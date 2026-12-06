@@ -324,7 +324,7 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
                 title={link.title}
                 download={link.downloadName}
                 aria-label={link.key === "pdf" ? "PDF résumé" : "Word résumé"}
-                className="inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap transition-colors hover:!text-muted-foreground focus-visible:!text-muted-foreground dark:hover:!text-[var(--muted)] dark:focus-visible:!text-[var(--muted)]"
+                className="inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap transition-colors hover:!text-foreground focus-visible:!text-foreground dark:hover:!text-white dark:focus-visible:!text-white"
                 style={{ color: link.color }}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
