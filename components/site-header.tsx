@@ -42,9 +42,13 @@ export function SiteHeader() {
   }, [navOpen]);
 
   return (
-    <header className="shrink-0 border-b border-rule-seen">
+    <header data-region="header" className="shrink-0 border-b border-rule-seen">
       <div className="mx-auto flex min-h-[62px] w-full max-w-7xl items-center justify-between gap-3 px-3 pt-3 pb-0.5 sm:gap-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight">
+        <Link
+          href="/"
+          data-region="brand"
+          className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight"
+        >
           <BrandMark className="size-8 shrink-0 text-brand" />
           <span className="truncate text-[0.98rem]">
             TalkToBen <span className="text-brand">AI</span>
@@ -54,6 +58,7 @@ export function SiteHeader() {
           <div ref={navRef} className="relative lg:hidden">
             <button
               type="button"
+              data-region="menu"
               aria-label={navOpen ? "Close menu" : "Open menu"}
               aria-expanded={navOpen}
               aria-controls={menuId}

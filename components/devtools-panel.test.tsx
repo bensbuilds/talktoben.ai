@@ -148,7 +148,7 @@ describe("DevtoolsPanel", () => {
 
   it("labels the Python twin and returns to Go", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", PYTHON);
-    window.history.replaceState(null, "", "/?lang=python");
+    window.history.replaceState(null, "", "/?backend=python");
     render(<DevtoolsPanel />);
     pressShortcut();
 

@@ -63,9 +63,9 @@ Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `l
 
 ## Browser tests
 
-`e2e/` is the shared visitor suite: chat, a streamed reply, keyboard use, WCAG A/AA, `/` and `/embed`, and a phone width plus a desktop width. Vitest remains the coverage gate for `lib/`.
+`e2e/` is the shared visitor suite: chat, a streamed reply, keyboard use, WCAG A/AA, `/` and `/embed`, a phone width plus a desktop width, and appearance parity (region boxes, portrait alignment, More menu type, scrollbar, message-field outline, tab icon, and the typing caret). Vitest remains the coverage gate for `lib/`.
 
-The suite starts a fixture API (`GET /api/profile`, `POST /api/chat` SSE) and this Next.js app on port 3100, using `.next-e2e` so it can run beside `pnpm dev`. A later frontend runs the same specs by calling that fixture and setting `PLAYWRIGHT_BASE_URL`.
+The suite starts a fixture API (`GET /api/profile`, `POST /api/chat` SSE) and this Next.js app on port 3100, using `.next-e2e` so it can run beside `pnpm dev`. Set `PLAYWRIGHT_BASE_URL` to run the visitor specs against another frontend. Next.js stays on port 3100 so the layout and appearance specs can compare both pages. That app must call the fixture. Set `ANGULAR_APP_DIR` and the suite starts the Angular app itself after the fixture is up. CI's cross-frontend job checks out `talktoben-ui-angular` `main` and does that.
 
 ```powershell
 pnpm exec playwright install chromium
@@ -81,7 +81,7 @@ pnpm test:e2e
 
 ## Deploy
 
-Amazon ECS Express Mode. One image serves `https://talktoben.ai`. It calls the Go API at `https://api.talktoben.ai`, or the Python API at `https://api.python.talktoben.ai` when the page is opened with `?backend=python`. `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`. See [`docs/deploy.md`](docs/deploy.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`. A push that only changes Markdown or `.cursor/` skips that rollout.
+Amazon ECS Express Mode. One image serves `https://talktoben.ai` (Go API `https://api.talktoben.ai`) and `https://python.talktoben.ai` (Python API `https://api.python.talktoben.ai`). The Host header picks the API. See [`docs/deploy.md`](docs/deploy.md) and the cutover checklist [`docs/custom-domain-cutover.md`](docs/custom-domain-cutover.md). GitHub Actions builds and pushes `talktoben-web` to ECR on `main`. A push that only changes Markdown or `.cursor/` skips that rollout.
 
 ## Related repos
 

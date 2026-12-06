@@ -122,24 +122,24 @@ describe("devtools session flag", () => {
 
 describe("href helpers", () => {
   it("sets, clears, and preserves unrelated parts of the URL", () => {
-    expect(hrefWithUpdates("https://talktoben.ai/embed?theme=dark#chat", { lang: "python" })).toBe(
-      "/embed?theme=dark&lang=python#chat",
-    );
-    expect(hrefWithUpdates("https://talktoben.ai/?lang=python&for=acme", { lang: null })).toBe(
-      "/?for=acme",
-    );
+    expect(
+      hrefWithUpdates("https://talktoben.ai/embed?theme=dark#chat", { backend: "python" }),
+    ).toBe("/embed?theme=dark&backend=python#chat");
+    expect(
+      hrefWithUpdates("https://talktoben.ai/?backend=python&for=acme", { backend: null }),
+    ).toBe("/?for=acme");
     expect(hrefWithUpdates("https://talktoben.ai/?for=acme", { for: "" })).toBe("/");
   });
 
-  it("selects a backend and drops the older lang parameter", () => {
+  it("selects a backend", () => {
     expect(hrefForBackend("https://talktoben.ai/embed?for=acme#top", "python")).toBe(
       "/embed?for=acme&backend=python#top",
     );
-    expect(hrefForBackend("https://talktoben.ai/?lang=python", "go")).toBe("/");
+    expect(hrefForBackend("https://talktoben.ai/?backend=python", "go")).toBe("/");
     expect(hrefForBackend("https://talktoben.ai/?backend=python&for=acme#x", "python")).toBe(
       "/?backend=python&for=acme#x",
     );
-    expect(hrefForBackend("https://python.talktoben.ai/?lang=python", "go")).toBe("/");
+    expect(hrefForBackend("https://python.talktoben.ai/?backend=python", "go")).toBe("/");
   });
 
   it("writes backend=python even when that API URL is unset", () => {
@@ -151,8 +151,8 @@ describe("href helpers", () => {
   });
 
   it("normalizes an audience id and rejects a bad slug", () => {
-    expect(hrefForAudience("https://talktoben.ai/?lang=go#top", " Acme ")).toBe(
-      "/?lang=go&for=acme#top",
+    expect(hrefForAudience("https://talktoben.ai/?backend=go#top", " Acme ")).toBe(
+      "/?backend=go&for=acme#top",
     );
     expect(hrefForAudience("https://talktoben.ai/?for=acme", "  ")).toBe("/");
     expect(hrefForAudience("https://talktoben.ai/", "9lives")).toBeNull();
@@ -187,17 +187,17 @@ describe("devtoolsSnapshot", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     vi.stubEnv("NODE_ENV", "development");
-    const snapshot = devtoolsSnapshot("localhost", "?lang=python");
+    const snapshot = devtoolsSnapshot("localhost", "?backend=python");
     expect(snapshot.pythonConfigured).toBe(true);
     expect(snapshot.pythonApiBase).toBe("http://localhost:8081");
     expect(snapshot.apiBackend).toBe("python");
     expect(snapshot.apiBase).toBe("http://localhost:8081");
   });
 
-  it("describes the Python API when lang and the Python URL are set", () => {
+  it("describes the Python API when backend and the Python URL are set", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", `${PYTHON}/`);
-    const snapshot = devtoolsSnapshot("localhost", "lang=python");
+    const snapshot = devtoolsSnapshot("localhost", "backend=python");
     expect(snapshot.apiBackend).toBe("python");
     expect(snapshot.apiBase).toBe(PYTHON);
     expect(snapshot.pythonConfigured).toBe(true);
@@ -427,7 +427,7 @@ describe("runDevtoolsProbe", () => {
 describe("assignLocation", () => {
   it("delegates navigation to the provided function", () => {
     const assign = vi.fn();
-    assignLocation("/?lang=python", assign);
-    expect(assign).toHaveBeenCalledWith("/?lang=python");
+    assignLocation("/?backend=python", assign);
+    expect(assign).toHaveBeenCalledWith("/?backend=python");
   });
 });

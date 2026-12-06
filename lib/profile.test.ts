@@ -207,25 +207,22 @@ describe("resolveApiBackend", () => {
     expect(resolveApiBackend("python.talktoben.ai")).toBe("go");
   });
 
-  it("honors ?backend= over the request host and still accepts ?lang=", () => {
+  it("honors ?backend= over the request host", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
     expect(resolveApiBackend("talktoben.ai", "?backend=python")).toBe("python");
-    expect(resolveApiBackend("talktoben.ai", "?lang=python")).toBe("python");
     expect(resolveApiBackend("python.talktoben.ai", "?backend=go")).toBe("go");
   });
 });
 
 describe("apiBackendFromSearch", () => {
-  it("reads backend, then the older lang name", () => {
+  it("reads backend", () => {
     expect(apiBackendFromSearch("?backend=python&for=seesaw")).toBe("python");
-    expect(apiBackendFromSearch("lang=go")).toBe("go");
-    expect(apiBackendFromSearch("?backend=python&lang=go")).toBe("python");
+    expect(apiBackendFromSearch("backend=go")).toBe("go");
   });
 
   it("returns null for missing or unknown values", () => {
     expect(apiBackendFromSearch("")).toBeNull();
     expect(apiBackendFromSearch("?backend=rust")).toBeNull();
-    expect(apiBackendFromSearch("?lang=rust")).toBeNull();
   });
 });
 
@@ -418,7 +415,7 @@ describe("parseChatSearchParams", () => {
       audienceId: "acme-corp",
       search: "?backend=python",
     });
-    expect(parseChatSearchParams({ lang: "python" })).toEqual({
+    expect(parseChatSearchParams({ backend: "python" })).toEqual({
       audienceId: "",
       search: "?backend=python",
     });
@@ -429,21 +426,17 @@ describe("parseChatSearchParams", () => {
       audienceId: "acme",
       search: "?backend=go",
     });
-    expect(parseChatSearchParams({ lang: ["python", "go"] })).toEqual({
-      audienceId: "",
-      search: "?backend=python",
-    });
   });
 
   it("returns empty values when parameters are missing or invalid", () => {
     expect(parseChatSearchParams({})).toEqual({ audienceId: "", search: "" });
-    expect(parseChatSearchParams({ for: "123bad", lang: "" })).toEqual({
+    expect(parseChatSearchParams({ for: "123bad", backend: "" })).toEqual({
       audienceId: "",
       search: "",
     });
   });
 
-  it("percent-encodes lang values", () => {
+  it("percent-encodes backend values", () => {
     expect(parseChatSearchParams({ backend: "go&foo=1" })).toEqual({
       audienceId: "",
       search: "?backend=go%26foo%3D1",
@@ -468,7 +461,7 @@ describe("loadChatProfile", () => {
   it("returns ok with the loaded profile", async () => {
     const body = fixtureProfile();
     fetchMock.mockResolvedValue(jsonResponse(body));
-    const result = await loadChatProfile("acme", "talktoben.ai", "?lang=go");
+    const result = await loadChatProfile("acme", "talktoben.ai", "?backend=go");
     expect(result).toEqual({ ok: true, profile: body });
     expect(fetchMock).toHaveBeenCalledWith(
       `${BASE}/api/profile?for=acme`,
