@@ -165,5 +165,53 @@ describe("Chat", () => {
 
     expect(screen.queryByRole("heading", { name: "Under the Hood" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open menu" })).not.toBeInTheDocument();
+    expect(screen.getByText(/You've reached Ben's digital counterpart/)).toBeInTheDocument();
+    expect(screen.queryByText(/fixture opening message/)).not.toBeInTheDocument();
+  });
+
+  it("uses the audience opening in the embed and hides the tailored banner", () => {
+    render(
+      <Chat
+        profile={{
+          ...fixtureProfile,
+          openingMessage:
+            "Hey, Affirm team.\n\nWorth asking:\n• How does your partner-API experience fit Affirm?",
+          audience: {
+            id: "affirm-pba-growth",
+            label: "Affirm — Senior Software Engineer, Backend (PBA - Growth)",
+            company: "Affirm",
+          },
+        }}
+        profileAvailable
+        mode="embed"
+      />,
+    );
+
+    expect(screen.getByText(/Hey, Affirm team/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "How does your partner-API experience fit Affirm?" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/You've reached Ben's digital counterpart/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tailored for/)).not.toBeInTheDocument();
+  });
+
+  it("shows the tailored banner on the full page", () => {
+    render(
+      <Chat
+        profile={{
+          ...fixtureProfile,
+          audience: {
+            id: "affirm-pba-growth",
+            label: "Backend role",
+            company: "Affirm",
+          },
+        }}
+        profileAvailable
+      />,
+    );
+
+    expect(screen.getByText(/Tailored for/)).toBeInTheDocument();
+    expect(screen.getByText("Affirm")).toBeInTheDocument();
+    expect(screen.getByText(/Backend role/)).toBeInTheDocument();
   });
 });

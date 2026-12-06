@@ -61,10 +61,13 @@ type Turn = ChatMessage & {
 };
 
 function openingTurn(profile: Profile, mode: "page" | "embed"): Turn {
+  const opening = profile.openingMessage.trim();
+  // The short embed greeting drops full-page cues. An audience overlay brings
+  // its own greeting, including the Worth asking buttons.
   const content =
-    mode === "embed"
+    mode === "embed" && (!profile.audience || opening === "")
       ? embedOpeningMessage
-      : profile.openingMessage.trim() || openingMessageFallback;
+      : opening || openingMessageFallback;
   return {
     id: "opening",
     role: "assistant",
@@ -330,7 +333,7 @@ export function Chat({
               <p className="shrink-0 text-sm leading-6 text-muted-foreground">{profileError}</p>
             ) : null}
 
-            {audience ? (
+            {audience && !embed ? (
               <p className="shrink-0 rounded-xl border border-border/80 bg-muted/30 px-3 py-2 text-sm leading-6 text-muted-foreground">
                 Tailored for <span className="font-medium text-foreground">{audience.company}</span>
                 <span className="text-muted-foreground"> — {audience.label}</span>

@@ -49,8 +49,9 @@ export const openingMessageFallback = [
 ].join("\n\n");
 
 /**
- * Compact greeting for `/embed` (iframe / floating widget). Omits starter and About Me
- * cues that only exist on the full-page chat.
+ * Compact greeting for `/embed` when no audience overlay is active.
+ * Omits starter and About Me cues that only exist on the full-page chat.
+ * An overlay still uses its own opening message, including the Worth asking buttons.
  */
 export const embedOpeningMessage = [
   "Hey there! You've reached Ben's digital counterpart. Same engineering background, fewer coffee breaks.",
