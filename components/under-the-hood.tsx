@@ -16,6 +16,7 @@ function githubRepo(name: string): GithubRepo {
 }
 
 const UI_REPO = githubRepo("talktoben.ai");
+const ANGULAR_UI_REPO = githubRepo("talktoben-ui-angular");
 const OPENAPI_REPO = githubRepo("talktoben-openapi");
 const API_REPOS: Record<ApiBackend, GithubRepo> = {
   go: githubRepo("talktoben-api-go"),
@@ -64,9 +65,18 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
           <p>
             TalkToBen is a full-stack AI chat built with Next.js, TypeScript, and {apiLanguage}{" "}
-            (with a {twinLabel} behind the same OpenAPI contract). It streams answers about Ben’s
-            experience from a private curated knowledge store — not a live conversation with Ben
-            himself.
+            (with a {twinLabel} behind the same OpenAPI contract). An Angular + TypeScript twin
+            serves the same visitor experience at{" "}
+            <a
+              href="https://angular.talktoben.ai"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-brand underline-offset-2 hover:underline"
+            >
+              angular.talktoben.ai
+            </a>
+            . It streams answers about Ben’s experience from a private curated knowledge store — not
+            a live conversation with Ben himself.
           </p>
           <p>
             The UI and API deploy independently on Amazon ECS Express Mode. The browser keeps the
@@ -137,11 +147,21 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           <div className="border-t border-border/80 pt-4">
             <dt className="text-sm font-medium text-foreground">Frontend</dt>
             <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Next.js App Router and React 19. Server Components load the public profile; Client
-              Components own chat, streaming, and the mobile section menu.{" "}
+              Next.js App Router and React 19 (this host). Server Components load the public
+              profile; Client Components own chat, streaming, and the mobile section menu.{" "}
               <span className="font-mono text-xs text-foreground/80">/embed</span> is the same chat
               without site chrome, locked down with{" "}
-              <span className="font-mono text-xs text-foreground/80">frame-ancestors</span>.
+              <span className="font-mono text-xs text-foreground/80">frame-ancestors</span>. An
+              Angular twin at{" "}
+              <a
+                href="https://angular.talktoben.ai"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-brand underline-offset-2 hover:underline"
+              >
+                angular.talktoben.ai
+              </a>{" "}
+              matches the same visitor chat against the same APIs.
             </dd>
           </div>
           <div className="border-t border-border/80 pt-4">
@@ -191,8 +211,9 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
             <dt className="text-sm font-medium text-foreground">Source</dt>
             <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
               Public code for this host: <RepoLink repo={UI_REPO} />,{" "}
-              <RepoLink repo={API_REPOS[apiBackend]} />, and <RepoLink repo={OPENAPI_REPO} />. The{" "}
-              {twinLabel} lives in <RepoLink repo={API_REPOS[twinBackend]} />.
+              <RepoLink repo={API_REPOS[apiBackend]} />, and <RepoLink repo={OPENAPI_REPO} />. The
+              Angular twin lives in <RepoLink repo={ANGULAR_UI_REPO} />. The {twinLabel} lives in{" "}
+              <RepoLink repo={API_REPOS[twinBackend]} />.
             </dd>
           </div>
         </dl>
