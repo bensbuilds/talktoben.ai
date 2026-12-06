@@ -31,6 +31,7 @@ import {
   submitAskBen,
   type ChatMessage,
 } from "@/lib/chat";
+import { splitOpeningPrompts } from "@/lib/opening-prompts";
 import {
   embedOpeningMessage,
   openingMessageFallback,
@@ -386,6 +387,8 @@ export function Chat({
                       Boolean(turn.content) &&
                       looksLikeUnknownAnswer(turn.content);
                     const askBenStatus = askBenByTurn[turn.id] ?? "idle";
+                    const opening =
+                      turn.id === "opening" ? splitOpeningPrompts(turn.content) : null;
                     return (
                       <ChatBubble
                         key={turn.id}
@@ -423,11 +426,16 @@ export function Chat({
                         </div>
                         {turn.role === "assistant" ? (
                           <AssistantReply
-                            text={turn.content}
+                            text={opening ? opening.body : turn.content}
                             pending={Boolean(turn.pending)}
                             showAskBen={showAskBen}
                             askBenStatus={askBenStatus}
                             projects={profile.projects ?? []}
+                            prompts={opening?.prompts}
+                            promptsDisabled={busy}
+                            onPrompt={(question) => {
+                              void send(question);
+                            }}
                             onAskBen={() => {
                               void forwardAskBen(turn.id, priorUser?.content ?? "", turn.content);
                             }}
