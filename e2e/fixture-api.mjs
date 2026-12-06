@@ -65,11 +65,14 @@ async function handle(request, response) {
   }
 
   if (request.method === "GET" && url.pathname === "/api/profile") {
+    const audience = url.searchParams.get("for")?.trim() ?? "";
+    const profile =
+      audience !== "" && contract.audienceProfile ? contract.audienceProfile : contract.profile;
     send(
       response,
       200,
       { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
-      JSON.stringify(contract.profile),
+      JSON.stringify(profile),
     );
     return;
   }

@@ -31,6 +31,28 @@ test("shows the fixture opening and a streamed list with one project card", asyn
   const inline = reply.getByRole("link", { name: "cards.example.invalid", exact: true });
   await expect(inline).toHaveAttribute("href", mentioned.url);
   await expect(inline).toHaveAttribute("target", "_blank");
+
+  await expect(page.getByText("Worth asking:")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "What was the scale of that work?" }),
+  ).toBeVisible();
+});
+
+test("turns audience Worth asking lines into buttons and hides the tailored banner", async ({
+  page,
+}) => {
+  await page.goto("/?for=affirm-pba-growth");
+
+  await expect(page.getByText(/tuned for Affirm/)).toBeVisible();
+  await expect(page.getByText(/Tailored for/)).toHaveCount(0);
+  await expect(page.getByText("Worth asking:")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "How does this map to Affirm?" })).toBeVisible();
+
+  await page.getByRole("button", { name: "How does this map to Affirm?" }).click();
+  await expect(page.getByText("Fixture reply.", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "What was the scale of that work?" }),
+  ).toBeVisible();
 });
 
 test("sends the message when Enter is pressed", async ({ page }) => {

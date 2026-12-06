@@ -1,5 +1,5 @@
 {
-  "reply": "Fixture reply.\n\n- TypeScript\n- Go\n\nSee https://cards.example.invalid.",
+  "reply": "Fixture reply.\n\n- TypeScript\n- Go\n\nSee https://cards.example.invalid.\n\nWorth asking:\n• What was the scale of that work?",
   "profile": {
     "name": "Benjamin",
     "displayName": "Ben",
@@ -33,6 +33,40 @@
       "github": "https://github.example.invalid/fixture",
       "phone": "",
       "website": "https://fixture.example.invalid"
+    }
+  },
+  "audienceProfile": {
+    "name": "Benjamin",
+    "displayName": "Ben",
+    "headline": "Senior Software Engineer",
+    "location": "Columbus, Ohio",
+    "summary": "Fixture summary for the shared browser suite.",
+    "photoUrl": "/images/portraits/portrait.jpg",
+    "disclosure": "Fixture disclosure. This is not a live conversation.",
+    "placeholder": false,
+    "focusAreas": [{ "title": "Experience", "detail": "Fixture detail." }],
+    "skills": ["TypeScript"],
+    "starters": ["What is your experience?", "Which stack do you use?", "What is next?"],
+    "openingMessage": "Hey — tuned for Affirm.\n\nWorth asking:\n• How does this map to Affirm?",
+    "projects": [
+      {
+        "id": "cards.example.invalid",
+        "name": "Fixture site",
+        "url": "https://cards.example.invalid",
+        "summary": "Fixture project card."
+      }
+    ],
+    "links": {
+      "email": "",
+      "linkedin": "https://linkedin.example.invalid/in/fixture",
+      "github": "https://github.example.invalid/fixture",
+      "phone": "",
+      "website": "https://fixture.example.invalid"
+    },
+    "audience": {
+      "id": "affirm-pba-growth",
+      "label": "Affirm — Senior Software Engineer, Backend (PBA - Growth)",
+      "company": "Affirm"
     }
   }
 }
