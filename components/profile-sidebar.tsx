@@ -273,7 +273,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
   );
 }
 
-/** One pill: a Résumé label, then the PDF and Word downloads. */
+/** Downloads stay in the bar so the sidebar does not hide them behind a toggle. */
 function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
   return (
     <div
@@ -285,7 +285,7 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
         rail ? "text-[0.8125rem] leading-4" : "text-sm",
       )}
     >
-      <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-2 font-semibold">
+      <span className="inline-flex min-w-0 shrink items-center gap-1.5 px-2.5 py-2 font-semibold">
         <FileText
           className={cn("shrink-0", rail ? "size-4" : "size-3.5")}
           style={{ color: "var(--icon-pdf)" }}
