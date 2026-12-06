@@ -117,6 +117,8 @@ export function Chat({
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** Consecutive failures of one question. Cleared when a send succeeds. */
+  const failedQuestion = useRef<{ content: string; count: number } | null>(null);
   const openingAt = useOpeningClock();
 
   const updateScrollFades = useCallback(() => {
@@ -226,6 +228,7 @@ export function Chat({
         },
         activeAudienceId || undefined,
       );
+      failedQuestion.current = null;
     } catch (error) {
       if (controller.signal.aborted) {
         // Replaced by a newer send, or the component unmounted.
@@ -235,7 +238,10 @@ export function Chat({
         return;
       }
       const status = error instanceof ChatRequestError ? error.status : undefined;
-      setError(publicChatError(status));
+      const previousFailure = failedQuestion.current;
+      const failureCount = previousFailure?.content === content ? previousFailure.count + 1 : 1;
+      failedQuestion.current = { content, count: failureCount };
+      setError(publicChatError(status, failureCount));
       setTurns((current) => {
         const assistant = current.find((turn) => turn.id === assistantId);
         if (assistant && assistant.content.trim() !== "") {
