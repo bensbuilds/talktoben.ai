@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mail } from "lucide-react";
 import { cn } from "cn";
 import ReactMarkdown from "react-markdown";
@@ -15,7 +15,16 @@ import {
 export type AskBenStatus = "idle" | "sending" | "sent" | "error";
 
 /** Animated list item wrapper for a single chat turn. */
-export function ChatBubble({ className, children }: { className?: string; children: ReactNode }) {
+export function ChatBubble({
+  className,
+  children,
+  region,
+}: {
+  className?: string;
+  children: ReactNode;
+  /** Layout comparison name. Omitted on ordinary turns. */
+  region?: string;
+}) {
   const [entered, setEntered] = useState(() => prefersReducedMotion());
 
   useEffect(() => {
@@ -35,6 +44,7 @@ export function ChatBubble({ className, children }: { className?: string; childr
 
   return (
     <li
+      data-region={region}
       className={cn(
         "min-w-0 overflow-hidden rounded-2xl border px-4 py-3 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
         entered ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
@@ -116,7 +126,7 @@ export function looksLikeUnknownAnswer(content: string): boolean {
   );
 }
 
-/** Streamed assistant reply: Markdown body, profile project cards, opening questions, and Ask Ben footer. */
+/** Streamed assistant reply: Markdown body, profile project cards, and Ask Ben footer. */
 export function AssistantReply({
   text,
   pending,
@@ -134,11 +144,17 @@ export function AssistantReply({
   showAskBen: boolean;
   askBenStatus: AskBenStatus;
   onAskBen: () => void;
-  /** Called as each typed step lands, so the transcript can follow the caret. */
+  /**
+   * Called as each typed step lands, including site cards and follow-up prompts,
+   * so the transcript can follow.
+   */
   onProgress?: () => void;
-  /** Approved sites. A card renders only when the typed text contains that site's URL. */
+  /**
+   * Approved sites. After the reply finishes, each mentioned site types in
+   * before the follow-up questions.
+   */
   projects?: readonly ProjectCard[];
-  /** Role questions from the opening message, rendered as buttons instead of a list. */
+  /** Follow-up questions. Each types in after the reply and any site cards finish. */
   prompts?: readonly string[];
   /** Sends a prompt as the visitor's next message. */
   onPrompt?: (question: string) => void;
@@ -146,6 +162,13 @@ export function AssistantReply({
   promptsDisabled?: boolean;
 }) {
   const { shown, typing } = useTypedReveal(text, onProgress);
+  const replySettled = !pending && !typing;
+  const [trackedReply, setTrackedReply] = useState(text);
+  const [cardsSettled, setCardsSettled] = useState(false);
+  if (text !== trackedReply) {
+    setTrackedReply(text);
+    setCardsSettled(false);
+  }
 
   if (!text && pending) {
     return (
@@ -155,7 +178,9 @@ export function AssistantReply({
     );
   }
 
-  const cards = projectsMentionedInReply(shown, projects);
+  const mentioned = replySettled ? projectsMentionedInReply(text, projects) : [];
+  const waitingOnCards = mentioned.length > 0 && !cardsSettled;
+  const showPrompts = replySettled && !waitingOnCards && prompts.length > 0 && onPrompt != null;
   const showCaret = pending || typing;
 
   return (
@@ -163,46 +188,22 @@ export function AssistantReply({
       <div className={cn("break-words text-sm leading-7", showCaret && "is-typing")}>
         <AssistantMarkdown text={shown} />
       </div>
-      {cards.length > 0 ? (
-        <ul className="mt-3 flex flex-col gap-2">
-          {cards.map((project) => (
-            <li key={project.id}>
-              <a
-                href={project.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${project.name}. ${project.summary}`}
-                className={replyCardClassName}
-              >
-                <span className="block text-sm font-medium text-brand">{project.name}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-                  {project.summary}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+      {mentioned.length > 0 ? (
+        <ProjectCards
+          cards={mentioned}
+          onProgress={onProgress}
+          onSettled={() => setCardsSettled(true)}
+        />
       ) : null}
-      {prompts.length > 0 && onPrompt ? (
-        <ul className="mt-3 flex flex-col gap-2">
-          {prompts.map((prompt) => (
-            <li key={prompt}>
-              <button
-                type="button"
-                disabled={promptsDisabled}
-                onClick={() => onPrompt(prompt)}
-                className={cn(
-                  replyCardClassName,
-                  "w-full cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50",
-                )}
-              >
-                <span className="block text-sm font-medium text-brand">{prompt}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {showPrompts && onPrompt ? (
+        <OpeningPrompts
+          prompts={prompts}
+          disabled={promptsDisabled}
+          onPrompt={onPrompt}
+          onProgress={onProgress}
+        />
       ) : null}
-      {showAskBen && !pending && !typing ? (
+      {showAskBen && replySettled && !waitingOnCards ? (
         <div className="mt-3 border-t border-border/70 pt-3">
           {askBenStatus === "sent" ? (
             <p className="text-xs text-muted-foreground">
@@ -312,6 +313,167 @@ function linkLabelText(children: ReactNode): string | null {
   return null;
 }
 
+/**
+ * Opening questions after the greeting. Reduced motion shows every button at once.
+ * Otherwise each question rises in and types before the next one starts.
+ */
+function OpeningPrompts({
+  prompts,
+  disabled,
+  onPrompt,
+  onProgress,
+}: {
+  prompts: readonly string[];
+  disabled: boolean;
+  onPrompt: (question: string) => void;
+  onProgress?: () => void;
+}) {
+  const { reduced, finished, shown, typing } = useSequentialTypedReveal(prompts, onProgress);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (reduced || (finished === 0 && !shown)) {
+      return;
+    }
+    listRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [reduced, finished, shown]);
+
+  return (
+    <ul ref={listRef} className="mt-3 flex flex-col gap-2">
+      {prompts.map((prompt, index) => {
+        const isFinished = reduced || index < finished;
+        const isActive = !isFinished && index === finished;
+        const label = isFinished ? prompt : isActive ? shown : "";
+        if (!label) {
+          return null;
+        }
+        return (
+          <li key={prompt} className="prompt-rise">
+            <button
+              type="button"
+              aria-label={prompt}
+              disabled={disabled || !isFinished}
+              onClick={() => onPrompt(prompt)}
+              className={cn(
+                replyCardClassName,
+                "w-full text-left",
+                isFinished && "cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+                isActive && "cursor-default disabled:opacity-100",
+              )}
+            >
+              <span
+                className={cn(
+                  "block text-sm font-medium text-brand",
+                  isActive && typing && "prompt-caret",
+                )}
+              >
+                {label}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Name, then summary, so a site card types as one label. */
+function projectCardLabel(project: ProjectCard): string {
+  return `${project.name}\n${project.summary}`;
+}
+
+function splitProjectCardLabel(label: string): { name: string; summary: string } {
+  const newline = label.indexOf("\n");
+  if (newline === -1) {
+    return { name: label, summary: "" };
+  }
+  return { name: label.slice(0, newline), summary: label.slice(newline + 1) };
+}
+
+/**
+ * Site cards after the reply. Same rise-and-type sequence as follow-up questions.
+ * The name types, then the summary, and the next card waits until both are done.
+ */
+function ProjectCards({
+  cards,
+  onProgress,
+  onSettled,
+}: {
+  cards: readonly ProjectCard[];
+  onProgress?: () => void;
+  onSettled: () => void;
+}) {
+  const labels = cards.map((card) => projectCardLabel(card));
+  const { reduced, finished, shown, typing } = useSequentialTypedReveal(labels, onProgress);
+  const listRef = useRef<HTMLUListElement>(null);
+  const settled = reduced || finished >= cards.length;
+
+  useEffect(() => {
+    if (settled) {
+      onSettled();
+    }
+  }, [settled, onSettled]);
+
+  useEffect(() => {
+    if (reduced || (finished === 0 && !shown)) {
+      return;
+    }
+    listRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [reduced, finished, shown]);
+
+  return (
+    <ul ref={listRef} className="mt-3 flex flex-col gap-2">
+      {cards.map((project, index) => {
+        const isFinished = reduced || index < finished;
+        const isActive = !isFinished && index === finished;
+        const visible = isFinished ? projectCardLabel(project) : isActive ? shown : "";
+        const { name, summary } = splitProjectCardLabel(visible);
+        if (!name) {
+          return null;
+        }
+        const caretOnSummary = isActive && typing && visible.includes("\n");
+        return (
+          <li key={project.id} className="prompt-rise">
+            <a
+              href={project.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${project.name}. ${project.summary}`}
+              aria-disabled={isFinished ? undefined : true}
+              tabIndex={isFinished ? undefined : -1}
+              onClick={(event) => {
+                if (!isFinished) {
+                  event.preventDefault();
+                }
+              }}
+              className={cn(replyCardClassName, !isFinished && "pointer-events-none")}
+            >
+              <span
+                className={cn(
+                  "block text-sm font-medium text-brand",
+                  isActive && typing && !caretOnSummary && "prompt-caret",
+                )}
+              >
+                {name}
+              </span>
+              {summary || caretOnSummary ? (
+                <span
+                  className={cn(
+                    "mt-0.5 block text-xs leading-5 text-muted-foreground",
+                    caretOnSummary && "prompt-caret",
+                  )}
+                >
+                  {summary}
+                </span>
+              ) : null}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function PendingDots() {
   const [frame, setFrame] = useState(0);
 
@@ -385,4 +547,32 @@ function useTypedReveal(text: string, onProgress?: () => void): { shown: string;
 
   const shown = text.slice(0, Math.min(count, text.length));
   return { shown, typing: !reduced && count < text.length };
+}
+
+/**
+ * Types each label in order, using the same pace as a reply.
+ * Reduced motion marks every label finished immediately.
+ * `finished` is how many labels have typed out.
+ */
+function useSequentialTypedReveal(
+  labels: readonly string[],
+  onProgress?: () => void,
+): { reduced: boolean; finished: number; shown: string; typing: boolean } {
+  const [reduced] = useState(() => prefersReducedMotion());
+  const [finished, setFinished] = useState(0);
+  const activeLabel = reduced || finished >= labels.length ? "" : labels[finished];
+  const typed = useTypedReveal(activeLabel, onProgress);
+
+  useEffect(() => {
+    if (reduced || !activeLabel || typed.typing || typed.shown !== activeLabel) {
+      return;
+    }
+    // Let the finished label paint before the next one starts typing.
+    const id = window.setTimeout(() => {
+      setFinished((current) => (current === finished ? current + 1 : current));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [reduced, activeLabel, typed.typing, typed.shown, finished]);
+
+  return { reduced, finished, shown: typed.shown, typing: typed.typing };
 }
