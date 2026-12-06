@@ -96,8 +96,13 @@ describe("Chat", () => {
     expect(screen.getByText(/Live backend:/i)).toBeInTheDocument();
     expect(screen.getByText("Go API")).toBeInTheDocument();
     expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
-      "Public code for this host: talktoben.ai, talktoben-api-go, and talktoben-openapi. The Python FastAPI twin lives in talktoben-api-python.",
+      "Public code for this host: talktoben.ai, talktoben-api-go, and talktoben-openapi. The Angular twin lives in talktoben-ui-angular. The Python FastAPI twin lives in talktoben-api-python.",
     );
+    expect(screen.getByRole("link", { name: "talktoben-ui-angular" })).toHaveAttribute(
+      "href",
+      "https://github.com/bensbuilds/talktoben-ui-angular",
+    );
+    expect(screen.getAllByRole("link", { name: "angular.talktoben.ai" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "talktoben-api-go" })).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-api-go",
@@ -118,7 +123,7 @@ describe("Chat", () => {
     expect(screen.getByText("Python API")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Under the Hood" })).toBeInTheDocument();
     expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
-      "Public code for this host: talktoben.ai, talktoben-api-python, and talktoben-openapi. The Go twin lives in talktoben-api-go.",
+      "Public code for this host: talktoben.ai, talktoben-api-python, and talktoben-openapi. The Angular twin lives in talktoben-ui-angular. The Go twin lives in talktoben-api-go.",
     );
     expect(screen.getByRole("link", { name: "talktoben.ai" })).toHaveAttribute(
       "href",
