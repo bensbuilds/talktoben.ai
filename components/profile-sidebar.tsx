@@ -1,15 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { type CSSProperties, type ComponentType } from "react";
+import { type CSSProperties, type ComponentType, useEffect, useState } from "react";
 import { FileText, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "cn";
-import type { Profile } from "@/lib/profile";
+import { subscribeThemeListeners } from "@/components/theme-bridge";
+import { withExperienceParams } from "@/lib/experience-url";
+import type { ApiBackend, Profile } from "@/lib/profile";
+import { resolveActiveTheme, type Theme } from "@/lib/theme";
 
 type ProfileSidebarProps = {
   profile: Profile;
   /** `rail` = compact column beside chat; `page` = wider stacked layout. */
   variant?: "rail" | "page";
+  /** Audience overlay id from `?for=`. */
+  audienceId?: string;
+  /** Language backend serving this page. */
+  apiBackend?: ApiBackend;
 };
 
 type IconProps = {
@@ -93,10 +100,33 @@ function GithubLogo({ className, style, ...rest }: IconProps) {
   );
 }
 
-export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProps) {
+export function ProfileSidebar({
+  profile,
+  variant = "rail",
+  audienceId = "",
+  apiBackend = "go",
+}: ProfileSidebarProps) {
   const rail = variant === "rail";
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  useEffect(() => {
+    function syncTheme() {
+      setTheme(resolveActiveTheme(window.location.search));
+    }
+    syncTheme();
+    return subscribeThemeListeners(syncTheme);
+  }, []);
+
   // The API may omit the website link; the résumé site is the default.
   const websiteHost = profile.links.website ? hostLabel(profile.links.website) : "whoisben.dev";
+  const websiteHref = profile.links.website
+    ? withExperienceParams(profile.links.website, {
+        theme,
+        audienceId,
+        backend: apiBackend,
+        frontend: "next",
+      })
+    : "";
 
   const contactLinks: ChipLink[] = [
     {
@@ -121,7 +151,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       key: "website",
       label: websiteHost,
       title: `${websiteHost} — web résumé`,
-      href: profile.links.website,
+      href: websiteHref,
       icon: Globe,
       enabled: Boolean(profile.links.website),
       color: "var(--icon-website)",
