@@ -43,7 +43,7 @@ export const moreStarters = [
 /** Offline opening chat message used when the API profile is unavailable. */
 export const openingMessageFallback = [
   "Hey there! You've reached Ben's digital counterpart. Same engineering background, fewer coffee breaks.",
-  "I'm here to chat about his experience, technical skills, projects, and whatever else you're curious about. Pick a question to get started, or go off-script.",
+  "I'm here to chat about his experience, technical skills, projects, and whatever else you're curious about. Pick a question above to get started, or go off-script.",
   "Prefer the original Ben? You'll find his contact info and résumé on this page.",
   "Make yourself at home!",
 ].join("\n\n");
