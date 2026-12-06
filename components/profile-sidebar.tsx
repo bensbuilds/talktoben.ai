@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type CSSProperties, type ComponentType } from "react";
-import { ChevronDown, Code2, FileText, Globe, Mail, MapPin, Phone } from "lucide-react";
+import { type CSSProperties, type ComponentType } from "react";
+import { Download, FileText, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "cn";
 import type { Profile } from "@/lib/profile";
 
@@ -74,6 +74,25 @@ function LinkedInLogo({ className, style, ...rest }: IconProps) {
   );
 }
 
+function GithubLogo({ className, style, ...rest }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      style={style}
+      {...rest}
+    >
+      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+      <path d="M9 18c-4.51 2-5-2-7-2" />
+    </svg>
+  );
+}
+
 export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProps) {
   const rail = variant === "rail";
   // The API may omit the website link; the résumé site is the default.
@@ -90,6 +109,24 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       color: "var(--icon-email)",
     },
     {
+      key: "phone",
+      label: profile.links.phone ? formatPhone(profile.links.phone) : "Phone",
+      title: profile.links.phone ? formatPhone(profile.links.phone) : "Phone",
+      href: profile.links.phone ? phoneHref(profile.links.phone) : "",
+      icon: Phone,
+      enabled: Boolean(profile.links.phone),
+      color: "var(--icon-phone)",
+    },
+    {
+      key: "website",
+      label: websiteHost,
+      title: `${websiteHost} — web résumé`,
+      href: profile.links.website,
+      icon: Globe,
+      enabled: Boolean(profile.links.website),
+      color: "var(--icon-website)",
+    },
+    {
       key: "linkedin",
       label: profile.links.linkedin ? pathTail(profile.links.linkedin) : "LinkedIn",
       title: profile.links.linkedin || "LinkedIn",
@@ -103,31 +140,13 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
       label: profile.links.github ? pathTail(profile.links.github) : "GitHub",
       title: profile.links.github || "GitHub",
       href: profile.links.github,
-      icon: Code2,
+      icon: GithubLogo,
       enabled: Boolean(profile.links.github),
       color: "var(--icon-github)",
-    },
-    {
-      key: "phone",
-      label: profile.links.phone ? formatPhone(profile.links.phone) : "Phone",
-      title: profile.links.phone ? formatPhone(profile.links.phone) : "Phone",
-      href: profile.links.phone ? phoneHref(profile.links.phone) : "",
-      icon: Phone,
-      enabled: Boolean(profile.links.phone),
-      color: "var(--icon-phone)",
     },
   ];
 
   const resumeLinks: ChipLink[] = [
-    {
-      key: "website",
-      label: websiteHost,
-      title: `${websiteHost} — web résumé`,
-      href: profile.links.website,
-      icon: Globe,
-      enabled: Boolean(profile.links.website),
-      color: "var(--icon-website)",
-    },
     {
       key: "pdf",
       label: rail ? "PDF résumé" : "Download résumé (PDF)",
@@ -173,6 +192,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
           )}
         >
           <div
+            data-region="portrait"
             className={cn(
               "portrait-frame relative overflow-hidden bg-muted",
               rail ? "mx-auto w-[88%] rounded-full" : "rounded-xl",
@@ -205,6 +225,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
         <div className={cn("flex min-w-0 flex-col", rail ? "gap-2.5" : "h-full gap-5")}>
           <div className={cn("flex flex-col", rail ? "gap-1.5 text-left" : "gap-2")}>
             <h2
+              data-region="profile-name"
               className={cn(
                 "font-semibold tracking-tight",
                 rail ? "text-2xl leading-tight" : "text-4xl sm:text-5xl",
@@ -213,6 +234,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
               {profile.displayName}
             </h2>
             <p
+              data-region="headline"
               className={cn(
                 "font-medium text-brand",
                 rail ? "text-[0.95rem] leading-snug" : "text-lg",
@@ -221,6 +243,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
               {profile.headline}
             </p>
             <p
+              data-region="location"
               className={cn(
                 "inline-flex items-center gap-1.5 text-muted-foreground",
                 rail ? "mt-0.5 text-sm leading-snug" : "text-sm",
@@ -242,13 +265,7 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
               <ChipLinkRow key={link.key} link={link} rail={rail} chipClass={chipClass} />
             ))}
 
-            {rail ? (
-              <RailResumeMenu links={resumeLinks} chipClass={chipClass} />
-            ) : (
-              resumeLinks.map((link) => (
-                <ChipLinkRow key={link.key} link={link} rail={rail} chipClass={chipClass} />
-              ))
-            )}
+            <ResumeBar links={resumeLinks} rail={rail} />
           </div>
         </div>
       </div>
@@ -256,30 +273,43 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
   );
 }
 
-/** Rail-only résumé toggle: shows the résumé links when opened. */
-function RailResumeMenu({ links, chipClass }: { links: ChipLink[]; chipClass: string }) {
-  const [open, setOpen] = useState(false);
+/** Downloads stay in the bar so the sidebar does not hide them behind a toggle. */
+function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        className={cn(chipClass, "cursor-pointer")}
-      >
-        <FileText className="size-4 shrink-0" style={{ color: "var(--icon-pdf)" }} aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-left">Résumé</span>
-        <ChevronDown
-          className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform",
-            open && "rotate-180",
-          )}
+    <div
+      role="group"
+      aria-label="Résumé downloads"
+      data-region="chip-resume"
+      className={cn(
+        "flex w-full min-w-0 items-stretch rounded-full border border-border bg-background/30",
+        rail ? "text-[0.8125rem] leading-4" : "text-sm",
+      )}
+    >
+      <span className="inline-flex min-w-0 shrink items-center gap-1.5 px-2.5 py-2 font-semibold">
+        <FileText
+          className={cn("shrink-0", rail ? "size-4" : "size-3.5")}
+          style={{ color: "var(--icon-pdf)" }}
           aria-hidden
         />
-      </button>
-      {open
-        ? links.map((link) => <ChipLinkRow key={link.key} link={link} rail chipClass={chipClass} />)
-        : null}
+        <span className="truncate">Résumé</span>
+      </span>
+      {links.map((link) => (
+        <span key={link.key} className="flex shrink-0 items-stretch">
+          <span className="my-2 w-px bg-foreground/25" aria-hidden />
+          <a
+            data-region={`chip-${link.key}`}
+            href={link.href}
+            title={link.title}
+            download={link.downloadName}
+            aria-label={link.key === "pdf" ? "PDF résumé" : "Word résumé"}
+            className="inline-flex items-center gap-1 px-2 py-2 font-semibold whitespace-nowrap transition-colors hover:bg-muted"
+            style={{ color: link.color }}
+          >
+            <Download className="size-3.5 shrink-0" aria-hidden="true" />
+            {link.key === "pdf" ? "PDF" : "Word"}
+          </a>
+        </span>
+      ))}
     </div>
   );
 }
@@ -308,13 +338,18 @@ function ChipLinkRow({
   );
   if (!link.enabled) {
     return (
-      <span title={link.title} className={cn(chipClass, "text-muted-foreground")}>
+      <span
+        data-region={`chip-${link.key}`}
+        title={link.title}
+        className={cn(chipClass, "text-muted-foreground")}
+      >
         {content}
       </span>
     );
   }
   return (
     <a
+      data-region={`chip-${link.key}`}
       href={link.href}
       title={link.title}
       download={link.downloadName}

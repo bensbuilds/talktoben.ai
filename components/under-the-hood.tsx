@@ -44,7 +44,11 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
   const twinLabel = pythonBackend ? "Go twin" : "Python FastAPI twin";
 
   return (
-    <section id="under-the-hood" className="scroll-mt-16 border-t border-border/80">
+    <section
+      id="under-the-hood"
+      data-region="under-the-hood"
+      className="scroll-mt-16 border-t border-border/80"
+    >
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">

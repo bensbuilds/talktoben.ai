@@ -13,7 +13,10 @@ const sharedServer = {
 
 /**
  * Browser suite for talktoben.ai and later frontends.
- * Set PLAYWRIGHT_BASE_URL to skip launching Next.js. That app must call the fixture API.
+ * Set PLAYWRIGHT_BASE_URL to run the visitor specs against another frontend.
+ * Next.js still starts on port 3100 so the layout and appearance specs can compare both pages.
+ * Set ANGULAR_APP_DIR to start that app after the fixture is up. Otherwise the other app
+ * must already be running and calling the fixture API.
  */
 export default defineConfig({
   testDir: "e2e",
@@ -39,18 +42,27 @@ export default defineConfig({
       url: `${fixtureOrigin}/health`,
       env: { FIXTURE_API_PORT: fixturePort },
     },
-    ...(externalOrigin
-      ? []
-      : [
+    {
+      ...sharedServer,
+      command: "pnpm exec next dev --hostname 127.0.0.1 --port 3100",
+      url: appOrigin,
+      env: {
+        NEXT_PUBLIC_API_BASE_URL: fixtureOrigin,
+        NEXT_DIST_DIR: ".next-e2e",
+      },
+    },
+    ...(process.env.ANGULAR_APP_DIR
+      ? [
           {
             ...sharedServer,
-            command: "pnpm exec next dev --hostname 127.0.0.1 --port 3100",
-            url: appOrigin,
+            command: "node e2e/serve-angular.mjs",
+            url: externalOrigin ?? "http://127.0.0.1:4200",
             env: {
-              NEXT_PUBLIC_API_BASE_URL: fixtureOrigin,
-              NEXT_DIST_DIR: ".next-e2e",
+              ANGULAR_APP_DIR: process.env.ANGULAR_APP_DIR,
+              FIXTURE_API_PORT: fixturePort,
             },
           },
-        ]),
+        ]
+      : []),
   ],
 });

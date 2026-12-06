@@ -34,6 +34,7 @@ export function ThemeToggle() {
   return (
     <Button
       type="button"
+      data-region="theme"
       variant="ghost"
       size="icon"
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}

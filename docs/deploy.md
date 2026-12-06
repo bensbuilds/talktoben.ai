@@ -25,7 +25,7 @@ docker build `
   -t talktoben-web .
 ```
 
-GitHub Actions builds with both. The UI picks Python when the query is `?backend=python` (`?lang=python` still works and redirects to that). `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`.
+GitHub Actions builds with both. The UI picks Python when the query is `?backend=python`. `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`.
 
 ## Runtime env
 
@@ -35,6 +35,8 @@ GitHub Actions builds with both. The UI picks Python when the query is `?backend
 | `HOSTNAME` | `0.0.0.0` |
 
 Health check: `GET /health`.
+
+Express replaces tasks one at a time, so two images can serve traffic together for a short window. Each image has its own `/_next/static` files. If the browser gets the page from one image and a script from the other, it reloads once and asks again. A second failure stays on the error screen instead of looping.
 
 ## Custom domain (ECS Express + Route 53)
 
