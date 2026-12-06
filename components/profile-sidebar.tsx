@@ -301,11 +301,11 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
             href={link.href}
             title={link.title}
             download={link.downloadName}
-            aria-label={link.title}
+            aria-label={link.key === "pdf" ? "PDF résumé" : "Word résumé"}
             className="inline-flex items-center gap-1 px-2 py-2 font-semibold whitespace-nowrap transition-colors hover:bg-muted"
             style={{ color: link.color }}
           >
-            <Download className="size-3.5 shrink-0" aria-hidden />
+            <Download className="size-3.5 shrink-0" aria-hidden="true" />
             {link.key === "pdf" ? "PDF" : "Word"}
           </a>
         </span>

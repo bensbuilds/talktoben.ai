@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  API_BACKEND_SITE_HOSTS,
   apiBackendFromSearch,
   apiBaseUrl,
   pythonApiBaseUrl,
-  CANONICAL_SITE_HOST,
   disclosureFallback,
   embedOpeningMessage,
   getProfile,
@@ -227,9 +227,9 @@ describe("apiBackendFromSearch", () => {
 });
 
 describe("siteHostForBackend", () => {
-  it("uses one site for both API twins", () => {
-    expect(siteHostForBackend("go")).toBe(CANONICAL_SITE_HOST);
-    expect(siteHostForBackend("python")).toBe(CANONICAL_SITE_HOST);
+  it("maps each API twin to its production host", () => {
+    expect(siteHostForBackend("go")).toBe(API_BACKEND_SITE_HOSTS.go);
+    expect(siteHostForBackend("python")).toBe(API_BACKEND_SITE_HOSTS.python);
   });
 });
 

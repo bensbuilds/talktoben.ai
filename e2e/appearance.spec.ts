@@ -41,7 +41,8 @@ async function readMenu(page: Page, origin: string): Promise<MenuAppearance> {
     const visit = (rules: CSSRule[]) => {
       for (const rule of rules) {
         if ("cssRules" in rule) {
-          visit([...rule.cssRules]);
+          const nested = (rule as CSSGroupingRule).cssRules;
+          visit([...nested]);
         }
         const styleRule = rule as CSSStyleRule;
         if (
