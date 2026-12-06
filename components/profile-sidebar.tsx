@@ -320,7 +320,7 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
                 title={link.title}
                 download={link.downloadName}
                 aria-label={link.title}
-                className="inline-flex items-center gap-1 px-2 py-2 font-semibold whitespace-nowrap transition-colors hover:bg-muted"
+                className="inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap transition-colors hover:!text-foreground focus-visible:!text-foreground dark:hover:!text-white dark:focus-visible:!text-white"
                 style={{ color: link.color }}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
