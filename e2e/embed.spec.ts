@@ -6,7 +6,7 @@ test("shows the composer and omits the full-page sections", async ({ page }) => 
 
   await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
   await expect(
-    page.getByText("Ask me anything about experience, stack, projects, or what's next."),
+    page.getByText("You've reached Ben's digital counterpart."),
   ).toBeVisible();
   await expect(page.getByText(contract.profile.openingMessage)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Under the Hood" })).toHaveCount(0);
