@@ -47,3 +47,32 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+
+  cross-frontend:
+    name: Cross-frontend browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: bensbuilds/talktoben-ui-angular
+          ref: main
+          path: angular
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Angular dependencies
+        working-directory: angular
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Compare Next.js with Angular
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4200
+          ANGULAR_APP_DIR: ${{ github.workspace }}/angular
+        run: pnpm test:e2e

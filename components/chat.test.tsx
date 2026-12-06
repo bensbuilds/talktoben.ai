@@ -160,6 +160,40 @@ describe("Chat", () => {
     );
   });
 
+  it("turns follow-up lines in an answer into buttons and leaves them out of the next request", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockImplementation(async (_messages, handlers) => {
+      handlers.onToken("I shipped the bank API.\n\nWorth asking:\n• What was the scale?");
+      handlers.onDone();
+    });
+
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      await user.type(screen.getByRole("textbox", { name: "Message" }), "What did you build?");
+      await user.click(screen.getByRole("button", { name: "Send message" }));
+
+      expect(
+        await screen.findByRole("button", { name: "What was the scale?" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Worth asking:")).not.toBeInTheDocument();
+      expect(screen.getByText(/I shipped the bank API/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "What was the scale?" }));
+
+      expect(streamChat).toHaveBeenLastCalledWith(
+        [
+          { role: "user", content: "What did you build?" },
+          { role: "assistant", content: "I shipped the bank API." },
+          { role: "user", content: "What was the scale?" },
+        ],
+        expect.any(Object),
+        undefined,
+      );
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
+  });
+
   it("keeps Under the Hood off the embed surface", () => {
     render(<Chat profile={fixtureProfile} profileAvailable mode="embed" />);
 

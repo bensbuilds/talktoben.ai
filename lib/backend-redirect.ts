@@ -1,7 +1,7 @@
-import { apiBackendFromSearch, LEGACY_PYTHON_SITE_HOST, resolveRequestHost } from "@/lib/profile";
+import { API_BACKEND_SITE_HOSTS, apiBackendFromSearch, resolveRequestHost } from "@/lib/profile";
 
-/** Inputs for deciding a backend-host or `?lang=` canonical redirect. */
-export type LangRedirectInput = {
+/** Inputs for deciding a backend-host canonical redirect. */
+export type BackendRedirectInput = {
   /** Request query string, with or without a leading `?`. */
   search: string;
   /** `Host` or `X-Forwarded-Host` value from the request. */
@@ -13,14 +13,14 @@ export type LangRedirectInput = {
 /**
  * Canonicalize the API selector onto `talktoben.ai` and `?backend=`.
  * `python.talktoben.ai` redirects to the apex with `?backend=python`.
- * `?lang=` is rewritten to `?backend=`, and Go (the default) drops the parameter.
+ * Go is the default, so `?backend=go` is removed.
  * Returns null when the request is already canonical.
  */
-export function langRedirectUrl(input: LangRedirectInput): string | null {
+export function backendRedirectUrl(input: BackendRedirectInput): string | null {
   const host = resolveRequestHost(input.hostHeader);
   const url = new URL(input.href);
   const requested = apiBackendFromSearch(input.search);
-  const legacyPythonHost = host === LEGACY_PYTHON_SITE_HOST;
+  const legacyPythonHost = host === API_BACKEND_SITE_HOSTS.python;
 
   if (legacyPythonHost) {
     url.hostname = "talktoben.ai";
@@ -28,10 +28,9 @@ export function langRedirectUrl(input: LangRedirectInput): string | null {
     url.port = "";
   }
 
-  url.searchParams.delete("lang");
   if (requested === "python" || (legacyPythonHost && requested === null)) {
     url.searchParams.set("backend", "python");
-  } else if (requested === "go" || url.searchParams.get("backend") === "go") {
+  } else if (requested === "go") {
     url.searchParams.delete("backend");
   }
 

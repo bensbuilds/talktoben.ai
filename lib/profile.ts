@@ -93,28 +93,30 @@ export function unavailableProfile(message: string): Profile {
 /** Which language backend the current host is wired to. */
 export type ApiBackend = "go" | "python";
 
-/** Next.js site. Both API twins are selected here with `?backend=`. */
-export const CANONICAL_SITE_HOST = "talktoben.ai";
+/**
+ * Production UI hostname for each API twin. The UI uses this to pick the API for the host
+ * it runs on. Each API accepts one browser origin (its CORS_ALLOWED_ORIGIN), so keep these
+ * in step with that setting. Add a key when a new twin ships.
+ */
+export const API_BACKEND_SITE_HOSTS: Record<ApiBackend, string> = {
+  go: "talktoben.ai",
+  python: "python.talktoben.ai",
+};
 
-/** Previous Python site host. Requests here redirect to the canonical host. */
-export const LEGACY_PYTHON_SITE_HOST = "python.talktoben.ai";
-
-/** Hostnames that should call the Python API when the query does not say otherwise. */
-const PYTHON_SITE_HOSTS = new Set([LEGACY_PYTHON_SITE_HOST]);
+/** Hostnames that should call the Python API twin instead of Go. */
+const PYTHON_SITE_HOSTS = new Set([API_BACKEND_SITE_HOSTS.python]);
 
 /**
- * Parse `?backend=go|python`. `?lang=` is the older name and is used only when
- * `backend` is absent. Invalid or missing values are null.
+ * Parse `?backend=go|python` from a query string. Invalid / missing → null.
  */
 export function apiBackendFromSearch(search: string): ApiBackend | null {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const raw = params.has("backend") ? params.get("backend") : params.get("lang");
+  const raw = new URLSearchParams(search.startsWith("?") ? search : `?${search}`).get("backend");
   return raw === "go" || raw === "python" ? raw : null;
 }
 
-/** Production UI hostname. Go and Python share this host. */
-export function siteHostForBackend(_backend: ApiBackend): string {
-  return CANONICAL_SITE_HOST;
+/** Production UI hostname for a backend language. */
+export function siteHostForBackend(backend: ApiBackend): string {
+  return API_BACKEND_SITE_HOSTS[backend];
 }
 
 /**
@@ -156,15 +158,16 @@ export function pythonApiBaseUrl(): string {
 
 /**
  * Which API twin this host uses (`python` only when a Python origin is available).
- * Optional `search` lets `?backend=` (or the older `?lang=`) override the host.
+ * Optional `search` lets `?backend=` override (useful locally; production middleware
+ * redirects mismatched hosts first).
  */
 export function resolveApiBackend(host?: string | null, search?: string | null): ApiBackend {
-  const fromLang = search != null && search !== "" ? apiBackendFromSearch(search) : null;
+  const requested = search != null && search !== "" ? apiBackendFromSearch(search) : null;
   const pythonReady = pythonApiBaseUrl() !== "";
-  if (fromLang === "go") {
+  if (requested === "go") {
     return "go";
   }
-  if (fromLang === "python" && pythonReady) {
+  if (requested === "python" && pythonReady) {
     return "python";
   }
   const resolved = resolveRequestHost(host);
@@ -176,10 +179,9 @@ export function resolveApiBackend(host?: string | null, search?: string | null):
 
 /**
  * Resolve the API base URL.
- * On `?backend=python` (or the legacy `python.talktoben.ai` host), uses the Python
- * origin from `pythonApiBaseUrl`. Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults
- * to localhost:8080). In the browser, `window.location.search` supplies the query
- * when `search` is omitted.
+ * On `python.talktoben.ai` (or `?backend=python`), uses the Python origin from
+ * `pythonApiBaseUrl`. Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
+ * In the browser, `window.location.search` supplies `?backend=` when `search` is omitted.
  */
 export function apiBaseUrl(host?: string | null, search?: string | null): string {
   const resolvedSearch = search ?? (typeof window !== "undefined" ? window.location.search : null);
@@ -216,8 +218,8 @@ const PYTHON_START_COMMAND = "uv run uvicorn app.main:app --reload --port 8081";
 
 /**
  * Fetch the public profile (optionally for an audience).
- * Pass `host` on the server (from the request Host header). Pass `search` when
- * `?backend=` should override the host.
+ * Pass `host` on the server (from the request Host header) so `python.talktoben.ai`
+ * loads from the Python API. Pass `search` when `?backend=` should override the host.
  */
 export async function getProfile(
   audienceId?: string,
@@ -260,14 +262,11 @@ export async function getProfile(
 export type ChatSearchParams = {
   for?: string | string[];
   backend?: string | string[];
-  /** Older name for `backend`. Used only when `backend` is absent. */
-  lang?: string | string[];
 };
 
 /**
  * Normalize `?for=` and `?backend=` from Next.js `searchParams`.
  * When a query key appears more than once, the first value wins.
- * `?lang=` fills in when `backend` was not sent.
  */
 export function parseChatSearchParams(params: ChatSearchParams): {
   audienceId: string;
@@ -275,11 +274,9 @@ export function parseChatSearchParams(params: ChatSearchParams): {
 } {
   const rawFor = Array.isArray(params.for) ? params.for[0] : params.for;
   const rawBackend = Array.isArray(params.backend) ? params.backend[0] : params.backend;
-  const rawLang = Array.isArray(params.lang) ? params.lang[0] : params.lang;
-  const raw = rawBackend || rawLang;
   return {
     audienceId: normalizeAudienceId(rawFor),
-    search: raw ? `?backend=${encodeURIComponent(raw)}` : "",
+    search: rawBackend ? `?backend=${encodeURIComponent(rawBackend)}` : "",
   };
 }
 
