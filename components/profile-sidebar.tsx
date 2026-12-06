@@ -296,7 +296,7 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
       aria-label="Résumé downloads"
       data-region="chip-resume"
       className={cn(
-        "flex w-full min-w-0 items-stretch rounded-full border border-border bg-background/30",
+        "flex w-full min-w-0 items-stretch overflow-hidden rounded-full border border-border bg-background/30",
         rail ? "text-[0.8125rem] leading-4" : "text-sm",
       )}
     >
@@ -308,9 +308,10 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
         />
         <span className="truncate">Résumé</span>
       </span>
-      <span className="ml-auto flex shrink-0 items-stretch pr-1.5">
+      <span className="ml-auto flex shrink-0 items-stretch">
         {links.map((link, index) => {
           const Icon = link.key === "pdf" ? PdfFileIcon : WordFileIcon;
+          const isLast = index === links.length - 1;
           return (
             <span key={link.key} className="flex items-stretch">
               {index > 0 ? <span className="my-2 w-px bg-foreground/25" aria-hidden /> : null}
@@ -320,7 +321,10 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
                 title={link.title}
                 download={link.downloadName}
                 aria-label={link.title}
-                className="inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap transition-colors hover:!text-foreground focus-visible:!text-foreground dark:hover:!text-white dark:focus-visible:!text-white"
+                className={cn(
+                  "inline-flex items-center gap-1 py-2 whitespace-nowrap transition-colors hover:bg-muted focus-visible:bg-muted",
+                  isLast ? "rounded-r-full pr-3.5 pl-2" : "px-2",
+                )}
                 style={{ color: link.color }}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
