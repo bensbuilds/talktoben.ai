@@ -333,13 +333,6 @@ export function Chat({
               <p className="shrink-0 text-sm leading-6 text-muted-foreground">{profileError}</p>
             ) : null}
 
-            {audience && !embed ? (
-              <p className="shrink-0 rounded-xl border border-border/80 bg-muted/30 px-3 py-2 text-sm leading-6 text-muted-foreground">
-                Tailored for <span className="font-medium text-foreground">{audience.company}</span>
-                <span className="text-muted-foreground"> — {audience.label}</span>
-              </p>
-            ) : null}
-
             {!embed ? (
               <StarterPrompts
                 starters={starterList}

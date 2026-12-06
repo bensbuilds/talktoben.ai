@@ -169,7 +169,7 @@ describe("Chat", () => {
     expect(screen.queryByText(/fixture opening message/)).not.toBeInTheDocument();
   });
 
-  it("uses the audience opening in the embed and hides the tailored banner", () => {
+  it("uses the audience opening in the embed", () => {
     render(
       <Chat
         profile={{
@@ -192,10 +192,9 @@ describe("Chat", () => {
       screen.getByRole("button", { name: "How does your partner-API experience fit Affirm?" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/You've reached Ben's digital counterpart/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Tailored for/)).not.toBeInTheDocument();
   });
 
-  it("shows the tailored banner on the full page", () => {
+  it("does not show a tailored banner when an audience overlay is active", () => {
     render(
       <Chat
         profile={{
@@ -210,8 +209,8 @@ describe("Chat", () => {
       />,
     );
 
-    expect(screen.getByText(/Tailored for/)).toBeInTheDocument();
-    expect(screen.getByText("Affirm")).toBeInTheDocument();
-    expect(screen.getByText(/Backend role/)).toBeInTheDocument();
+    expect(screen.queryByText(/Tailored for/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Affirm")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Backend role/)).not.toBeInTheDocument();
   });
 });
