@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { type CSSProperties, type ComponentType } from "react";
-import { Download, FileText, Globe, Mail, MapPin, Phone } from "lucide-react";
+import { FileText, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "cn";
 import type { Profile } from "@/lib/profile";
 
@@ -269,6 +269,25 @@ export function ProfileSidebar({ profile, variant = "rail" }: ProfileSidebarProp
   );
 }
 
+function PdfFileIcon({ className, style, ...rest }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={style} {...rest}>
+      <path
+        fillRule="evenodd"
+        d="M6 1.5h7.2L18.8 7.2V20.4A1.8 1.8 0 0 1 17 22.2H6a1.8 1.8 0 0 1-1.8-1.8V3.3A1.8 1.8 0 0 1 6 1.5zm6.8.7V7.4h5.2L12.8 2.2zM7.5 11h7.4v1.35H7.5zm0 2.7h7.4v1.35H7.5zm0 2.7h4.8v1.35H7.5z"
+      />
+    </svg>
+  );
+}
+
+function WordFileIcon({ className, style, ...rest }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={style} {...rest}>
+      <path d="M23.004 1.5q.41 0 .703.293t.293.703v19.008q0 .41-.293.703t-.703.293H6.996q-.41 0-.703-.293T6 21.504V18H.996q-.41 0-.703-.293T0 17.004V6.996q0-.41.293-.703T.996 6H6V2.496q0-.41.293-.703t.703-.293zM6.035 11.203l1.442 4.735h1.64l1.57-7.876H9.036l-.937 4.653-1.325-4.5H5.38l-1.406 4.523-.938-4.675H1.312l1.57 7.874h1.641zM22.5 21v-3h-15v3zm0-4.5v-3.75H12v3.75zm0-5.25V7.5H12v3.75zm0-5.25V3h-15v3Z" />
+    </svg>
+  );
+}
+
 /** Downloads stay in the bar so the sidebar does not hide them behind a toggle. */
 function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
   return (
@@ -289,23 +308,28 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
         />
         <span className="truncate">Résumé</span>
       </span>
-      {links.map((link) => (
-        <span key={link.key} className="flex shrink-0 items-stretch">
-          <span className="my-2 w-px bg-foreground/25" aria-hidden />
-          <a
-            data-region={`chip-${link.key}`}
-            href={link.href}
-            title={link.title}
-            download={link.downloadName}
-            aria-label={link.title}
-            className="inline-flex items-center gap-1 px-2 py-2 font-semibold whitespace-nowrap transition-colors hover:bg-muted"
-            style={{ color: link.color }}
-          >
-            <Download className="size-3.5 shrink-0" aria-hidden />
-            {link.key === "pdf" ? "PDF" : "Word"}
-          </a>
-        </span>
-      ))}
+      <span className="ml-auto flex shrink-0 items-stretch pr-1.5">
+        {links.map((link, index) => {
+          const Icon = link.key === "pdf" ? PdfFileIcon : WordFileIcon;
+          return (
+            <span key={link.key} className="flex items-stretch">
+              {index > 0 ? <span className="my-2 w-px bg-foreground/25" aria-hidden /> : null}
+              <a
+                data-region={`chip-${link.key}`}
+                href={link.href}
+                title={link.title}
+                download={link.downloadName}
+                aria-label={link.title}
+                className="inline-flex items-center gap-1 px-2 py-2 font-semibold whitespace-nowrap transition-colors hover:bg-muted"
+                style={{ color: link.color }}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden />
+                {link.key === "pdf" ? "PDF" : "Word"}
+              </a>
+            </span>
+          );
+        })}
+      </span>
     </div>
   );
 }
