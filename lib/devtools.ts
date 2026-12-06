@@ -194,10 +194,10 @@ export function assignLocation(url: string, assign: (next: string) => void): voi
 
 /**
  * Path that selects `backend`.
- * Go is the default, so that choice drops the parameter. The older `lang` key is removed.
+ * Go is the default, so that choice drops the parameter.
  */
 export function hrefForBackend(href: string, backend: ApiBackend): string {
-  return hrefWithUpdates(href, { backend: backend === "go" ? null : backend, lang: null });
+  return hrefWithUpdates(href, { backend: backend === "go" ? null : backend });
 }
 
 /**

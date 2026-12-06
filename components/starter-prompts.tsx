@@ -65,6 +65,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
       <div ref={mobileRef} className="relative shrink-0 sm:hidden">
         <button
           type="button"
+          data-region="suggested"
           disabled={disabled}
           aria-haspopup="listbox"
           aria-expanded={mobileOpen}
@@ -94,6 +95,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
             <div
               role="listbox"
               aria-label="Suggested questions"
+              data-region="more-menu"
               className="subtle-scroll max-h-[min(60dvh,24rem)] overflow-y-auto p-2"
             >
               <ul className="flex flex-col gap-0.5">
@@ -119,7 +121,10 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
         ) : null}
       </div>
 
-      <ul className="hidden shrink-0 gap-3 sm:grid sm:grid-cols-2 sm:pb-0 xl:grid-cols-4">
+      <ul
+        data-region="starters"
+        className="hidden shrink-0 gap-3 sm:grid sm:grid-cols-2 sm:pb-0 xl:grid-cols-4"
+      >
         {starters.slice(0, 3).map((starter, index) => {
           const prompt = starterPrompts[index % starterPrompts.length];
           const Icon = prompt.Icon;
@@ -127,6 +132,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
             <li key={starter} className="min-w-0">
               <button
                 type="button"
+                data-region={`starter-${index}`}
                 disabled={disabled}
                 onClick={() => onSelect(starter)}
                 className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
@@ -148,6 +154,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
         <li ref={moreRef} className="relative min-w-0">
           <button
             type="button"
+            data-region="starter-more"
             disabled={disabled}
             aria-haspopup="listbox"
             aria-expanded={desktopMoreOpen}
@@ -178,6 +185,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
               <div
                 role="listbox"
                 aria-label="More questions"
+                data-region="more-menu"
                 className="subtle-scroll max-h-72 overflow-y-auto p-2"
               >
                 <ul className="flex flex-col gap-0.5">

@@ -17,8 +17,8 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 2. **100% JSDoc** on exported symbols in `lib/` (and new shared modules). Keep comments short and accurate.
 3. **No smells** — `pnpm format:check`, `pnpm lint`, `pnpm typecheck` clean. No dead exports or unused deps.
 4. Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Route Handlers unless intentionally changing the ADR.
-5. Root `middleware.ts` stays a thin Next adapter; put redirect/routing decisions in `lib/` (e.g. `lang-redirect.ts`) so they stay under the coverage gate.
-6. Visitor behavior (chat, streaming, keyboard, WCAG A/AA, `/` and `/embed`, phone and desktop) lives in `e2e/` and runs with `pnpm test:e2e`. Playwright is separate from the Vitest coverage gate. `PLAYWRIGHT_BASE_URL` points the same specs at another frontend; that app must call the fixture API the suite starts.
+5. Root `middleware.ts` stays a thin Next adapter; put redirect/routing decisions in `lib/` (e.g. `backend-redirect.ts`) so they stay under the coverage gate.
+6. Visitor behavior (chat, streaming, keyboard, WCAG A/AA, `/` and `/embed`, phone and desktop) and appearance parity live in `e2e/` and run with `pnpm test:e2e`. Playwright is separate from the Vitest coverage gate. `PLAYWRIGHT_BASE_URL` points the visitor specs at another frontend. Next.js still starts on port 3100 so the layout and appearance specs can compare both pages. That other app must call the fixture API the suite starts.
 
 ## Local checks
 
@@ -44,7 +44,7 @@ Format with Biome (`pnpm format`); lint with ESLint; unit tests with Vitest; bro
 
 Update these in the same change when the facts they state change. Follow `portfolio-docs` for the cross-repo map.
 
-- `README.md` matches `docs/deploy.md`: one image serves `talktoben.ai`. `?backend=python` calls the Python API. `python.talktoben.ai` redirects there. Markdown and `.cursor/` pushes skip the image rollout.
+- `README.md` matches `docs/deploy.md`: one image serves `talktoben.ai` (Go API) and `python.talktoben.ai` (Python API). Markdown and `.cursor/` pushes skip the image rollout.
 - `components/under-the-hood.tsx` names the live routes (`GET /api/profile`, `POST /api/chat`, `POST /api/ask-ben`), SSE, S3 reload, `/embed`, and storage: the transcript stays in the browser, the API logs the latest question, and a gap reply can be sent to the real Ben.
 - If that visitor copy changes, update `talktoben-knowledge` `knowledge/site.md` in the same effort. Keep the exact words `Under the Hood`.
 
