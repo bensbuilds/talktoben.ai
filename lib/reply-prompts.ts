@@ -14,15 +14,16 @@ export type SplitReplyPromptsOptions = {
 
 /**
  * Split an assistant reply into prose and questions shown as buttons.
- * Questions are the bullet lines after a "Worth asking:" line. Any other
- * message stays one block with no prompts.
+ * Questions are the bullet lines after a "Worth asking:" line. Common Markdown
+ * wrappers around that heading still count. Any other message stays one block
+ * with no prompts.
  */
 export function splitReplyPrompts(
   message: string,
   options?: SplitReplyPromptsOptions,
 ): { body: string; prompts: string[] } {
   const lines = message.replace(/\r\n/g, "\n").split("\n");
-  const headingIndex = lines.findIndex((line) => line.trim() === replyPromptHeading);
+  const headingIndex = lines.findIndex((line) => isReplyPromptHeading(line));
   if (headingIndex === -1) {
     return {
       body: options?.streaming ? withoutPartialHeading(lines) : message.trim(),
@@ -35,7 +36,7 @@ export function splitReplyPrompts(
     const match = bulletLine.exec(line);
     const question = match?.[1]?.trim();
     if (question) {
-      prompts.push(question);
+      prompts.push(unwrapInlineMarkdown(question));
     }
   }
 
@@ -46,14 +47,76 @@ export function splitReplyPrompts(
   };
 }
 
+/** True when a line is the Worth asking marker, including Markdown wrappers. */
+function isReplyPromptHeading(line: string): boolean {
+  return normalizePromptHeading(line) === replyPromptHeading;
+}
+
+/**
+ * Strip heading marks and surrounding emphasis/code so model variants still
+ * match. Leaves ordinary prose alone — only whole-line wrappers are removed.
+ */
+function normalizePromptHeading(line: string): string {
+  let text = line.trim().replace(/^#{1,6}\s+/, "");
+  for (;;) {
+    const next = unwrapInlineMarkdown(text);
+    if (next === text) {
+      return text;
+    }
+    text = next;
+  }
+}
+
+/** Remove one layer of surrounding bold, italic, or code markers. */
+function unwrapInlineMarkdown(text: string): string {
+  const trimmed = text.trim();
+  const wrappers = [
+    /^\*\*(.+)\*\*$/u,
+    /^__(.+)__$/u,
+    /^\*(.+)\*$/u,
+    /^_(.+)_$/u,
+    /^`(.+)`$/u,
+  ] as const;
+  for (const pattern of wrappers) {
+    const match = pattern.exec(trimmed);
+    if (match?.[1]) {
+      return match[1].trim();
+    }
+  }
+  return trimmed;
+}
+
 function withoutPartialHeading(lines: string[]): string {
   const last = lines[lines.length - 1].trim();
-  const isPartialHeading =
-    last.length > 0 &&
-    last.length < replyPromptHeading.length &&
-    replyPromptHeading.startsWith(last);
-  if (isPartialHeading) {
+  if (isPartialReplyPromptHeading(last)) {
     return lines.slice(0, -1).join("\n").trimEnd();
   }
   return lines.join("\n");
+}
+
+/**
+ * Hide a trailing line that is still being typed into the Worth asking marker,
+ * including incomplete Markdown wrappers such as `**Worth ask`.
+ */
+function isPartialReplyPromptHeading(line: string): boolean {
+  if (!line || isReplyPromptHeading(line)) {
+    return false;
+  }
+  const candidates = [
+    line,
+    normalizePromptHeading(line),
+    line
+      .replace(/^#{1,6}\s+/, "")
+      .replace(/^(\*\*|__|\*|_|`)+/u, "")
+      .replace(/(\*\*|__|\*|_|`)+$/u, "")
+      .trim(),
+  ];
+  return candidates.some((candidate) => {
+    const text = candidate.trim();
+    return (
+      text.length > 0 &&
+      text.length < replyPromptHeading.length &&
+      replyPromptHeading.startsWith(text)
+    );
+  });
 }

@@ -37,4 +37,13 @@ describe("splitOpeningPrompts", () => {
       prompts: ["First question?"],
     });
   });
+
+  it("treats a Markdown-wrapped Worth asking line as the prompt heading", () => {
+    expect(
+      splitOpeningPrompts("Hey — tuned for Affirm.\n\n**Worth asking:**\n• How does this map?"),
+    ).toEqual({
+      body: "Hey — tuned for Affirm.",
+      prompts: ["How does this map?"],
+    });
+  });
 });

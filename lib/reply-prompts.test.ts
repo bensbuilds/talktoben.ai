@@ -38,6 +38,42 @@ describe("splitReplyPrompts", () => {
     });
   });
 
+  it("treats Markdown-wrapped Worth asking lines as the prompt heading", () => {
+    const answer = "I shipped the bank API.";
+    const cases = [
+      "**Worth asking:**",
+      "__Worth asking:__",
+      "*Worth asking:*",
+      "_Worth asking:_",
+      "`Worth asking:`",
+      "### Worth asking:",
+      "## **Worth asking:**",
+    ];
+
+    for (const heading of cases) {
+      expect(splitReplyPrompts(`${answer}\n\n${heading}\n• What was the scale?`), heading).toEqual({
+        body: answer,
+        prompts: ["What was the scale?"],
+      });
+    }
+  });
+
+  it("strips surrounding Markdown from a bullet question", () => {
+    expect(
+      splitReplyPrompts("I shipped the bank API.\n\nWorth asking:\n• **What was the scale?**"),
+    ).toEqual({
+      body: "I shipped the bank API.",
+      prompts: ["What was the scale?"],
+    });
+  });
+
+  it("does not treat ordinary Worth asking prose as a heading", () => {
+    expect(splitReplyPrompts("I shipped the bank API.\nWorth asking about DynamoDB.")).toEqual({
+      body: "I shipped the bank API.\nWorth asking about DynamoDB.",
+      prompts: [],
+    });
+  });
+
   it("hides a trailing partial heading while the reply is still streaming", () => {
     expect(splitReplyPrompts("I shipped the bank API.\n\nWorth ask", { streaming: true })).toEqual({
       body: "I shipped the bank API.",
@@ -59,11 +95,31 @@ describe("splitReplyPrompts", () => {
       body: "I shipped the bank API.\nWorth asking about DynamoDB.",
       prompts: [],
     });
+    expect(
+      splitReplyPrompts("I shipped the bank API.\n\n**Worth ask", { streaming: true }),
+    ).toEqual({
+      body: "I shipped the bank API.",
+      prompts: [],
+    });
+    expect(
+      splitReplyPrompts("I shipped the bank API.\n\n### Worth ask", { streaming: true }),
+    ).toEqual({
+      body: "I shipped the bank API.",
+      prompts: [],
+    });
   });
 
   it("keeps the answer and withholds nothing once the heading line is complete", () => {
     expect(
       splitReplyPrompts("I shipped the bank API.\n\nWorth asking:\n• What was the scale?", {
+        streaming: true,
+      }),
+    ).toEqual({
+      body: "I shipped the bank API.",
+      prompts: ["What was the scale?"],
+    });
+    expect(
+      splitReplyPrompts("I shipped the bank API.\n\n**Worth asking:**\n• What was the scale?", {
         streaming: true,
       }),
     ).toEqual({
