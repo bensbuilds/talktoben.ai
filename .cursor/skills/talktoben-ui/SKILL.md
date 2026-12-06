@@ -19,6 +19,7 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 4. Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Route Handlers unless intentionally changing the ADR.
 5. Root `middleware.ts` stays a thin Next adapter; put redirect/routing decisions in `lib/` (e.g. `backend-redirect.ts`) so they stay under the coverage gate.
 6. Visitor behavior (chat, streaming, keyboard, WCAG A/AA, `/` and `/embed`, phone and desktop) and appearance parity live in `e2e/` and run with `pnpm test:e2e`. Playwright is separate from the Vitest coverage gate. `PLAYWRIGHT_BASE_URL` points the visitor specs at another frontend. Next.js still starts on port 3100 so the layout and appearance specs can compare both pages. That other app must call the fixture API the suite starts.
+7. **Frontend parity** — visitor UX here must match `talktoben-ui-angular`. Port layout, chrome, copy, and chat behavior to Angular in the same effort (paired PRs) unless Notes defer it. Cross-frontend e2e is necessary but not sufficient for paths the suite does not assert.
 
 ## Local checks
 
@@ -50,5 +51,7 @@ Update these in the same change when the facts they state change. Follow `portfo
 
 ## Related
 
+- Twin UI: `talktoben-ui-angular` (keep visitor UX aligned)
 - APIs: `talktoben-api-go` (reference), `talktoben-api-python` (twin)
 - Content: private `talktoben-knowledge`
+- Rule: `.cursor/rules/frontend-parity.mdc`
