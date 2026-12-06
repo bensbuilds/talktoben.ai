@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Chat } from "@/components/chat";
+import { streamChat } from "@/lib/chat";
 import type { Profile } from "@/lib/profile";
 
 vi.mock("next/image", () => ({
@@ -128,6 +129,34 @@ describe("Chat", () => {
     expect(screen.getByRole("link", { name: "talktoben-api-python" })).toHaveAttribute(
       "rel",
       "noopener noreferrer",
+    );
+  });
+
+  it("renders Worth asking lines as buttons and sends the clicked question", async () => {
+    const user = userEvent.setup();
+    render(
+      <Chat
+        profile={{
+          ...fixtureProfile,
+          openingMessage:
+            "Hey — tuned for Affirm.\n\nWorth asking:\n• How does this map to Affirm?",
+        }}
+        profileAvailable
+      />,
+    );
+
+    expect(screen.getByText(/tuned for Affirm/)).toBeInTheDocument();
+    expect(screen.queryByText("Worth asking:")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Tell me about your experience." }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "How does this map to Affirm?" }));
+
+    expect(streamChat).toHaveBeenCalledWith(
+      [{ role: "user", content: "How does this map to Affirm?" }],
+      expect.any(Object),
+      undefined,
     );
   });
 

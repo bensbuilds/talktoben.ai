@@ -38,6 +38,25 @@ describe("AssistantReply", () => {
     expect(link).toHaveAttribute("target", "_blank");
   });
 
+  it("renders opening prompts as buttons in the same card style as site links", async () => {
+    const user = userEvent.setup();
+    const onPrompt = vi.fn();
+    render(
+      <AssistantReply
+        {...replyProps}
+        text="Hey — tuned for Affirm."
+        prompts={["How does this map to Affirm?"]}
+        onPrompt={onPrompt}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "How does this map to Affirm?" });
+    expect(button.className).toContain("rounded-xl");
+    expect(button.className).toContain("border-border");
+    await user.click(button);
+    expect(onPrompt).toHaveBeenCalledWith("How does this map to Affirm?");
+  });
+
   it("shows one profile card when the reply contains that URL", () => {
     render(
       <AssistantReply

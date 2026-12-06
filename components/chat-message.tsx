@@ -48,6 +48,10 @@ export function ChatBubble({ className, children }: { className?: string; childr
 
 const chatLinkClassName = "font-medium text-brand underline-offset-2 hover:underline";
 
+/** Shared chrome for in-reply site cards and opening-question buttons. */
+const replyCardClassName =
+  "block rounded-xl border border-border px-3 py-2 transition-colors hover:border-brand/50 hover:bg-muted/40";
+
 /** Render chat text with clickable URLs and smooth-scroll "Under the Hood" references. */
 export function LinkedText({ text }: { text: string }) {
   const nodes: ReactNode[] = [];
@@ -112,7 +116,7 @@ export function looksLikeUnknownAnswer(content: string): boolean {
   );
 }
 
-/** Streamed assistant reply: Markdown body, profile project cards, and Ask Ben footer. */
+/** Streamed assistant reply: Markdown body, profile project cards, opening questions, and Ask Ben footer. */
 export function AssistantReply({
   text,
   pending,
@@ -121,6 +125,9 @@ export function AssistantReply({
   onAskBen,
   onProgress,
   projects = [],
+  prompts = [],
+  onPrompt,
+  promptsDisabled = false,
 }: {
   text: string;
   pending: boolean;
@@ -131,6 +138,12 @@ export function AssistantReply({
   onProgress?: () => void;
   /** Approved sites. A card renders only when the typed text contains that site's URL. */
   projects?: readonly ProjectCard[];
+  /** Role questions from the opening message, rendered as buttons instead of a list. */
+  prompts?: readonly string[];
+  /** Sends a prompt as the visitor's next message. */
+  onPrompt?: (question: string) => void;
+  /** Disables prompt buttons while a reply is in flight. */
+  promptsDisabled?: boolean;
 }) {
   const { shown, typing } = useTypedReveal(text, onProgress);
 
@@ -159,13 +172,32 @@ export function AssistantReply({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${project.name}. ${project.summary}`}
-                className="block rounded-xl border border-border px-3 py-2 transition-colors hover:border-brand/50 hover:bg-muted/40"
+                className={replyCardClassName}
               >
                 <span className="block text-sm font-medium text-brand">{project.name}</span>
                 <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
                   {project.summary}
                 </span>
               </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {prompts.length > 0 && onPrompt ? (
+        <ul className="mt-3 flex flex-col gap-2">
+          {prompts.map((prompt) => (
+            <li key={prompt}>
+              <button
+                type="button"
+                disabled={promptsDisabled}
+                onClick={() => onPrompt(prompt)}
+                className={cn(
+                  replyCardClassName,
+                  "w-full cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50",
+                )}
+              >
+                <span className="block text-sm font-medium text-brand">{prompt}</span>
+              </button>
             </li>
           ))}
         </ul>
