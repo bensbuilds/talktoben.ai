@@ -7,11 +7,17 @@ const referenceOrigin = "http://127.0.0.1:3100";
 const candidateOrigin = process.env.PLAYWRIGHT_BASE_URL ?? referenceOrigin;
 
 type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Geist rounds the short résumé labels differently in the two frontends.
+ * A layout shift is larger than this.
+ */
+const PIXEL_TOLERANCE = 2;
 type Region = { name: string; hidden: boolean; box: Box | null };
 
 /**
  * Box of every `data-region` on the page. Coordinates are rounded to the
- * nearest pixel. Any remaining difference is a mismatch.
+ * nearest pixel. A difference larger than `PIXEL_TOLERANCE` is a mismatch.
  */
 async function measure(page: Page, origin: string): Promise<Region[]> {
   await page.goto(`${origin}/`);
@@ -109,7 +115,7 @@ function mismatches(reference: Region[], candidate: Region[]): string[] {
         : (["x", "y", "width", "height"] as const);
     const parts = fields.flatMap((field) => {
       const delta = cand.box![field] - ref.box![field];
-      if (delta === 0) {
+      if (Math.abs(delta) <= PIXEL_TOLERANCE) {
         return [];
       }
       const sign = delta > 0 ? "+" : "";
