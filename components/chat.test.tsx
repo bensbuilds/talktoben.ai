@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Chat } from "@/components/chat";
-import { streamChat } from "@/lib/chat";
+import { ChatRequestError, streamChat } from "@/lib/chat";
 import type { Profile } from "@/lib/profile";
 
 vi.mock("next/image", () => ({
@@ -19,12 +19,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/chat", () => ({
-  ChatRequestError: class ChatRequestError extends Error {},
-  publicChatError: (error: unknown) => (error instanceof Error ? error.message : "error"),
-  streamChat: vi.fn(),
-  submitAskBen: vi.fn(),
-}));
+vi.mock("@/lib/chat", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/chat")>("@/lib/chat");
+  return {
+    ...actual,
+    streamChat: vi.fn(),
+    submitAskBen: vi.fn(),
+  };
+});
 
 const fixtureProfile: Profile = {
   name: "Benjamin",
@@ -246,5 +248,95 @@ describe("Chat", () => {
     expect(screen.queryByText(/Tailored for/)).not.toBeInTheDocument();
     expect(screen.queryByText("Affirm")).not.toBeInTheDocument();
     expect(screen.queryByText(/Backend role/)).not.toBeInTheDocument();
+  });
+
+  it("switches the banner after the same question fails twice and keeps Retry", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockRejectedValue(new ChatRequestError("hidden"));
+
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      const message = screen.getByRole("textbox", { name: "Message" });
+      await user.type(message, "What is next?");
+      await user.click(screen.getByRole("button", { name: "Send message" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "An unexpected error occurred. Please retry.",
+      );
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "This question still isn't going through. Retry, ask something else, or refresh the page.",
+      );
+      expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "This question still isn't going through. Retry, ask something else, or refresh the page.",
+      );
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
+  });
+
+  it("starts the first message again when a different question fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockRejectedValue(new ChatRequestError("hidden", 429));
+
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      const message = screen.getByRole("textbox", { name: "Message" });
+      await user.type(message, "Same question");
+      await user.click(screen.getByRole("button", { name: "Send message" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Too many requests right now. Please wait a moment and retry.",
+      );
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Still too many requests. Wait a minute, then retry.",
+      );
+
+      await user.type(message, "A different question");
+      await user.click(screen.getByRole("button", { name: "Send message" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Too many requests right now. Please wait a moment and retry.",
+      );
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
+  });
+
+  it("starts the first message again after a later send succeeds", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockRejectedValue(new ChatRequestError("hidden", 500));
+
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      const message = screen.getByRole("textbox", { name: "Message" });
+      await user.type(message, "First");
+      await user.click(screen.getByRole("button", { name: "Send message" }));
+      await user.click(await screen.findByRole("button", { name: "Retry" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "We're still having trouble on our side. Retry in a minute, or ask something else.",
+      );
+
+      vi.mocked(streamChat).mockImplementation(async (_messages, handlers) => {
+        handlers.onToken("Recovered.");
+        handlers.onDone();
+      });
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      expect(await screen.findByText("Recovered.")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+      vi.mocked(streamChat).mockRejectedValue(new ChatRequestError("hidden", 500));
+      await user.type(message, "Second");
+      await user.click(screen.getByRole("button", { name: "Send message" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Something went wrong on our side. Please retry.",
+      );
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
   });
 });

@@ -96,15 +96,28 @@ export async function streamChat(
   }
 }
 
-/** Visitor-facing copy — never forward raw API/validation details. */
-export function publicChatError(status?: number): string {
+/**
+ * Visitor-facing copy for a failed chat turn. Never includes raw API text.
+ *
+ * `failures` counts consecutive failures of the same question, including this
+ * one. The first failure asks for a retry. Later failures say it is still
+ * failing. A rate limit keeps asking the visitor to wait.
+ */
+export function publicChatError(status?: number, failures = 1): string {
+  const repeated = failures >= 2;
   if (status === 429) {
-    return "Too many requests right now. Please wait a moment and retry.";
+    return repeated
+      ? "Still too many requests. Wait a minute, then retry."
+      : "Too many requests right now. Please wait a moment and retry.";
   }
   if (status !== undefined && status >= 500) {
-    return "Something went wrong on our side. Please retry.";
+    return repeated
+      ? "We're still having trouble on our side. Retry in a minute, or ask something else."
+      : "Something went wrong on our side. Please retry.";
   }
-  return "An unexpected error occurred. Please retry.";
+  return repeated
+    ? "This question still isn't going through. Retry, ask something else, or refresh the page."
+    : "An unexpected error occurred. Please retry.";
 }
 
 function parseSSE(block: string): { event: string; data: string } | null {
