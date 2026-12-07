@@ -90,4 +90,5 @@ Amazon ECS Express Mode. One image serves `https://talktoben.ai` (Go API `https:
 | [`talktoben-openapi`](https://github.com/bensbuilds/talktoben-openapi) | Shared HTTP contract |
 | [`talktoben-api-go`](https://github.com/bensbuilds/talktoben-api-go) | Reference Go API (S3 content loader) |
 | [`talktoben-api-python`](https://github.com/bensbuilds/talktoben-api-python) | FastAPI twin of the same contract |
+| [`talktoben-infra`](https://github.com/bensbuilds/talktoben-infra) | Terraform for long-lived AWS resources |
 | `talktoben-knowledge` | Private career content → S3 |
