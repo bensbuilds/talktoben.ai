@@ -129,6 +129,7 @@ const TECH_GROUPS: TechGroup[] = [
     title: "Cloud & Infrastructure",
     items: [
       "AWS",
+      "Terraform",
       "ECS Express Mode",
       "ECR",
       "S3",
