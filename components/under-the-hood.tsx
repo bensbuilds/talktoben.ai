@@ -711,8 +711,9 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           </h2>
         </div>
 
-        <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
-          <p className="text-base font-medium text-foreground sm:text-lg">
+        {/* Fixed type scale matches Angular (no sm: bumps on intro / figure lead). */}
+        <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground">
+          <p className="text-base font-medium text-foreground">
             A talking résumé that got a little out of hand.
           </p>
           <p>
@@ -727,15 +728,13 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         <figure className="mt-8 max-w-3xl" aria-label="TalkToBen architecture">
-          <figcaption className="mb-3 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+          <figcaption className="mb-3 text-[0.65rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">
             Architecture
           </figcaption>
 
           <div className="mb-4 max-w-2xl space-y-2">
-            <p className="text-base font-medium text-foreground sm:text-lg">
-              Same Ben. Different stacks.
-            </p>
-            <p className="text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
+            <p className="text-base font-medium text-foreground">Same Ben. Different stacks.</p>
+            <p className="text-sm leading-7 text-muted-foreground">
               One application, multiple implementations, and an excuse to keep learning new
               technologies. Here&apos;s what&apos;s powering the conversation you&apos;re having
               right now.
