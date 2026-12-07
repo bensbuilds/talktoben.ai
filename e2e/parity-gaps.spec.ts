@@ -66,6 +66,31 @@ test("smooth-scrolls Under the Hood from an in-reply link", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
 });
 
+test("keeps Under the Hood section structure across frontends", async ({ page }) => {
+  await page.goto("/#under-the-hood");
+  const hood = page.locator("#under-the-hood");
+
+  await expect(hood.locator("figcaption", { hasText: "Architecture" })).toBeVisible();
+  await expect(hood.getByRole("heading", { name: "Technology Overview" })).toBeVisible();
+  await expect(hood.getByRole("heading", { name: "How I Build" })).toBeVisible();
+  await expect(hood.getByRole("heading", { name: "Explore the Source" })).toBeVisible();
+
+  const whoisben = hood.getByRole("link", { name: "whoisben.dev" });
+  await expect(whoisben).toHaveAttribute("href", /[?&]theme=/);
+  await expect(whoisben).toHaveAttribute("href", /[?&]frontend=(next|angular)/);
+
+  await expect(hood.locator('a[href*="github.com/bensbuilds/"]').first()).toBeVisible();
+});
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("shows the Active stack badge under the architecture diagram", async ({ page }) => {
+    await page.goto("/#under-the-hood");
+    await expect(page.getByText(/Active stack: (Next\.js|Angular) → (Go|Python)/)).toBeVisible();
+  });
+});
+
 test("linkifies a URL in a user message", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("textbox", { name: "Message" }).fill("See https://whoisben.dev please");
