@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import {
   DEVTOOLS_PROBES,
   DEVTOOLS_QUERY_PARAM,
+  UI_FRONTEND_DETAILS,
+  UI_FRONTEND_LABELS,
   assignLocation,
   curlForProbe,
   devtoolsProbeId,
@@ -14,6 +16,7 @@ import {
   devtoolsSnapshot,
   hrefForAudience,
   hrefForBackend,
+  hrefForFrontend,
   hrefWithUpdates,
   isAbortError,
   isDevtoolsShortcut,
@@ -23,6 +26,7 @@ import {
   type DevtoolsProbeId,
   type DevtoolsProbeResult,
   type DevtoolsSnapshot,
+  type UiFrontend,
 } from "@/lib/devtools";
 import type { ApiBackend } from "@/lib/profile";
 
@@ -37,6 +41,7 @@ function navigate(url: string) {
 
 const REPOS = {
   ui: "https://github.com/bensbuilds/talktoben.ai",
+  angular: "https://github.com/bensbuilds/talktoben-ui-angular",
   openapi: "https://github.com/bensbuilds/talktoben-openapi",
   go: "https://github.com/bensbuilds/talktoben-api-go",
   python: "https://github.com/bensbuilds/talktoben-api-python",
@@ -97,7 +102,7 @@ function devtoolsClosed(): boolean {
 }
 
 /**
- * Hidden developer panel for switching the API language, audience, and trying API calls.
+ * Hidden developer panel for switching the UI twin, API language, audience, and trying API calls.
  * Open with Ctrl+Alt+D, or once via `?devtools=1` (the flag is then removed from the URL).
  */
 export function DevtoolsPanel() {
@@ -111,7 +116,11 @@ export function DevtoolsPanel() {
 }
 
 function DevtoolsSheet({ onClose }: { onClose: () => void }) {
-  const snapshot = devtoolsSnapshot(window.location.hostname, window.location.search);
+  const snapshot = devtoolsSnapshot(
+    window.location.hostname,
+    window.location.search,
+    window.location.href,
+  );
 
   useEffect(() => {
     document.getElementById("devtools-close")?.focus();
@@ -154,13 +163,64 @@ function DevtoolsSheet({ onClose }: { onClose: () => void }) {
         <StackSection snapshot={snapshot} />
         <AudienceSection snapshot={snapshot} />
         <ProbeSection snapshot={snapshot} />
-        <SourceSection backend={snapshot.apiBackend} />
+        <SourceSection backend={snapshot.apiBackend} uiFrontend={snapshot.uiFrontend} />
       </div>
     </aside>
   );
 }
 
+function StackOption({
+  label,
+  detail,
+  active,
+  disabled,
+  ariaLabel,
+  onClick,
+}: {
+  label: string;
+  detail: string;
+  active: boolean;
+  disabled?: boolean;
+  ariaLabel: string;
+  onClick: () => void;
+}) {
+  const stateClass = active
+    ? "border-brand/50 bg-brand/5 ring-1 ring-brand/30"
+    : "border-border bg-background hover:border-brand/40 hover:bg-brand/5";
+  const disabledClass = disabled
+    ? "cursor-not-allowed opacity-50 hover:border-border hover:bg-background"
+    : "";
+
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      aria-pressed={active}
+      disabled={disabled}
+      onClick={onClick}
+      className={`relative flex min-w-0 flex-1 flex-col items-start rounded-xl border px-3 py-2.5 text-left transition-colors ${stateClass} ${disabledClass}`}
+    >
+      <span
+        className={`absolute top-1.5 right-1.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide uppercase ${
+          active ? "bg-brand/15 text-brand" : "text-muted-foreground"
+        }`}
+      >
+        {active ? "Active" : "Switch"}
+      </span>
+      <span className="pr-14 text-sm font-semibold tracking-tight text-foreground">{label}</span>
+      <span className="mt-0.5 text-xs leading-4 text-muted-foreground">{detail}</span>
+    </button>
+  );
+}
+
 function StackSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
+  function selectFrontend(frontend: UiFrontend) {
+    if (frontend === snapshot.uiFrontend) {
+      return;
+    }
+    navigate(hrefForFrontend(window.location.href, frontend));
+  }
+
   function selectBackend(backend: ApiBackend) {
     if (backend === "python" && !snapshot.pythonConfigured) {
       return;
@@ -180,36 +240,61 @@ function StackSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
       >
         Stack
       </h3>
-      <div className="mt-3 space-y-3 text-sm">
+      <div className="mt-3 space-y-4 text-sm">
         <div>
           <p className="text-muted-foreground">Frontend</p>
-          <p className="mt-1 font-medium">{snapshot.frontendLabel}</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            One frontend. The switch below changes which API this page calls.
+          <div className="mt-1.5 flex gap-2">
+            <StackOption
+              label={UI_FRONTEND_LABELS.next}
+              detail={UI_FRONTEND_DETAILS.next}
+              active={snapshot.uiFrontend === "next"}
+              ariaLabel={
+                snapshot.uiFrontend === "next"
+                  ? "Stay on Next.js frontend"
+                  : "Switch to Next.js frontend"
+              }
+              onClick={() => selectFrontend("next")}
+            />
+            <StackOption
+              label={UI_FRONTEND_LABELS.angular}
+              detail={UI_FRONTEND_DETAILS.angular}
+              active={snapshot.uiFrontend === "angular"}
+              ariaLabel={
+                snapshot.uiFrontend === "angular"
+                  ? "Stay on Angular frontend"
+                  : "Switch to Angular frontend"
+              }
+              onClick={() => selectFrontend("angular")}
+            />
+          </div>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            Opens {snapshot.twinFrontendOrigin}, keeping this path and API choice.
           </p>
         </div>
         <div>
           <p className="text-muted-foreground">Backend</p>
-          <div className="mt-1 flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={snapshot.apiBackend === "go" ? "default" : "outline"}
-              aria-pressed={snapshot.apiBackend === "go"}
+          <div className="mt-1.5 flex gap-2">
+            <StackOption
+              label="Go"
+              detail="HTTP API"
+              active={snapshot.apiBackend === "go"}
+              ariaLabel={
+                snapshot.apiBackend === "go" ? "Stay on Go backend" : "Switch to Go backend"
+              }
               onClick={() => selectBackend("go")}
-            >
-              Go
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={snapshot.apiBackend === "python" ? "default" : "outline"}
-              aria-pressed={snapshot.apiBackend === "python"}
+            />
+            <StackOption
+              label="Python"
+              detail="FastAPI"
+              active={snapshot.apiBackend === "python"}
               disabled={!snapshot.pythonConfigured}
+              ariaLabel={
+                snapshot.apiBackend === "python"
+                  ? "Stay on Python backend"
+                  : "Switch to Python backend"
+              }
               onClick={() => selectBackend("python")}
-            >
-              Python
-            </Button>
+            />
           </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {snapshot.pythonConfigured
@@ -501,9 +586,11 @@ function ProbeSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   );
 }
 
-function SourceSection({ backend }: { backend: ApiBackend }) {
+function SourceSection({ backend, uiFrontend }: { backend: ApiBackend; uiFrontend: UiFrontend }) {
   const apiRepo = backend === "python" ? REPOS.python : REPOS.go;
   const apiName = backend === "python" ? "talktoben-api-python" : "talktoben-api-go";
+  const uiHref = uiFrontend === "angular" ? REPOS.angular : REPOS.ui;
+  const uiName = uiFrontend === "angular" ? "talktoben-ui-angular" : "talktoben.ai";
   return (
     <section aria-labelledby="devtools-source">
       <h3
@@ -513,7 +600,7 @@ function SourceSection({ backend }: { backend: ApiBackend }) {
         Source
       </h3>
       <p className="mt-3 text-sm leading-6">
-        <RepoLink href={REPOS.ui}>talktoben.ai</RepoLink>
+        <RepoLink href={uiHref}>{uiName}</RepoLink>
         {" · "}
         <RepoLink href={apiRepo}>{apiName}</RepoLink>
         {" · "}

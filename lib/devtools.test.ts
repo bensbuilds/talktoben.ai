@@ -12,9 +12,11 @@ import {
   devtoolsSnapshot,
   hrefForAudience,
   hrefForBackend,
+  hrefForFrontend,
   hrefWithUpdates,
   isAbortError,
   isDevtoolsShortcut,
+  originForUiFrontend,
   readDevtoolsOpen,
   runDevtoolsProbe,
   writeDevtoolsOpen,
@@ -158,6 +160,32 @@ describe("href helpers", () => {
     expect(hrefForAudience("https://talktoben.ai/", "9lives")).toBeNull();
     expect(hrefForAudience("https://talktoben.ai/", "has space")).toBeNull();
   });
+
+  it("maps each UI twin to its production or local origin", () => {
+    expect(originForUiFrontend("angular", "https://talktoben.ai/?backend=python")).toBe(
+      "https://angular.talktoben.ai",
+    );
+    expect(originForUiFrontend("next", "https://angular.talktoben.ai/embed")).toBe(
+      "https://talktoben.ai",
+    );
+    expect(originForUiFrontend("angular", "http://127.0.0.1:3000/")).toBe("http://127.0.0.1:4200");
+    expect(originForUiFrontend("next", "http://localhost:4200/?for=acme")).toBe(
+      "http://localhost:3000",
+    );
+    expect(originForUiFrontend("next", "not a url")).toBe("https://talktoben.ai");
+  });
+
+  it("opens the twin UI with the same path and keeps the panel open", () => {
+    expect(hrefForFrontend("https://talktoben.ai/embed?for=acme#chat", "angular")).toBe(
+      "https://angular.talktoben.ai/embed?for=acme&devtools=1#chat",
+    );
+    expect(hrefForFrontend("http://localhost:3000/?backend=python&lang=python", "angular")).toBe(
+      "http://localhost:4200/?backend=python&devtools=1",
+    );
+    expect(hrefForFrontend("https://angular.talktoben.ai/?devtools=1", "next")).toBe(
+      "https://talktoben.ai/?devtools=1",
+    );
+  });
 });
 
 describe("devtoolsSnapshot", () => {
@@ -170,7 +198,11 @@ describe("devtoolsSnapshot", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", `${BASE}/`);
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     vi.stubEnv("NODE_ENV", "production");
-    const snapshot = devtoolsSnapshot("Localhost:3000", "?for=Acme");
+    const snapshot = devtoolsSnapshot(
+      "Localhost:3000",
+      "?for=Acme",
+      "http://localhost:3000/?for=Acme",
+    );
     expect(snapshot).toMatchObject({
       host: "localhost",
       apiBackend: "go",
@@ -179,7 +211,9 @@ describe("devtoolsSnapshot", () => {
       audienceId: "acme",
       pythonConfigured: false,
       pythonApiBase: "",
+      uiFrontend: "next",
       frontendLabel: DEVTOOLS_FRONTEND_LABEL,
+      twinFrontendOrigin: "http://localhost:4200",
     });
   });
 

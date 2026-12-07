@@ -75,9 +75,19 @@ describe("DevtoolsPanel", () => {
 
     pressShortcut();
     expect(screen.getByRole("complementary", { name: "Developer tools" })).toBeInTheDocument();
-    expect(screen.getByText("Next.js · TypeScript")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Python" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Stay on Next.js frontend" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Switch to Angular frontend" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "Stay on Go backend" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Switch to Python backend" })).toBeDisabled();
     expect(screen.getByRole("link", { name: "talktoben-api-go" })).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-api-go",
@@ -132,16 +142,16 @@ describe("DevtoolsPanel", () => {
     render(<DevtoolsPanel />);
     pressShortcut();
 
-    expect(screen.getByRole("button", { name: "Python" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Switch to Python backend" })).toBeEnabled();
     expect(screen.getByText(/api\.python\.example\.test/)).toBeInTheDocument();
 
     act(() => {
-      screen.getByRole("button", { name: "Go" }).click();
+      screen.getByRole("button", { name: "Stay on Go backend" }).click();
     });
     expect(assignLocation).not.toHaveBeenCalled();
 
     act(() => {
-      screen.getByRole("button", { name: "Python" }).click();
+      screen.getByRole("button", { name: "Switch to Python backend" }).click();
     });
     expect(assignLocation).toHaveBeenCalledWith("/?backend=python", expect.any(Function));
   });
@@ -152,16 +162,40 @@ describe("DevtoolsPanel", () => {
     render(<DevtoolsPanel />);
     pressShortcut();
 
-    expect(screen.getByRole("button", { name: "Python" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Stay on Python backend" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("link", { name: "talktoben-api-python" })).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-api-python",
     );
 
     act(() => {
-      screen.getByRole("button", { name: "Go" }).click();
+      screen.getByRole("button", { name: "Switch to Go backend" }).click();
     });
     expect(assignLocation).toHaveBeenCalledWith("/", expect.any(Function));
+  });
+
+  it("opens the Angular twin and keeps the active Next.js option idle", () => {
+    window.history.replaceState(null, "", "http://localhost:3000/?backend=python&for=acme");
+    render(<DevtoolsPanel />);
+    pressShortcut();
+
+    expect(screen.getByText(/localhost:4200/)).toBeInTheDocument();
+
+    act(() => {
+      screen.getByRole("button", { name: "Stay on Next.js frontend" }).click();
+    });
+    expect(assignLocation).not.toHaveBeenCalled();
+
+    act(() => {
+      screen.getByRole("button", { name: "Switch to Angular frontend" }).click();
+    });
+    expect(assignLocation).toHaveBeenCalledWith(
+      "http://localhost:4200/?backend=python&for=acme&devtools=1",
+      expect.any(Function),
+    );
   });
 
   it("applies, rejects, and clears an audience id", async () => {
