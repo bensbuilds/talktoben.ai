@@ -816,10 +816,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </figure>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
-          <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-            Technology Overview
-          </h3>
-          <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <h3 className="text-base font-semibold text-foreground">Technology Overview</h3>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {TECH_GROUPS.map((group) => (
               <div key={group.title}>
                 <p className="text-sm font-medium text-foreground">{group.title}</p>
@@ -827,7 +825,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                   {group.items.map((item) => (
                     <li
                       key={item}
-                      className="rounded-md border border-border/80 bg-background/50 px-2 py-0.5 text-xs text-muted-foreground"
+                      className="rounded-md border border-border/80 bg-background/50 px-2 py-0.5 text-xs leading-4 text-muted-foreground"
                     >
                       {item}
                     </li>
