@@ -852,10 +852,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
-          <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-            How I Build
-          </h3>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
+          <h3 className="text-base font-semibold tracking-tight text-foreground">How I Build</h3>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
             The technology is only half the story. Here&apos;s how I put it all together — and why I
             keep adding more stacks to something that technically already works.
           </p>
