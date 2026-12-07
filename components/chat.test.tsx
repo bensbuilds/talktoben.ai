@@ -108,7 +108,7 @@ describe("Chat", () => {
     );
     expect(screen.getByRole("link", { name: /Open Angular frontend/i })).toHaveAttribute(
       "href",
-      "https://angular.talktoben.ai/",
+      "http://localhost:4200/",
     );
     expect(screen.getByText("Same Ben. Different stacks.")).toBeInTheDocument();
     expect(screen.getAllByText("Shared OpenAPI Contract").length).toBeGreaterThanOrEqual(1);
@@ -157,7 +157,7 @@ describe("Chat", () => {
     );
     expect(screen.getByRole("link", { name: /Open Angular frontend/i })).toHaveAttribute(
       "href",
-      "https://angular.talktoben.ai/?backend=python",
+      "http://localhost:4200/?backend=python",
     );
     const hood = document.getElementById("under-the-hood");
     expect(hood).not.toBeNull();

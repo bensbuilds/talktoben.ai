@@ -12,6 +12,13 @@ const contract = JSON.parse(
 
 const port = Number(process.env.FIXTURE_API_PORT ?? "8099");
 
+/** Special chat prompts the suite uses to lock Markdown / Ask Ben / Under the Hood. */
+const SPECIAL_REPLIES = {
+  __CODE__: "Use `npm test`.\n\n```\nconst n = 1;\n```",
+  __ASK_BEN__: "That is not in my notes.",
+  __HOOD__: "See Under the Hood for the stack notes.",
+};
+
 function corsHeaders(request) {
   const origin = request.headers.origin;
   return {
@@ -26,14 +33,22 @@ function sseEvent(event, data) {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-function chatStream() {
-  const reply = contract.reply;
+function chatStream(reply) {
   const midpoint = Math.ceil(reply.length / 2);
   return (
     sseEvent("token", { text: reply.slice(0, midpoint) }) +
     sseEvent("token", { text: reply.slice(midpoint) }) +
     sseEvent("done", {})
   );
+}
+
+function replyForPrompt(prompt) {
+  for (const [token, reply] of Object.entries(SPECIAL_REPLIES)) {
+    if (prompt.includes(token)) {
+      return reply;
+    }
+  }
+  return contract.reply;
 }
 
 function readBody(request) {
@@ -66,6 +81,16 @@ async function handle(request, response) {
 
   if (request.method === "GET" && url.pathname === "/api/profile") {
     const audience = url.searchParams.get("for")?.trim() ?? "";
+    // Shared suite: force the offline fallback path on both frontends.
+    if (audience === "fixture-fail") {
+      send(
+        response,
+        503,
+        { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+        JSON.stringify({ error: "Fixture profile unavailable" }),
+      );
+      return;
+    }
     const profile =
       audience !== "" && contract.audienceProfile ? contract.audienceProfile : contract.profile;
     send(
@@ -78,7 +103,16 @@ async function handle(request, response) {
   }
 
   if (request.method === "POST" && url.pathname === "/api/chat") {
-    await readBody(request);
+    const raw = await readBody(request);
+    let prompt = "";
+    try {
+      const body = JSON.parse(raw.toString("utf8") || "{}");
+      const messages = Array.isArray(body.messages) ? body.messages : [];
+      const last = messages.at(-1);
+      prompt = typeof last?.content === "string" ? last.content : "";
+    } catch {
+      prompt = "";
+    }
     send(
       response,
       200,
@@ -87,7 +121,7 @@ async function handle(request, response) {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
       },
-      chatStream(),
+      chatStream(replyForPrompt(prompt)),
     );
     return;
   }

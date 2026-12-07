@@ -1,4 +1,4 @@
-// Secret developer panel: stack switch, audience query, and direct API probes.
+// Secret developer panel: frontend/backend switch, audience query, and direct API probes.
 
 import {
   apiBaseUrl,
@@ -15,8 +15,38 @@ export const DEVTOOLS_OPEN_KEY = "talktoben-devtools";
 /** Query flag that opens the panel once, then is removed from the URL. */
 export const DEVTOOLS_QUERY_PARAM = "devtools";
 
-/** Frontend shown in the panel. TalkToBen ships a single Next.js UI. */
+/** Which TalkToBen UI this page is. */
+export type UiFrontend = "next" | "angular";
+
+/** Frontend shown in the panel. This page is the Next.js client. */
+export const DEVTOOLS_UI_FRONTEND: UiFrontend = "next";
+
+/** Short labels for the frontend switch. */
+export const UI_FRONTEND_LABELS: Record<UiFrontend, string> = {
+  next: "Next.js",
+  angular: "Angular",
+};
+
+/** Supporting line under each frontend option. */
+export const UI_FRONTEND_DETAILS: Record<UiFrontend, string> = {
+  next: "React · TypeScript",
+  angular: "TypeScript",
+};
+
+/** Combined label for the current UI (tests and mono line). */
 export const DEVTOOLS_FRONTEND_LABEL = "Next.js · TypeScript";
+
+/** Production origins for each UI twin. */
+export const UI_FRONTEND_ORIGINS: Record<UiFrontend, string> = {
+  next: "https://talktoben.ai",
+  angular: "https://angular.talktoben.ai",
+};
+
+/** Local ports for each UI twin (`next dev` / `ng serve`). */
+export const UI_FRONTEND_LOCAL_PORTS: Record<UiFrontend, string> = {
+  next: "3000",
+  angular: "4200",
+};
 
 /** Keyboard event fields used to detect the developer-panel shortcut. */
 export type DevtoolsShortcutEvent = {
@@ -69,7 +99,12 @@ export type DevtoolsSnapshot = {
   pythonConfigured: boolean;
   /** Origin a Python switch will call. Empty when Python is not available. */
   pythonApiBase: string;
+  /** Which UI this build is. */
+  uiFrontend: UiFrontend;
+  /** Display label for the current UI. */
   frontendLabel: string;
+  /** Origin the other UI opens on from this page. */
+  twinFrontendOrigin: string;
 };
 
 /** Inputs for building a probe. Blank chat or Ask Ben fields make that probe not runnable. */
@@ -210,23 +245,57 @@ export function hrefWithHashAndUpdates(
   hash: string,
   updates: Record<string, string | null> = {},
 ): string {
-  const url = new URL(href);
+  const url = new URL(href, "https://talktoben.ai");
   url.hash = hash.replace(/^#/, "");
   return hrefWithUpdates(url.href, updates);
 }
 
 /**
  * Angular twin URL that keeps the current page's query string (backend, audience, …).
+ * Unlike `hrefForFrontend`, this does not force `?devtools=1`.
  */
-export function hrefForAngularTwin(
-  pageHref: string,
-  origin = "https://angular.talktoben.ai",
-): string {
-  const current = new URL(pageHref);
-  const next = new URL(origin);
-  next.search = current.search;
+export function hrefForAngularTwin(pageHref: string): string {
+  const current = new URL(pageHref, "https://talktoben.ai");
+  const next = new URL(
+    `${current.pathname}${current.search}`,
+    originForUiFrontend("angular", pageHref),
+  );
   next.hash = "";
   return next.toString();
+}
+
+/**
+ * Absolute URL for the chosen UI twin, keeping path, query, and hash.
+ * Adds `?devtools=1` so the panel opens after a cross-origin jump
+ * (sessionStorage does not follow the visitor to the other host).
+ */
+export function hrefForFrontend(href: string, frontend: UiFrontend): string {
+  const current = new URL(href);
+  const target = new URL(
+    `${current.pathname}${current.search}${current.hash}`,
+    originForUiFrontend(frontend, href),
+  );
+  target.searchParams.set(DEVTOOLS_QUERY_PARAM, "1");
+  target.searchParams.delete("lang");
+  return target.href;
+}
+
+/**
+ * Origin for a UI twin from the current page.
+ * Localhost keeps the same hostname and swaps the known dev ports.
+ */
+export function originForUiFrontend(frontend: UiFrontend, currentHref: string): string {
+  let current: URL;
+  try {
+    current = new URL(currentHref);
+  } catch {
+    return UI_FRONTEND_ORIGINS[frontend];
+  }
+  const host = current.hostname.toLowerCase();
+  if (host === "localhost" || host === "127.0.0.1") {
+    return `${current.protocol}//${host}:${UI_FRONTEND_LOCAL_PORTS[frontend]}`;
+  }
+  return UI_FRONTEND_ORIGINS[frontend];
 }
 
 /**
@@ -245,17 +314,41 @@ export function hrefForAudience(href: string, audienceId: string): string | null
   return hrefWithUpdates(href, { for: normalized });
 }
 
-/** Host, API base, backend, and audience for the open panel. */
-export function devtoolsSnapshot(host: string | null, search: string): DevtoolsSnapshot {
+/**
+ * Host, API base, backend, and audience for the open panel.
+ * Pass `pageHref` (the full page URL) so the twin UI origin keeps the local protocol and host.
+ */
+export function devtoolsSnapshot(
+  host: string | null,
+  search: string,
+  pageHref?: string,
+): DevtoolsSnapshot {
+  const resolvedHost = resolveRequestHost(host);
+  const href = pageHrefForTwinOrigin(pageHref, resolvedHost);
   return {
-    host: resolveRequestHost(host),
+    host: resolvedHost,
     apiBackend: resolveApiBackend(host, search),
     ...readApiBase(host, search),
     audienceId: normalizeAudienceId(searchParamsFrom(search).get("for")),
     pythonConfigured: pythonApiConfigured(),
     pythonApiBase: pythonApiBaseUrl(),
+    uiFrontend: DEVTOOLS_UI_FRONTEND,
     frontendLabel: DEVTOOLS_FRONTEND_LABEL,
+    // This package is the Next.js UI; the twin is always Angular.
+    twinFrontendOrigin: originForUiFrontend("angular", href),
   };
+}
+
+/**
+ * Absolute page URL used to pick the twin UI origin.
+ * Blank `pageHref` falls back to the resolved host (or localhost).
+ */
+export function pageHrefForTwinOrigin(pageHref: string | undefined, resolvedHost: string): string {
+  const trimmed = pageHref?.trim() ?? "";
+  if (trimmed) {
+    return trimmed;
+  }
+  return `http://${resolvedHost || "localhost"}/`;
 }
 
 /** Map a `<select>` value back to a probe id, or null when it is not one of ours. */
