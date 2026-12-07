@@ -17,6 +17,7 @@ import {
   isAbortError,
   isDevtoolsShortcut,
   originForUiFrontend,
+  pageHrefForTwinOrigin,
   readDevtoolsOpen,
   runDevtoolsProbe,
   writeDevtoolsOpen,
@@ -245,6 +246,14 @@ describe("devtoolsSnapshot", () => {
     expect(snapshot.apiBaseReady).toBe(false);
     expect(snapshot.apiBase).toMatch(/NEXT_PUBLIC_API_BASE_URL/);
     expect(snapshot.host).toBe("localhost");
+  });
+
+  it("falls back to localhost when the twin origin has no page URL or host", () => {
+    expect(pageHrefForTwinOrigin(undefined, "talktoben.ai")).toBe("http://talktoben.ai/");
+    expect(pageHrefForTwinOrigin("  ", "")).toBe("http://localhost/");
+    expect(pageHrefForTwinOrigin("http://localhost:3000/?for=acme", "")).toBe(
+      "http://localhost:3000/?for=acme",
+    );
   });
 
   it("uses a fallback message when the API base resolver throws a non-Error", () => {
