@@ -65,6 +65,11 @@ function setDevtoolsOpen(open: boolean) {
   emitDevtools();
 }
 
+/** Open the hidden developer panel without navigating or reloading. */
+export function openDevtoolsPanel() {
+  setDevtoolsOpen(true);
+}
+
 function subscribeDevtools(onChange: () => void): () => void {
   devtoolsListeners.add(onChange);
   if (devtoolsQueryOpens(window.location.search)) {
@@ -98,7 +103,7 @@ function devtoolsClosed(): boolean {
 
 /**
  * Hidden developer panel for switching the API language, audience, and trying API calls.
- * Open with Ctrl+Alt+D, or once via `?devtools=1` (the flag is then removed from the URL).
+ * Open with Ctrl+Alt+D, `openDevtoolsPanel()`, or once via `?devtools=1` (then stripped from the URL).
  */
 export function DevtoolsPanel() {
   const open = useSyncExternalStore(subscribeDevtools, devtoolsOpenNow, devtoolsClosed);

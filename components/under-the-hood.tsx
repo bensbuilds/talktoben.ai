@@ -1,9 +1,43 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+  ChevronDown,
+  Code2,
+  ExternalLink,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  Workflow,
+} from "lucide-react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 
-import type { ApiBackend } from "@/lib/profile";
+import { openDevtoolsPanel } from "@/components/devtools-panel";
+import { subscribeThemeListeners } from "@/components/theme-bridge";
+import { withExperienceParams } from "@/lib/experience-url";
+import {
+  hrefForAngularTwin,
+  hrefForBackend,
+  hrefWithHashAndUpdates,
+} from "@/lib/devtools";
+import { normalizeAudienceId, type ApiBackend } from "@/lib/profile";
+import { resolveActiveTheme, type Theme } from "@/lib/theme";
+
+const HOOD_HASH = "under-the-hood";
+const SSR_PAGE_HREF = "https://talktoben.ai/";
+
+function subscribeToLocation(onStoreChange: () => void): () => void {
+  window.addEventListener("popstate", onStoreChange);
+  return () => window.removeEventListener("popstate", onStoreChange);
+}
+
+/** Live document URL so diagram links can preserve the current query string. */
+function usePageHref(): string {
+  return useSyncExternalStore(
+    subscribeToLocation,
+    () => window.location.href,
+    () => SSR_PAGE_HREF,
+  );
+}
 
 type UnderTheHoodProps = {
   apiBackend: ApiBackend;
@@ -21,6 +55,48 @@ type TechGroup = {
 
 type DiagramLogo = "next" | "angular" | "go" | "python" | "openai" | "aws";
 
+/** Column centers in the shared 200-wide connector viewBox (matches `sm:grid-cols-2`). */
+const COL = { left: 50, right: 150 } as const;
+
+/** This host’s frontend twin — Angular would set `"angular"` on its site. */
+const ACTIVE_FRONTEND: "next" | "angular" = "next";
+
+const STROKE = { muted: 1, active: 2 } as const;
+
+type SourceRepo = {
+  label: string;
+  repo: GithubRepo;
+};
+
+function columnForFrontend(frontend: "next" | "angular"): number {
+  return frontend === "next" ? COL.left : COL.right;
+}
+
+function columnForBackend(backend: ApiBackend): number {
+  return backend === "go" ? COL.left : COL.right;
+}
+
+function frontendLabel(frontend: "next" | "angular"): string {
+  return frontend === "next" ? "Next.js" : "Angular";
+}
+
+function backendLabel(backend: ApiBackend): string {
+  return backend === "go" ? "Go" : "Python";
+}
+
+function activeStackLabel(
+  frontend: "next" | "angular",
+  backend: ApiBackend,
+): string {
+  return `Active stack: ${frontendLabel(frontend)} → ${backendLabel(backend)}`;
+}
+
+type BuildPractice = {
+  title: string;
+  icon: typeof Layers;
+  body: ReactNode;
+};
+
 const GITHUB_ORG = "https://github.com/bensbuilds";
 
 function githubRepo(name: string): GithubRepo {
@@ -35,6 +111,14 @@ const API_REPOS: Record<ApiBackend, GithubRepo> = {
   python: githubRepo("talktoben-api-python"),
 };
 
+const SOURCE_REPOS: SourceRepo[] = [
+  { label: "Next.js Frontend", repo: UI_REPO },
+  { label: "Angular Frontend", repo: ANGULAR_REPO },
+  { label: "Go Backend", repo: API_REPOS.go },
+  { label: "Python / FastAPI Backend", repo: API_REPOS.python },
+  { label: "Shared OpenAPI Contract", repo: OPENAPI_REPO },
+];
+
 const TECH_GROUPS: TechGroup[] = [
   {
     title: "Frontend",
@@ -45,8 +129,8 @@ const TECH_GROUPS: TechGroup[] = [
     items: ["Go", "Python", "FastAPI", "OpenAPI", "REST", "SSE"],
   },
   {
-    title: "AI & Development",
-    items: ["OpenAI", "Cursor", "Skills Files", "Prompt Grounding"],
+    title: "AI & Knowledge",
+    items: ["OpenAI", "Prompt Grounding", "Markdown", "JSON"],
   },
   {
     title: "Cloud & Infrastructure",
@@ -77,23 +161,10 @@ const TECH_GROUPS: TechGroup[] = [
     ],
   },
   {
-    title: "CI/CD & Tooling",
-    items: ["GitHub", "GitHub Actions", "pnpm", "uv"],
+    title: "Development & CI/CD",
+    items: ["Cursor", "Skills Files", "GitHub", "GitHub Actions", "pnpm", "uv"],
   },
 ];
-
-function RepoLink({ repo }: { repo: GithubRepo }) {
-  return (
-    <a
-      href={repo.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="font-medium text-brand underline-offset-2 hover:underline"
-    >
-      {repo.name}
-    </a>
-  );
-}
 
 function GitHubMark({ className }: { className?: string }) {
   return (
@@ -151,12 +222,10 @@ function TechLogo({ name }: { name: DiagramLogo }) {
         </svg>
       );
     case "openai":
+      // Blossom mark via currentColor so it stays readable in light and dark themes.
       return (
-        <svg viewBox="0 0 24 24" className={box} aria-hidden>
-          <path
-            fill="#10A37F"
-            d="M22.3 10.5a6 6 0 0 0-5.1-8.7 6 6 0 0 0-5.1-2.7 6 6 0 0 0-5.2 2.7A6 6 0 0 0 1.7 10.4a6 6 0 0 0 .8 7.1 6 6 0 0 0 5.1 2.7 6 6 0 0 0 5.2 2.7 6 6 0 0 0 5.1-2.7 6 6 0 0 0 4.4-9.7Z"
-          />
+        <svg viewBox="0 0 24 24" className={`${box} text-foreground`} aria-hidden fill="currentColor">
+          <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .5157 4.9111 6.051 6.051 0 0 0 6.5126 2.9A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0555 6.0555 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.141.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.141-.0852-4.783-2.7622a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.052v-5.5826a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 7.481a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654c.1832-.1057.4112-.1057.5944 0l4.9215 2.8403c.1832.1057.304.2982.304.5079v5.6807c0 .2097-.1209.4022-.304.5079a.5551.5551 0 0 1-.5944 0L9.4041 16.59a.584.584 0 0 1-.304-.5079V11.0055c0-.2097.1209-.4022.304-.5079z" />
         </svg>
       );
     case "aws":
@@ -171,51 +240,211 @@ function TechLogo({ name }: { name: DiagramLogo }) {
   }
 }
 
-/** Solid runtime paths: either frontend can call either backend. */
-function RuntimeConnector() {
+type ConnectorTone = "active" | "muted" | "emphasis";
+
+function connectorClass(tone: ConnectorTone): string {
+  if (tone === "active") return "text-brand";
+  if (tone === "emphasis") return "text-foreground/70";
+  return "text-muted-foreground/45";
+}
+
+function ConnectorPath({
+  d,
+  active,
+  tone,
+  dashed,
+}: {
+  d: string;
+  active?: boolean;
+  tone?: ConnectorTone;
+  dashed?: boolean;
+}) {
+  const resolved: ConnectorTone = tone ?? (active ? "active" : "muted");
   return (
-    <div className="relative px-3 py-0.5" aria-hidden>
-      <svg
-        viewBox="0 0 100 28"
-        className="h-7 w-full text-muted-foreground/70"
-        preserveAspectRatio="none"
-      >
-        <path d="M25 1 V11" fill="none" stroke="currentColor" strokeWidth="1.25" />
-        <path d="M75 1 V11" fill="none" stroke="currentColor" strokeWidth="1.25" />
-        <path d="M25 11 H75" fill="none" stroke="currentColor" strokeWidth="1.25" />
-        <path d="M25 11 V27" fill="none" stroke="currentColor" strokeWidth="1.25" />
-        <path d="M75 11 V27" fill="none" stroke="currentColor" strokeWidth="1.25" />
-        <path
-          d="M25 1 C40 14, 60 14, 75 27"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1"
-          opacity="0.45"
-        />
-        <path
-          d="M75 1 C60 14, 40 14, 25 27"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1"
-          opacity="0.45"
-        />
-        <path d="M22.5 23.5 l2.5 4 2.5-4" fill="none" stroke="currentColor" strokeWidth="1.25" />
-        <path d="M72.5 23.5 l2.5 4 2.5-4" fill="none" stroke="currentColor" strokeWidth="1.25" />
-      </svg>
-      <span className="absolute top-[9px] left-1/2 -translate-x-1/2 rounded-md border border-border/80 bg-background px-2 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase">
-        REST · SSE
-      </span>
+    <path
+      d={d}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={resolved === "muted" ? STROKE.muted : STROKE.active}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeDasharray={dashed ? "4 3" : undefined}
+      vectorEffect="non-scaling-stroke"
+      className={connectorClass(resolved)}
+    />
+  );
+}
+
+function ConnectorChevron({
+  x,
+  y,
+  active,
+  tone,
+}: {
+  x: number;
+  y: number;
+  active?: boolean;
+  tone?: ConnectorTone;
+}) {
+  const resolved: ConnectorTone = tone ?? (active ? "active" : "muted");
+  return (
+    <path
+      d={`M${x - 3.5} ${y - 5} L${x} ${y} L${x + 3.5} ${y - 5}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={resolved === "muted" ? STROKE.muted : STROKE.active}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      vectorEffect="non-scaling-stroke"
+      className={connectorClass(resolved)}
+    />
+  );
+}
+
+/**
+ * Tall vertical rail at a card-column center (25% / 75%).
+ * Fixed CSS width — stretched SVG strokes scale into thick bars when the OpenAPI block grows.
+ */
+function ColumnRail({ active, side }: { active?: boolean; side: "left" | "right" }) {
+  return (
+    <div
+      className={`pointer-events-none absolute inset-y-0 z-0 -translate-x-1/2 ${
+        side === "left" ? "left-1/4" : "left-3/4"
+      } ${active ? "w-0.5 bg-brand" : "w-px bg-border"}`}
+      aria-hidden
+    />
+  );
+}
+
+function ActiveStackBadge({
+  activeFrontend,
+  activeBackend,
+}: {
+  activeFrontend: "next" | "angular";
+  activeBackend: ApiBackend;
+}) {
+  return (
+    <p className="rounded-md border border-brand/40 bg-brand/10 px-2.5 py-1.5 text-center text-[0.7rem] font-medium tracking-wide text-brand">
+      {activeStackLabel(activeFrontend, activeBackend)}
+    </p>
+  );
+}
+
+/**
+ * FE ↔ BE runtime spine: desktop rails hug card column centers and route around OpenAPI.
+ * Below `sm`, cards stack so dual rails are replaced with an explicit active-stack label.
+ */
+function RuntimeSpine({
+  activeFrontend,
+  activeBackend,
+  label,
+}: {
+  activeFrontend: "next" | "angular";
+  activeBackend: ApiBackend;
+  label: string;
+}) {
+  const feX = columnForFrontend(activeFrontend);
+  const beX = columnForBackend(activeBackend);
+  const crossActive = feX !== beX;
+  const leftRailActive = feX === COL.left;
+  const rightRailActive = feX === COL.right;
+  const idleFeX = feX === COL.left ? COL.right : COL.left;
+  const idleBeX = beX === COL.left ? COL.right : COL.left;
+
+  return (
+    <div className="w-full">
+      {/* Stacked cards: dual-column rails would mis-map — spell out the active route instead. */}
+      <div className="space-y-2 pt-2 sm:hidden">
+        <ActiveStackBadge activeFrontend={activeFrontend} activeBackend={activeBackend} />
+        <p className="text-center text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">
+          {label}
+        </p>
+      </div>
+
+      {/* Desktop top stubs meet the mid rails with no gap (V32). */}
+      <div className="relative hidden sm:block" aria-hidden>
+        <svg viewBox="0 0 200 32" className="h-8 w-full" preserveAspectRatio="none" fill="none">
+          <ConnectorPath d={`M${idleFeX} 2 V32`} />
+          <ConnectorPath d={`M${COL.left} 16 H${COL.right}`} />
+          <ConnectorPath d={`M${feX} 2 V32`} active />
+        </svg>
+        <span className="absolute top-[10px] left-1/2 z-10 -translate-x-1/2 rounded-md border border-border/70 bg-background px-2 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase shadow-sm">
+          {label}
+        </span>
+      </div>
+
+      <div className="relative">
+        <div className="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden>
+          <ColumnRail side="left" active={leftRailActive} />
+          <ColumnRail side="right" active={rightRailActive} />
+        </div>
+        {/* One contract card for every breakpoint — rails (desktop) or label (mobile) frame it. */}
+        <div className="relative z-10 mx-auto w-full max-w-xs py-1 sm:w-[min(100%,36%)] sm:min-w-[11rem] sm:max-w-[17rem]">
+          <OpenApiContractLane />
+        </div>
+      </div>
+
+      <p className="pb-2 text-center text-[0.65rem] leading-5 text-muted-foreground sm:hidden">
+        OpenAPI is the shared contract — runtime traffic does not hop through it.
+      </p>
+
+      {/* Desktop bottom bar + drops: active path continues from the FE rail to the active backend. */}
+      <div className="hidden sm:block" aria-hidden>
+        <svg viewBox="0 0 200 32" className="h-8 w-full" preserveAspectRatio="none" fill="none">
+          <ConnectorPath d={`M${COL.left} 0 H${COL.right}`} />
+          <ConnectorPath d={`M${idleBeX} 0 V18`} />
+          <ConnectorChevron x={idleBeX} y={26} />
+          {crossActive ? <ConnectorPath d={`M${feX} 0 H${beX}`} active /> : null}
+          <ConnectorPath d={`M${beX} 0 V18`} active />
+          <ConnectorChevron x={beX} y={26} active />
+        </svg>
+      </div>
     </div>
   );
 }
 
-function SimpleConnector() {
+/**
+ * Backends share OpenAI (chat) and S3 (knowledge loaded into API memory separately from chat).
+ * Solid left branch = response generation; dashed right branch = knowledge loading.
+ */
+function BackendToAiConnector() {
   return (
-    <div className="flex justify-center py-0.5 text-muted-foreground/70" aria-hidden>
-      <svg viewBox="0 0 20 16" className="h-4 w-5">
-        <path d="M10 1 v9" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M6.5 8.5 l3.5 5 3.5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
+    <div className="w-full">
+      <div className="space-y-1.5 py-2 sm:hidden">
+        <div className="flex flex-col items-center gap-1 text-center text-[0.65rem] leading-5 text-foreground/80">
+          <span>
+            ↓ <span className="font-medium text-foreground">Response generation</span> · OpenAI
+            (chat)
+          </span>
+          <span>
+            ↓ <span className="font-medium text-foreground">Knowledge loading</span> · S3 → API
+            memory
+          </span>
+        </div>
+      </div>
+
+      <div className="relative hidden py-1 sm:block" aria-hidden>
+        <svg viewBox="0 0 200 48" className="h-12 w-full" preserveAspectRatio="none" fill="none">
+          <ConnectorPath d={`M${COL.left} 2 V12`} tone="emphasis" />
+          <ConnectorPath d={`M${COL.right} 2 V12`} tone="emphasis" />
+          <ConnectorPath d={`M${COL.left} 12 H${COL.right}`} tone="emphasis" />
+          <ConnectorPath d="M100 12 V20" tone="emphasis" />
+          {/* OpenAI — runtime chat */}
+          <ConnectorPath d={`M100 20 H${COL.left}`} tone="emphasis" />
+          <ConnectorPath d={`M${COL.left} 20 V34`} tone="emphasis" />
+          <ConnectorChevron x={COL.left} y={42} tone="emphasis" />
+          {/* S3 — loaded into memory, not per-chat fetch */}
+          <ConnectorPath d={`M100 20 H${COL.right}`} tone="emphasis" dashed />
+          <ConnectorPath d={`M${COL.right} 20 V34`} tone="emphasis" dashed />
+          <ConnectorChevron x={COL.right} y={42} tone="emphasis" />
+        </svg>
+        <span className="pointer-events-none absolute top-[22px] left-[12%] max-w-[5.5rem] text-[0.55rem] leading-tight font-medium text-foreground/75">
+          Response generation
+        </span>
+        <span className="pointer-events-none absolute top-[22px] right-[10%] max-w-[5.5rem] text-right text-[0.55rem] leading-tight font-medium text-foreground/75">
+          Knowledge loading
+        </span>
+      </div>
     </div>
   );
 }
@@ -315,17 +544,160 @@ function DiagramLane({ label, children }: { label?: string; children: ReactNode 
   );
 }
 
+function OpenApiContractLane() {
+  return (
+    <div className="rounded-lg border border-dashed border-border/90 bg-background/95 px-3 py-2.5 shadow-sm">
+      <div className="flex flex-col items-center gap-1 text-center">
+        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+          <Code2 className="size-3.5 text-muted-foreground" aria-hidden strokeWidth={1.75} />
+          Shared OpenAPI Contract
+        </p>
+        <p className="text-[0.7rem] font-medium text-foreground/85">
+          Different languages. Same contract.
+        </p>
+        <p className="text-[0.7rem] leading-5 text-muted-foreground">
+          A shared API specification keeps every implementation compatible.
+        </p>
+        <a
+          href={OPENAPI_REPO.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-0.5 inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
+        >
+          <GitHubMark className="size-3" />
+          {OPENAPI_REPO.name}
+          <ExternalLink className="size-2.5 opacity-70" aria-hidden />
+        </a>
+        <details className="group mt-1.5 w-full border-t border-border/50 pt-1.5 text-left">
+          <summary className="flex cursor-pointer list-none items-center justify-center gap-1 text-[0.7rem] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <ChevronDown
+              className="size-3 shrink-0 transition-transform group-open:rotate-180"
+              aria-hidden
+              strokeWidth={1.75}
+            />
+            Why I chose this
+          </summary>
+          <p className="mt-1.5 text-[0.7rem] leading-5 text-muted-foreground">
+            I wanted the freedom to swap out entire implementations without reinventing the API
+            every time. A shared contract keeps the different stacks compatible and gives me
+            something concrete to validate them against.
+          </p>
+        </details>
+      </div>
+    </div>
+  );
+}
+
 /** Architecture overview rendered below the full-page chat (omitted in `/embed`). */
 export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
+  const pageHref = usePageHref();
+  const [theme, setTheme] = useState<Theme>("dark");
   const pythonBackend = apiBackend === "python";
-  const twinBackend: ApiBackend = pythonBackend ? "go" : "python";
-  const twinLabel = pythonBackend ? "Go twin" : "Python FastAPI twin";
-  const angularHref = pythonBackend
-    ? "https://angular.talktoben.ai/?backend=python"
-    : "https://angular.talktoben.ai/";
-  const goBackendHref = "/#under-the-hood";
-  const pythonBackendHref = "/?backend=python#under-the-hood";
-  const devtoolsHref = pythonBackend ? "/?backend=python&devtools=1" : "/?devtools=1";
+  // Helpers return path+search+hash; re-absolutize before chaining so `new URL` stays valid.
+  const asAbsolute = (path: string) => new URL(path, pageHref).href;
+  const hoodPageHref = asAbsolute(hrefWithHashAndUpdates(pageHref, HOOD_HASH));
+  const nextHref = hrefWithHashAndUpdates(pageHref, HOOD_HASH);
+  const pageHrefForBackend = asAbsolute(hrefForBackend(pageHref, apiBackend));
+  const angularHref = hrefForAngularTwin(pageHrefForBackend);
+  const goBackendHref = hrefForBackend(hoodPageHref, "go");
+  const pythonBackendHref = hrefForBackend(hoodPageHref, "python");
+  const pageSearch = (() => {
+    try {
+      return new URL(pageHref).search;
+    } catch {
+      return "";
+    }
+  })();
+  const audienceId = normalizeAudienceId(new URLSearchParams(pageSearch).get("for"));
+  const whoisbenHref = withExperienceParams("https://whoisben.dev", {
+    theme,
+    audienceId,
+    backend: apiBackend,
+    frontend: ACTIVE_FRONTEND,
+  });
+
+  useEffect(() => {
+    function syncTheme() {
+      setTheme(resolveActiveTheme(window.location.search));
+    }
+    syncTheme();
+    return subscribeThemeListeners(syncTheme);
+  }, []);
+
+  const buildPractices: BuildPractice[] = [
+    {
+      title: "Learning by building",
+      icon: Layers,
+      body: (
+        <>
+          <p>
+            Why build another throwaway demo every time I want to learn a new language or framework?
+          </p>
+          <p className="mt-2">
+            I&apos;d rather build the same real application in different ways, compare the
+            tradeoffs, and learn what each technology brings to the table.
+          </p>
+          <p className="mt-2">
+            Same Ben. Different stacks. Occasionally different opinions about which one I like
+            better.
+          </p>
+        </>
+      ),
+    },
+    {
+      title: "AI-assisted development",
+      icon: Sparkles,
+      body: (
+        <>
+          <p>
+            Cursor is my coding partner. I use it to explore ideas, write code, refactor, generate
+            tests, and work through architectural decisions.
+          </p>
+          <p className="mt-2">
+            Repository-specific skills files help establish consistent conventions, testing
+            expectations, and architectural boundaries across projects.
+          </p>
+          <p className="mt-2">
+            AI helps me move faster. Understanding the code and making the engineering decisions are
+            still my responsibility.
+          </p>
+          <p className="mt-2">
+            And yes, I&apos;m using AI to help build an AI version of myself. Very meta.
+          </p>
+        </>
+      ),
+    },
+    {
+      title: "Trust, but verify",
+      icon: ShieldCheck,
+      body: (
+        <>
+          <p>I like AI-assisted coding. I also like knowing the code actually works.</p>
+          <p className="mt-2">
+            Automated tests, browser testing, accessibility checks, code quality tools, and OpenAPI
+            contract validation help keep the different implementations reliable and compatible.
+          </p>
+          <p className="mt-2">AI can write code. Tests keep it honest.</p>
+        </>
+      ),
+    },
+    {
+      title: "Automate the boring stuff",
+      icon: Workflow,
+      body: (
+        <>
+          <p>GitHub Actions handles continuous integration, testing, builds, and deployments.</p>
+          <p className="mt-2">
+            The Next.js frontend and both backend APIs deploy independently on AWS ECS Express Mode.
+            Angular gets its own static CloudFront deployment, while knowledge updates follow a
+            separate publishing pipeline.
+          </p>
+          <p className="mt-2">Even my digital twin has a CI/CD pipeline.</p>
+          <p className="mt-2">Apparently, neither of us gets to skip the tests.</p>
+        </>
+      ),
+    },
+  ];
 
   return (
     <section
@@ -375,10 +747,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
             <DiagramLane label="Frontend Implementations">
               <DiagramCard
                 title="Next.js"
-                subtitle="React · TypeScript"
+                subtitle="React 19 · TypeScript"
                 logo="next"
-                active
-                href="/#under-the-hood"
+                active={ACTIVE_FRONTEND === "next"}
+                href={nextHref}
                 repo={UI_REPO}
                 switchLabel="Stay on Next.js frontend"
                 why="My first serious dive into modern React. What better way to learn than to build an AI version of myself?"
@@ -387,41 +759,19 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                 title="Angular"
                 subtitle="TypeScript"
                 logo="angular"
+                active={ACTIVE_FRONTEND === "angular"}
                 href={angularHref}
-                external
                 repo={ANGULAR_REPO}
                 switchLabel="Open Angular frontend"
                 why="I wanted to see how a different frontend framework approaches the same problems. Same product, different perspective."
               />
             </DiagramLane>
 
-            <div className="rounded-lg border border-dashed border-brand/40 bg-brand/5 px-3 py-2 text-center">
-              <p className="text-xs font-medium text-brand">Shared OpenAPI Contract</p>
-              <p className="mt-0.5 text-[0.7rem] text-muted-foreground">
-                One specification. Four implementations.
-              </p>
-              <a
-                href={OPENAPI_REPO.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
-              >
-                <GitHubMark className="size-3" />
-                {OPENAPI_REPO.name}
-                <ExternalLink className="size-2.5 opacity-70" aria-hidden />
-              </a>
-              <details className="mt-1.5 text-left sm:mx-auto sm:max-w-md">
-                <summary className="cursor-pointer text-center text-[0.7rem] font-medium text-muted-foreground hover:text-foreground">
-                  Why I chose this
-                </summary>
-                <p className="mt-1.5 text-[0.7rem] leading-5 text-muted-foreground">
-                  Different languages shouldn&apos;t mean different contracts. This keeps everyone
-                  speaking the same language, figuratively speaking.
-                </p>
-              </details>
-            </div>
-
-            <RuntimeConnector />
+            <RuntimeSpine
+              activeFrontend={ACTIVE_FRONTEND}
+              activeBackend={apiBackend}
+              label="HTTP · SSE"
+            />
 
             <DiagramLane label="Backend Implementations">
               <DiagramCard
@@ -446,7 +796,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               />
             </DiagramLane>
 
-            <SimpleConnector />
+            <BackendToAiConnector />
 
             <DiagramLane label="AI & Knowledge">
               <DiagramCard
@@ -457,20 +807,21 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               />
               <DiagramCard
                 title="Amazon S3"
-                subtitle="Private Markdown · JSON"
+                subtitle="Knowledge loading · API memory"
                 logo="aws"
-                why="Sometimes a few Markdown and JSON files are all you need. Not everything needs a database."
+                why="Private Markdown and profile JSON sync into S3, then load into API memory on a content revision — not fetched per chat turn. Sometimes a few files are all you need."
               />
             </DiagramLane>
 
-            <p className="pt-1 text-center text-[0.7rem] text-muted-foreground">
+            <p className="pt-2 text-center text-[0.7rem] text-muted-foreground">
               Hosted on AWS · Independently deployed services
             </p>
           </div>
 
           <p className="mt-3 max-w-2xl text-[0.7rem] leading-5 text-muted-foreground">
             Conceptual architecture — OpenAPI defines the contract, rather than acting as a runtime
-            service.
+            service. Chat traffic follows the side rails around the specification. Knowledge loads
+            from S3 into API memory on content revisions, separately from each chat request.
           </p>
         </figure>
 
@@ -501,81 +852,112 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           </div>
         </div>
 
-        <div className="mt-10 max-w-3xl border-t border-border/80 pt-8">
+        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
           <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             How I Build
           </h3>
-          <p className="mt-2 text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
-            The technology is only half the story. Here&apos;s how I put it all together.
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
+            The technology is only half the story. Here&apos;s how I put it all together — and why I
+            keep adding more stacks to something that technically already works.
           </p>
-          <dl className="mt-5 space-y-5">
-            <div>
-              <dt className="text-sm font-medium text-foreground">Learning by building</dt>
-              <dd className="mt-1 text-sm leading-7 text-muted-foreground">
-                One real application, multiple implementations. A playground for exploring new
-                languages and frameworks.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-foreground">AI-assisted development</dt>
-              <dd className="mt-1 text-sm leading-7 text-muted-foreground">
-                Cursor is my coding partner. Skills files keep its guidance consistent across
-                repositories. A hidden developer panel can switch backends, set audience overlays,
-                and probe API routes — open it with{" "}
-                <span className="font-mono text-xs text-foreground/80">Ctrl+Alt+D</span>, or{" "}
-                <a
-                  href={devtoolsHref}
-                  className="font-medium text-brand underline-offset-2 hover:underline"
-                >
-                  open the developer tools
-                </a>{" "}
-                once via <span className="font-mono text-xs text-foreground/80">?devtools=1</span>.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-foreground">Trust, but verify</dt>
-              <dd className="mt-1 text-sm leading-7 text-muted-foreground">
-                Automated tests and contract validation keep the different implementations aligned.
-                AI can write code. Tests keep it honest. A chat-only{" "}
-                <span className="font-mono text-xs text-foreground/80">/embed</span> route lets
-                other sites (like whoisben.dev) host the same assistant in an iframe.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-foreground">Automate the boring stuff</dt>
-              <dd className="mt-1 text-sm leading-7 text-muted-foreground">
-                GitHub Actions handles CI/CD, testing, builds, and deployments. Even my digital twin
-                has a deployment pipeline — Next.js and both APIs on ECS Express Mode, Angular as a
-                static CloudFront build, and knowledge publishing on its own track.
-              </dd>
-            </div>
-          </dl>
+          <ul className="mt-6 grid gap-6 sm:grid-cols-2">
+            {buildPractices.map((practice) => {
+              const Icon = practice.icon;
+              return (
+                <li key={practice.title} className="min-w-0">
+                  <div className="flex items-start gap-2.5">
+                    <Icon
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      aria-hidden
+                      strokeWidth={1.75}
+                    />
+                    <div>
+                      <h4 className="text-sm font-medium text-foreground">{practice.title}</h4>
+                      <div className="mt-1.5 text-sm leading-7 text-muted-foreground">
+                        {practice.body}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         <div className="mt-10 max-w-3xl border-t border-border/80 pt-8">
           <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            A couple of extras
+          </h3>
+          <p className="mt-1 text-sm font-medium text-foreground">For the curious developers</p>
+          <div className="mt-4 space-y-5 text-sm leading-7 text-muted-foreground">
+            <div>
+              <p>
+                There&apos;s a hidden developer panel for switching backends, testing
+                audience-specific experiences, and inspecting API behavior. Press{" "}
+                <span className="font-mono text-xs text-foreground/80">Ctrl+Alt+D</span> or{" "}
+                <button
+                  type="button"
+                  className="font-medium text-brand underline-offset-2 hover:underline"
+                  onClick={() => openDevtoolsPanel()}
+                >
+                  click here
+                </button>{" "}
+                to take a look.
+              </p>
+            </div>
+            <div>
+              <p className="font-medium text-foreground">Ben, now available for embedding</p>
+              <p className="mt-1">
+                The <span className="font-mono text-xs text-foreground/80">/embed</span> route
+                provides a standalone chat experience that can be embedded into other sites,
+                including{" "}
+                <a
+                  href={whoisbenHref}
+                  className="font-medium text-brand underline-offset-2 hover:underline"
+                >
+                  whoisben.dev
+                </a>
+                .
+              </p>
+              <p className="mt-2">Because apparently one website wasn&apos;t enough.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
+          <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             Explore the Source
           </h3>
-          <p className="mt-2 text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
-            The public code is available on{" "}
-            <a
-              href={GITHUB_ORG}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-brand underline-offset-2 hover:underline"
-            >
-              GitHub
-            </a>
-            . Compare implementations, explore the architecture, or find out how many times
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
+            Five public repositories, two frontends, two backends, and one shared contract. Feel
+            free to explore the architecture, compare implementations, or find out how many times
             I&apos;ve changed my mind.
           </p>
-          <p className="mt-3 text-sm leading-7 text-muted-foreground">
-            Public code for this host: <RepoLink repo={UI_REPO} />,{" "}
-            <RepoLink repo={API_REPOS[apiBackend]} />, and <RepoLink repo={OPENAPI_REPO} />. The{" "}
-            {twinLabel} lives in <RepoLink repo={API_REPOS[twinBackend]} />. The Angular frontend is{" "}
-            <RepoLink repo={ANGULAR_REPO} />.
-          </p>
-          <p className="mt-3 text-sm leading-7 text-muted-foreground">
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+            {SOURCE_REPOS.map(({ label, repo }) => (
+              <li key={repo.name}>
+                <a
+                  href={repo.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-2 rounded-lg border border-border/70 bg-background/40 px-3 py-2 text-sm transition-colors hover:border-brand/40 hover:bg-brand/5"
+                >
+                  <GitHubMark className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[0.7rem] text-muted-foreground">{label}</span>
+                    <span className="font-medium text-foreground group-hover:text-brand">
+                      {repo.name}
+                    </span>
+                  </span>
+                  <ExternalLink
+                    className="size-3 shrink-0 text-muted-foreground opacity-70"
+                    aria-hidden
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 text-sm leading-7 text-muted-foreground">
             This project isn&apos;t really meant to be finished. It&apos;s meant to keep evolving as
             I do.
           </p>
