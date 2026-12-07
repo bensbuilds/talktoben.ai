@@ -42,10 +42,7 @@ export function SiteHeader() {
   }, [navOpen]);
 
   return (
-    <header
-      data-region="header"
-      className="site-header shrink-0 border-b border-rule-seen"
-    >
+    <header data-region="header" className="site-header shrink-0 border-b border-rule-seen">
       <div className="mx-auto flex min-h-[62px] w-full max-w-7xl items-center justify-between gap-3 px-3 pt-3 pb-0.5 sm:gap-4 sm:px-6 lg:px-8">
         <Link
           href="/"
