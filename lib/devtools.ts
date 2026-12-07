@@ -207,7 +207,8 @@ export function writeDevtoolsOpen(
  * so assigning it stays on the current host.
  */
 export function hrefWithUpdates(href: string, updates: Record<string, string | null>): string {
-  const url = new URL(href);
+  // Accept absolute or path-only hrefs (Under the Hood chains these helpers).
+  const url = new URL(href, "https://talktoben.ai");
   for (const [key, value] of Object.entries(updates)) {
     if (value === null || value === "") {
       url.searchParams.delete(key);
@@ -233,6 +234,34 @@ export function assignLocation(url: string, assign: (next: string) => void): voi
  */
 export function hrefForBackend(href: string, backend: ApiBackend): string {
   return hrefWithUpdates(href, { backend: backend === "go" ? null : backend });
+}
+
+/**
+ * Copy `href`, replace the hash, then apply query updates.
+ * Used by Under the Hood so stack switches keep `?for=` and other live params.
+ */
+export function hrefWithHashAndUpdates(
+  href: string,
+  hash: string,
+  updates: Record<string, string | null> = {},
+): string {
+  const url = new URL(href, "https://talktoben.ai");
+  url.hash = hash.replace(/^#/, "");
+  return hrefWithUpdates(url.href, updates);
+}
+
+/**
+ * Angular twin URL that keeps the current page's query string (backend, audience, …).
+ * Unlike `hrefForFrontend`, this does not force `?devtools=1`.
+ */
+export function hrefForAngularTwin(pageHref: string): string {
+  const current = new URL(pageHref, "https://talktoben.ai");
+  const next = new URL(
+    `${current.pathname}${current.search}`,
+    originForUiFrontend("angular", pageHref),
+  );
+  next.hash = "";
+  return next.toString();
 }
 
 /**

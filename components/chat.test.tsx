@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Chat } from "@/components/chat";
@@ -90,50 +90,91 @@ describe("Chat", () => {
     expect(screen.getByRole("heading", { name: "About Me" })).toBeInTheDocument();
   });
 
-  it("labels the live backend as Go by default", () => {
+  it("marks the active stack in the architecture diagram by default", () => {
     render(<Chat profile={fixtureProfile} profileAvailable />);
 
-    expect(screen.getByText(/Live backend:/i)).toBeInTheDocument();
-    expect(screen.getByText("Go API")).toBeInTheDocument();
-    expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
-      "Public code for this host: talktoben.ai, talktoben-api-go, and talktoben-openapi. The Angular twin lives in talktoben-ui-angular. The Python FastAPI twin lives in talktoben-api-python.",
+    expect(screen.queryByText(/Live backend:/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Switch to Go backend/i })).toHaveAttribute(
+      "href",
+      "/#under-the-hood",
     );
-    expect(screen.getByRole("link", { name: "talktoben-ui-angular" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Switch to Go backend/i })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: /Switch to Python backend/i })).toHaveAttribute(
+      "href",
+      "/?backend=python#under-the-hood",
+    );
+    expect(screen.getByRole("link", { name: /Open Angular frontend/i })).toHaveAttribute(
+      "href",
+      "http://localhost:4200/",
+    );
+    expect(screen.getByText("Same Ben. Different stacks.")).toBeInTheDocument();
+    expect(screen.getAllByText("Shared OpenAPI Contract").length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText(/OpenAPI defines the contract, rather than acting as a runtime/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "A couple of extras" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
+    expect(screen.getAllByText("Why I chose this").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Five public repositories/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /talktoben-ui-angular/i })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-ui-angular",
     );
-    expect(screen.getAllByRole("link", { name: "angular.talktoben.ai" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "talktoben-api-go" })).toHaveAttribute(
+    expect(screen.getByText("Different languages. Same contract.")).toBeInTheDocument();
+    const hood = document.getElementById("under-the-hood");
+    expect(hood).not.toBeNull();
+    expect(within(hood!).getByRole("button", { name: /click here/i })).toBeInTheDocument();
+    expect(within(hood!).getByRole("link", { name: /^whoisben\.dev$/i })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^https:\/\/whoisben\.dev\/\?/),
+    );
+    expect(screen.getAllByRole("link", { name: /talktoben-api-go/i })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-api-go",
     );
-    expect(screen.getByRole("link", { name: "talktoben-api-go" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /talktoben-api-go/i })[0]).toHaveAttribute(
       "target",
       "_blank",
     );
-    expect(screen.getByRole("link", { name: "talktoben-api-python" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /talktoben-api-python/i })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-api-python",
     );
   });
 
-  it("labels the live backend as Python when apiBackend is python", () => {
+  it("marks Python as active in the diagram when apiBackend is python", () => {
     render(<Chat profile={fixtureProfile} profileAvailable apiBackend="python" />);
 
-    expect(screen.getByText("Python API")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Under the Hood" })).toBeInTheDocument();
-    expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
-      "Public code for this host: talktoben.ai, talktoben-api-python, and talktoben-openapi. The Angular twin lives in talktoben-ui-angular. The Go twin lives in talktoben-api-go.",
+    expect(screen.getByRole("link", { name: /Switch to Python backend/i })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    expect(screen.getByRole("link", { name: "talktoben.ai" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Open Angular frontend/i })).toHaveAttribute(
+      "href",
+      "http://localhost:4200/?backend=python",
+    );
+    const hood = document.getElementById("under-the-hood");
+    expect(hood).not.toBeNull();
+    expect(within(hood!).getByRole("button", { name: /click here/i })).toBeInTheDocument();
+    expect(within(hood!).getByRole("link", { name: /^whoisben\.dev$/i })).toHaveAttribute(
+      "href",
+      expect.stringContaining("backend=python"),
+    );
+    expect(screen.getAllByRole("link", { name: /talktoben\.ai/i })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben.ai",
     );
-    expect(screen.getByRole("link", { name: "talktoben-openapi" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /talktoben-openapi/i })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-openapi",
     );
-    expect(screen.getByRole("link", { name: "talktoben-api-python" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /talktoben-api-python/i })[0]).toHaveAttribute(
       "rel",
       "noopener noreferrer",
     );
