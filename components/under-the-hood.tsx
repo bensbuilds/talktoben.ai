@@ -866,15 +866,16 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
 
         <div className="mt-10 max-w-3xl border-t border-border/80 pt-8">
           <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-            A couple of extras
+            Extras
           </h3>
-          <p className="mt-1 text-sm font-medium text-foreground">For the curious developers</p>
+          <p className="mt-1 text-sm font-medium text-foreground">Dev tools</p>
           <div className="mt-4 space-y-5 text-sm leading-7 text-muted-foreground">
             <div>
               <p>
                 There&apos;s a hidden developer panel for switching backends, testing
                 audience-specific experiences, and inspecting API behavior. Press{" "}
-                <span className="font-mono text-xs text-foreground/80">Ctrl+Alt+D</span> or{" "}
+                <span className="font-mono text-xs text-foreground/80">Ctrl+Alt+D</span> (Mac:{" "}
+                <span className="font-mono text-xs text-foreground/80">Control+Option+D</span>) or{" "}
                 <button
                   type="button"
                   className="font-medium text-brand underline-offset-2 hover:underline"
@@ -886,11 +887,16 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               </p>
             </div>
             <div>
-              <p className="font-medium text-foreground">Ben, now available for embedding</p>
-              <p className="mt-1">
-                The <span className="font-mono text-xs text-foreground/80">/embed</span> route
-                provides a standalone chat experience that can be embedded into other sites,
-                including{" "}
+              <p>
+                The{" "}
+                <a
+                  href="/embed"
+                  className="font-mono text-xs font-medium text-brand underline-offset-2 hover:underline"
+                >
+                  /embed
+                </a>{" "}
+                route provides a standalone chat experience that can be embedded into other sites,
+                such as my resume site,{" "}
                 <a
                   href={whoisbenHref}
                   className="font-medium text-brand underline-offset-2 hover:underline"

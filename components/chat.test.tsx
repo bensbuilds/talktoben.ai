@@ -117,7 +117,7 @@ describe("Chat", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "A couple of extras" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Extras" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
     expect(screen.getAllByText("Why I chose this").length).toBeGreaterThan(0);
     expect(screen.getByText(/Five public repositories/)).toBeInTheDocument();
