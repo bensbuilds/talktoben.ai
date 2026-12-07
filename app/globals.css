@@ -162,6 +162,13 @@
   html {
     @apply font-sans;
   }
+  /* Match Angular: actionable controls show the link/hand cursor. */
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* Keep unlayered so Chromium picks these over the OS scrollbar chrome. */
