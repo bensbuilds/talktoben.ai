@@ -921,10 +921,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
-          <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+          <h3 className="text-base font-semibold tracking-tight text-foreground">
             Explore the Source
           </h3>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
             Five public repositories, two frontends, two backends, and one shared contract. Feel
             free to explore the architecture, compare implementations, or find out how many times
             I&apos;ve changed my mind.
@@ -936,7 +936,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                   href={repo.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 rounded-lg border border-border/70 bg-background/40 px-3 py-2 text-sm transition-colors hover:border-brand/40 hover:bg-brand/5"
+                  className="group flex items-center gap-2 rounded-[0.6rem] border border-border/70 bg-background/40 px-3 py-2.5 text-sm transition-colors hover:border-brand/40 hover:bg-brand/5"
                 >
                   <GitHubMark className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
                   <span className="min-w-0 flex-1">
@@ -953,13 +953,6 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm leading-7 text-muted-foreground">
-            This project isn&apos;t really meant to be finished. It&apos;s meant to keep evolving as
-            I do.
-          </p>
-          <p className="mt-3 font-medium text-foreground">
-            Always building. Always learning. Occasionally overengineering.
-          </p>
         </div>
       </div>
     </section>
