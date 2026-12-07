@@ -369,3 +369,30 @@
 .dark .portrait-frame {
   border-color: var(--brand);
 }
+
+/* Desktop: pin chrome while scrolling to Under the Hood (whoisben sticky + fade). */
+@media (min-width: 1024px) {
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--background);
+  }
+
+  .site-header::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    right: 0;
+    /* Stay in the workspace gap under the hairline (lg:pt-4). */
+    top: calc(100% + 1px);
+    height: calc(1rem - 4px);
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--background) 72%, transparent),
+      transparent
+    );
+  }
+}
