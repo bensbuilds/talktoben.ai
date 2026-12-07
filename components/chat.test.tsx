@@ -90,50 +90,85 @@ describe("Chat", () => {
     expect(screen.getByRole("heading", { name: "About Me" })).toBeInTheDocument();
   });
 
-  it("labels the live backend as Go by default", () => {
+  it("marks the active stack in the architecture diagram by default", () => {
     render(<Chat profile={fixtureProfile} profileAvailable />);
 
-    expect(screen.getByText(/Live backend:/i)).toBeInTheDocument();
-    expect(screen.getByText("Go API")).toBeInTheDocument();
-    expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
-      "Public code for this host: talktoben.ai, talktoben-api-go, and talktoben-openapi. The Angular twin lives in talktoben-ui-angular. The Python FastAPI twin lives in talktoben-api-python.",
+    expect(screen.queryByText(/Live backend:/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Switch to Go backend/i })).toHaveAttribute(
+      "href",
+      "/#under-the-hood",
     );
-    expect(screen.getByRole("link", { name: "talktoben-ui-angular" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Switch to Go backend/i })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: /Switch to Python backend/i })).toHaveAttribute(
+      "href",
+      "/?backend=python#under-the-hood",
+    );
+    expect(screen.getByRole("link", { name: /Open Angular frontend/i })).toHaveAttribute(
+      "href",
+      "https://angular.talktoben.ai/",
+    );
+    expect(screen.getByText("Same Ben. Different stacks.")).toBeInTheDocument();
+    expect(screen.getByText("Shared OpenAPI Contract")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
+    expect(screen.getAllByText("Why I chose this").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
+      "Public code for this host: talktoben.ai, talktoben-api-go, and talktoben-openapi. The Python FastAPI twin lives in talktoben-api-python. The Angular frontend is talktoben-ui-angular.",
+    );
+    expect(screen.getAllByRole("link", { name: "talktoben-ui-angular" })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-ui-angular",
     );
-    expect(screen.getAllByRole("link", { name: "angular.talktoben.ai" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "talktoben-api-go" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "open the developer tools" })).toHaveAttribute(
+      "href",
+      "/?devtools=1",
+    );
+    expect(screen.getAllByRole("link", { name: "talktoben-api-go" })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-api-go",
     );
-    expect(screen.getByRole("link", { name: "talktoben-api-go" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "talktoben-api-go" })[0]).toHaveAttribute(
       "target",
       "_blank",
     );
-    expect(screen.getByRole("link", { name: "talktoben-api-python" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "talktoben-api-python" })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-api-python",
     );
   });
 
-  it("labels the live backend as Python when apiBackend is python", () => {
+  it("marks Python as active in the diagram when apiBackend is python", () => {
     render(<Chat profile={fixtureProfile} profileAvailable apiBackend="python" />);
 
-    expect(screen.getByText("Python API")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Under the Hood" })).toBeInTheDocument();
-    expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
-      "Public code for this host: talktoben.ai, talktoben-api-python, and talktoben-openapi. The Angular twin lives in talktoben-ui-angular. The Go twin lives in talktoben-api-go.",
+    expect(screen.getByRole("link", { name: /Switch to Python backend/i })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    expect(screen.getByRole("link", { name: "talktoben.ai" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Open Angular frontend/i })).toHaveAttribute(
+      "href",
+      "https://angular.talktoben.ai/?backend=python",
+    );
+    expect(screen.getByRole("link", { name: "open the developer tools" })).toHaveAttribute(
+      "href",
+      "/?backend=python&devtools=1",
+    );
+    expect(screen.getByText(/Public code for this host:/)).toHaveTextContent(
+      "Public code for this host: talktoben.ai, talktoben-api-python, and talktoben-openapi. The Go twin lives in talktoben-api-go. The Angular frontend is talktoben-ui-angular.",
+    );
+    expect(screen.getAllByRole("link", { name: "talktoben.ai" })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben.ai",
     );
-    expect(screen.getByRole("link", { name: "talktoben-openapi" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "talktoben-openapi" })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-openapi",
     );
-    expect(screen.getByRole("link", { name: "talktoben-api-python" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "talktoben-api-python" })[0]).toHaveAttribute(
       "rel",
       "noopener noreferrer",
     );
