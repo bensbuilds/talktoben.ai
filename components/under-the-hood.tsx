@@ -713,17 +713,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
 
         {/* Fixed type scale matches Angular (no sm: bumps on intro / figure lead). */}
         <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground">
-          <p className="text-base font-medium text-foreground">
-            A talking résumé that got a little out of hand.
-          </p>
           <p>
             I originally wanted to build an AI version of myself. Somewhere along the way, it became
             a personal playground for exploring new technologies, experimenting with architecture,
             and figuring out how AI fits into modern software engineering.
-          </p>
-          <p>
-            Why build another throwaway demo application every time I want to learn a new framework
-            when I can keep evolving this one?
           </p>
         </div>
 
@@ -732,8 +725,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
             Architecture
           </figcaption>
 
-          <div className="mb-4 max-w-2xl space-y-2">
-            <p className="text-base font-medium text-foreground">Same Ben. Different stacks.</p>
+          <div className="mb-4 max-w-2xl">
             <p className="text-sm leading-7 text-muted-foreground">
               One application, multiple implementations, and an excuse to keep learning new
               technologies. Here&apos;s what&apos;s powering the conversation you&apos;re having
@@ -827,10 +819,6 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             Technology Overview
           </h3>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-[0.95rem]">
-            Here&apos;s everything that goes into making my digital twin tick. Is it a lot of
-            technology for a talking résumé? Probably. Is that part of the fun? Absolutely.
-          </p>
           <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {TECH_GROUPS.map((group) => (
               <div key={group.title}>
@@ -852,10 +840,6 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
           <h3 className="text-base font-semibold tracking-tight text-foreground">How I Build</h3>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
-            The technology is only half the story. Here&apos;s how I put it all together — and why I
-            keep adding more stacks to something that technically already works.
-          </p>
           <ul className="mt-6 grid gap-6 sm:grid-cols-2">
             {buildPractices.map((practice) => {
               const Icon = practice.icon;
