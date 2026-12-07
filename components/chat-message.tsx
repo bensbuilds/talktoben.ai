@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Mail } from "lucide-react";
 import { cn } from "cn";
 import ReactMarkdown from "react-markdown";
@@ -329,17 +329,9 @@ function OpeningPrompts({
   onProgress?: () => void;
 }) {
   const { reduced, finished, shown, typing } = useSequentialTypedReveal(prompts, onProgress);
-  const listRef = useRef<HTMLUListElement>(null);
-
-  useEffect(() => {
-    if (reduced || (finished === 0 && !shown)) {
-      return;
-    }
-    listRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [reduced, finished, shown]);
 
   return (
-    <ul ref={listRef} className="mt-3 flex flex-col gap-2">
+    <ul className="mt-3 flex flex-col gap-2">
       {prompts.map((prompt, index) => {
         const isFinished = reduced || index < finished;
         const isActive = !isFinished && index === finished;
@@ -405,7 +397,6 @@ function ProjectCards({
 }) {
   const labels = cards.map((card) => projectCardLabel(card));
   const { reduced, finished, shown, typing } = useSequentialTypedReveal(labels, onProgress);
-  const listRef = useRef<HTMLUListElement>(null);
   const settled = reduced || finished >= cards.length;
 
   useEffect(() => {
@@ -414,15 +405,8 @@ function ProjectCards({
     }
   }, [settled, onSettled]);
 
-  useEffect(() => {
-    if (reduced || (finished === 0 && !shown)) {
-      return;
-    }
-    listRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [reduced, finished, shown]);
-
   return (
-    <ul ref={listRef} className="mt-3 flex flex-col gap-2">
+    <ul className="mt-3 flex flex-col gap-2">
       {cards.map((project, index) => {
         const isFinished = reduced || index < finished;
         const isActive = !isFinished && index === finished;
