@@ -595,9 +595,17 @@ function DiagramCard({
   );
 }
 
-function DiagramLane({ label, children }: { label?: string; children: ReactNode }) {
+function DiagramLane({
+  label,
+  region,
+  children,
+}: {
+  label?: string;
+  region: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5" data-region={region}>
       {label ? <p className={HOOD_LANE_LABEL}>{label}</p> : null}
       <div className="grid gap-2 sm:grid-cols-2">{children}</div>
     </div>
@@ -606,7 +614,10 @@ function DiagramLane({ label, children }: { label?: string; children: ReactNode 
 
 function OpenApiContractLane() {
   return (
-    <div className="rounded-lg border border-dashed border-border/90 bg-background/95 px-3 py-2.5 shadow-sm">
+    <div
+      data-region="hood-openapi"
+      className="rounded-lg border border-dashed border-border/90 bg-background/95 px-3 py-2.5 shadow-sm"
+    >
       <div className="flex flex-col items-center gap-1 text-center">
         <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
           <Code2 className="size-3.5 text-muted-foreground" aria-hidden strokeWidth={1.75} />
@@ -788,8 +799,11 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         <figure className="mt-8 max-w-3xl" aria-label="TalkToBen architecture">
           <figcaption className={`mb-3 ${HOOD_HEADING}`}>Architecture</figcaption>
 
-          <div className="space-y-2 rounded-2xl border border-border/80 bg-muted/20 p-3 sm:p-4">
-            <DiagramLane label="Frontend Implementations">
+          <div
+            className="space-y-2 rounded-2xl border border-border/80 bg-muted/20 p-3 sm:p-4"
+            data-region="hood-diagram"
+          >
+            <DiagramLane label="Frontend Implementations" region="hood-lane-frontend">
               <DiagramCard
                 title="Next.js"
                 subtitle="React 19 · TypeScript"
@@ -818,7 +832,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               label="HTTP · SSE"
             />
 
-            <DiagramLane label="Backend Implementations">
+            <DiagramLane label="Backend Implementations" region="hood-lane-backend">
               <DiagramCard
                 title="Go"
                 subtitle="HTTP API"
@@ -843,7 +857,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
 
             <BackendToAiConnector />
 
-            <DiagramLane label="AI & Knowledge">
+            <DiagramLane label="AI & Knowledge" region="hood-lane-ai">
               <DiagramCard
                 title="OpenAI"
                 subtitle="Response generation"
@@ -864,7 +878,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           </div>
         </figure>
 
-        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
+        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8" data-region="hood-tech">
           <h3 className={HOOD_HEADING}>Technology Overview</h3>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {TECH_GROUPS.map((group) => (
@@ -882,7 +896,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           </div>
         </div>
 
-        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
+        <div
+          className="mt-10 max-w-4xl border-t border-border/80 pt-8"
+          data-region="hood-practices"
+        >
           <h3 className={HOOD_HEADING}>How I Build</h3>
           <ul className="mt-6 grid gap-6 sm:grid-cols-2">
             {buildPractices.map((practice) => {
@@ -908,7 +925,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           </ul>
         </div>
 
-        <div className="mt-10 max-w-3xl border-t border-border/80 pt-8">
+        <div className="mt-10 max-w-3xl border-t border-border/80 pt-8" data-region="hood-extras">
           <h3 className={HOOD_HEADING}>Extras</h3>
           <div className="mt-4 space-y-5">
             <div>
@@ -953,7 +970,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           </div>
         </div>
 
-        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
+        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8" data-region="hood-source">
           <h3 className={HOOD_HEADING}>Explore the Source</h3>
           <ul className="mt-5 grid gap-2 sm:grid-cols-2">
             {SOURCE_REPOS.map(({ label, repo }) => (
