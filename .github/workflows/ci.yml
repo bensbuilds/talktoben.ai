@@ -53,10 +53,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Resolve paired Angular ref
+        id: paired
+        env:
+          PAIRED_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/bensbuilds/talktoben-ui-angular.git "$PAIRED_REF" >/dev/null; then
+            echo "ref=$PAIRED_REF" >> "$GITHUB_OUTPUT"
+            echo "Paired checkout: $PAIRED_REF"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+            echo "Paired checkout: main"
+          fi
       - uses: actions/checkout@v6
         with:
           repository: bensbuilds/talktoben-ui-angular
-          ref: main
+          ref: ${{ steps.paired.outputs.ref }}
           path: angular
       - uses: pnpm/action-setup@v4
         with:

@@ -116,6 +116,11 @@ describe("Chat", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /Terraform\. Provisions long-lived AWS resources in talktoben-infra\./,
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Extras" })).toBeInTheDocument();
     expect(screen.getByText("Dev tools")).toBeInTheDocument();
     expect(screen.getByText("talktoben.ai embed")).toBeInTheDocument();

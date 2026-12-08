@@ -108,7 +108,7 @@ function mismatches(reference: Region[], candidate: Region[]): string[] {
     if (ref.hidden || !ref.box || !cand.box) {
       continue;
     }
-    // The architecture section's height follows its copy. Position and width still have to match.
+    // Outer height follows copy length. Inner hood-* regions still compare height.
     const fields =
       name === "under-the-hood"
         ? (["x", "y", "width"] as const)
