@@ -965,7 +965,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               </p>
             </div>
             <div>
-              <p className={HOOD_SUBHEADING}>talktoben.ai embed</p>
+              <p className={HOOD_SUBHEADING}>TalkToBen embed</p>
               <p className="mt-1.5 text-sm leading-7 text-muted-foreground">
                 The{" "}
                 <a
@@ -975,7 +975,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                   /embed
                 </a>{" "}
                 route provides a standalone chat experience that can be embedded into other sites,
-                such as my resume site,{" "}
+                for example, my resume site,{" "}
                 <a
                   href={whoisbenHref}
                   className="font-medium text-brand underline-offset-2 hover:underline"
