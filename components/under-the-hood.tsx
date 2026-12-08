@@ -803,8 +803,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         <div className="max-w-3xl text-sm leading-7 text-muted-foreground">
           <h3 className={HOOD_HEADING}>Why I built TalkToBen</h3>
           <p className="mt-3">
-            I built TalkToBen to make my résumé interactive. You can ask about my work, dig into
-            the projects that interest you, and get answers grounded in my experience. I used the
+            I built TalkToBen to make my résumé interactive. You can ask about my work, dig into the
+            projects that interest you, and get answers grounded in my experience. I used the
             project to get hands-on with languages and frameworks I had less experience with,
             compare their tradeoffs across different versions of the app, and learn what it takes to
             ship and maintain an AI-powered app.

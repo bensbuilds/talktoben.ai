@@ -111,9 +111,7 @@ describe("Chat", () => {
       "http://localhost:4200/",
     );
     expect(screen.getByRole("heading", { name: "Why I built TalkToBen" })).toBeInTheDocument();
-    expect(
-      screen.getByText(/I built TalkToBen to make my résumé interactive/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/I built TalkToBen to make my résumé interactive/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How TalkToBen works" })).toBeInTheDocument();
     expect(screen.getByText(/prompt grounding, not RAG/)).toBeInTheDocument();
     expect(screen.getByText(/JSONL log/)).toBeInTheDocument();
@@ -124,7 +122,9 @@ describe("Chat", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
-    expect(screen.getByText("Hover over a label to see how TalkToBen uses it.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Hover over a label to see how TalkToBen uses it."),
+    ).toBeInTheDocument();
     expect(screen.getByText("Tap a label to see how TalkToBen uses it.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
