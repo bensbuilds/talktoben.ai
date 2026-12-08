@@ -802,17 +802,17 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
             <p>
               TalkToBen streams answers about my experience from a private curated knowledge store —
               not a live conversation with me. It&apos;s one product with multiple implementations:
-              either frontend (Next.js or Angular) can talk to either backend (Go or Python) over the
-              same OpenAPI contract. The browser keeps the full session transcript and posts each
-              turn straight to the API over Server-Sent Events (no Next.js chat proxy); credentials
-              stay server-side.
+              either frontend (Next.js or Angular) can talk to either backend (Go or Python) over
+              the same OpenAPI contract. The browser keeps the full session transcript and posts
+              each turn straight to the API over Server-Sent Events (no Next.js chat proxy);
+              credentials stay server-side.
             </p>
             <p>
               Approved Markdown and profile JSON load from S3 into the API&apos;s memory and reload
               when the content sync publishes a new revision (usually within about a minute), so
-              edits go live without a redeploy. Each turn builds the system prompt from those notes —
-              prompt grounding, not RAG. The API appends only the latest question to a JSONL log and
-              does not keep a transcript database. Optional{" "}
+              edits go live without a redeploy. Each turn builds the system prompt from those notes
+              — prompt grounding, not RAG. The API appends only the latest question to a JSONL log
+              and does not keep a transcript database. Optional{" "}
               <span className="font-mono text-xs text-foreground/80">?for=</span> audience overlays
               tailor the chat for a company or role by re-ranking approved facts only. If a topic is
               not covered, the assistant says so instead of inventing details, and you can send that
