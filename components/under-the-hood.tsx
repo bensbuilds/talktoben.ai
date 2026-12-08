@@ -803,8 +803,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         <div className="max-w-3xl text-sm leading-7 text-muted-foreground">
           <h3 className={HOOD_HEADING}>Why I built TalkToBen</h3>
           <p className="mt-3">
-            I built TalkToBen.ai to make my résumé interactive. You can ask about my work, dig into
-            the projects that interest you, and get answers grounded in my experience. I used the
+            I built TalkToBen to make my résumé interactive. You can ask about my work, dig into the
+            projects that interest you, and get answers grounded in my experience. I used the
             project to get hands-on with languages and frameworks I had less experience with,
             compare their tradeoffs across different versions of the app, and learn what it takes to
             ship and maintain an AI-powered app.
@@ -828,7 +828,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               <span className="font-mono text-xs text-foreground/80">?for=</span> audience overlays
               tailor the chat for a company or role by re-ranking approved facts only. If a topic is
               not covered, the assistant says so instead of inventing details, and you can send that
-              question to the real Ben with Ask Ben.
+              question to the real Ben.
             </p>
           </div>
         </div>
@@ -919,10 +919,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           <h3 className={HOOD_HEADING}>Technology Overview</h3>
           <p className="mt-2 text-sm leading-7 text-muted-foreground">
             <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
-              Hover over a label for how TalkToBen uses it.
+              Hover over a label to see how TalkToBen uses it.
             </span>
             <span className="inline [@media(hover:hover)_and_(pointer:fine)]:hidden">
-              Tap a label for how TalkToBen uses it.
+              Tap a label to see how TalkToBen uses it.
             </span>
           </p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
