@@ -877,8 +877,9 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               <p className="mt-1.5 text-sm leading-7 text-muted-foreground">
                 There&apos;s a hidden developer panel for switching backends, testing
                 audience-specific experiences, and inspecting API behavior. Press{" "}
-                <span className="font-mono text-xs text-foreground/80">Ctrl+Alt+D</span> (Mac:{" "}
-                <span className="font-mono text-xs text-foreground/80">Control+Option+D</span>) or{" "}
+                <span className="font-mono text-xs text-foreground/80">Ctrl+Alt+D</span> (Windows)
+                or <span className="font-mono text-xs text-foreground/80">Control+Option+D</span>{" "}
+                (Mac) or{" "}
                 <button
                   type="button"
                   className="font-medium text-brand underline-offset-2 hover:underline"
