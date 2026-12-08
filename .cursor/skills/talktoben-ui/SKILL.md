@@ -18,9 +18,9 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 3. **No smells** — `pnpm format` (Biome) then `pnpm format:check`, `pnpm lint`, `pnpm typecheck` clean. No dead exports or unused deps. Run format **before** opening or updating a PR; CI fails on format drift alone.
 4. Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Route Handlers unless intentionally changing the ADR.
 5. Root `middleware.ts` stays a thin Next adapter; put redirect/routing decisions in `lib/` (e.g. `backend-redirect.ts`) so they stay under the coverage gate.
-6. Visitor behavior (chat, streaming, keyboard, WCAG A/AA, `/` and `/embed`, phone and desktop) and appearance parity live in `e2e/` and run with `pnpm test:e2e`. Playwright is separate from the Vitest coverage gate. `PLAYWRIGHT_BASE_URL` points the visitor specs at another frontend. Next.js still starts on port 3100 so the layout and appearance specs can compare both pages. That other app must call the fixture API the suite starts. `e2e/parity-gaps.spec.ts` locks theme query/postMessage, offline profile, Markdown code, Ask Ben, Under the Hood scroll, user linkification, and the skip link. `e2e/surface-parity.spec.ts` locks Under the Hood inner regions, its copy, and the open developer panel. Extend either spec when a visitor path must stay locked.
+6. Visitor behavior (chat, streaming, keyboard, `/` and `/embed`, phone and desktop) and appearance parity live in `e2e/` and run with `pnpm test:e2e` (Playwright `chromium` project). Axe WCAG A/AA scans are `pnpm test:e2e:a11y` — required locally when you run them, **report-only in CI** (`continue-on-error`). Playwright is separate from the Vitest coverage gate. `PLAYWRIGHT_BASE_URL` points the visitor specs at another frontend. Next.js still starts on port 3100 so the layout and appearance specs can compare both pages. That other app must call the fixture API the suite starts. `e2e/parity-gaps.spec.ts` locks theme query/postMessage, offline profile, Markdown code, Ask Ben, Under the Hood scroll, user linkification, and the skip link. `e2e/surface-parity.spec.ts` locks Under the Hood inner regions, its copy, and the open developer panel. Extend either spec when a visitor path must stay locked.
 7. **Frontend parity** — visitor UX here must match `talktoben-ui-angular`. Port layout, chrome, copy, and chat behavior to Angular in the same effort (paired PRs) unless Notes defer it. Cross-frontend e2e is necessary but not sufficient for paths the suite does not assert.
-8. **Under the Hood / chrome layout** — change Next and Angular together. Pixel parity uses a **2px** tolerance and runs on **desktop and phone**. A spacing tweak that fixes one viewport can break the other. Do not share CSS selectors across unrelated hood blocks (for example intro paragraph gaps must not also change Extras). Angular already uses `calc(... - Npx)` comments where Geist/line boxes diverge from Next — prefer that pattern over guessing opposite fixes.
+8. **Under the Hood / chrome layout** — change Next and Angular together. Pixel parity uses a **4px** tolerance (`e2e/pixel-tolerance.ts`) and runs on **desktop and phone**. A spacing tweak that fixes one viewport can break the other. Do not share CSS selectors across unrelated hood blocks (for example intro paragraph gaps must not also change Extras). Angular already uses `calc(... - Npx)` comments where Geist/line boxes diverge from Next — prefer that pattern over guessing opposite fixes.
 
 ## Local checks
 
@@ -32,6 +32,7 @@ pnpm typecheck
 pnpm test:coverage
 pnpm exec playwright install chromium
 pnpm test:e2e
+pnpm test:e2e:a11y
 $env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:8080"; pnpm build
 ```
 
