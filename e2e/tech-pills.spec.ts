@@ -2,10 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("Technology Overview pills explain TalkToBen usage on hover", async ({ page }) => {
   await page.goto("/#under-the-hood");
-  const hood = page.locator("[data-region='hood-tech']");
-  await expect(hood.getByRole("heading", { name: "Technology Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Technology Overview" })).toBeVisible();
 
-  const typescript = hood.getByRole("button", { name: /^TypeScript\./ });
+  const typescript = page.getByRole("button", { name: /^TypeScript\./ });
   await typescript.scrollIntoViewIfNeeded();
   await typescript.hover();
 
