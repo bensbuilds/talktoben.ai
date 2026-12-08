@@ -128,6 +128,8 @@ describe("Chat", () => {
     expect(screen.getByText("Different languages. Same contract.")).toBeInTheDocument();
     const hood = document.getElementById("under-the-hood");
     expect(hood).not.toBeNull();
+    expect(within(hood!).getAllByText("Active", { exact: true })).toHaveLength(2);
+    expect(within(hood!).getAllByText("Switch", { exact: true })).toHaveLength(2);
     expect(within(hood!).getByRole("button", { name: /click here/i })).toBeInTheDocument();
     expect(within(hood!).getByRole("link", { name: /^whoisben\.dev$/i })).toHaveAttribute(
       "href",

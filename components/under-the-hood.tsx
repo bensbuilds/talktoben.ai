@@ -499,6 +499,10 @@ function DiagramCard({
         <span className="absolute top-1.5 right-1.5 rounded bg-brand/15 px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-brand uppercase">
           Active
         </span>
+      ) : href ? (
+        <span className="absolute top-1.5 right-1.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase">
+          Switch
+        </span>
       ) : null}
 
       {href ? (
