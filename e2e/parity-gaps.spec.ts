@@ -70,6 +70,8 @@ test("keeps Under the Hood section structure across frontends", async ({ page })
   await page.goto("/#under-the-hood");
   const hood = page.locator("#under-the-hood");
 
+  await expect(hood.getByRole("heading", { name: "Why I built TalkToBen" })).toBeVisible();
+  await expect(hood.getByRole("heading", { name: "How TalkToBen works" })).toBeVisible();
   await expect(hood.locator("figcaption", { hasText: "Architecture" })).toBeVisible();
   await expect(hood.getByRole("heading", { name: "Technology Overview" })).toBeVisible();
   await expect(hood.getByRole("heading", { name: "How I Build" })).toBeVisible();

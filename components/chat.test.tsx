@@ -110,6 +110,14 @@ describe("Chat", () => {
       "href",
       "http://localhost:4200/",
     );
+    expect(screen.getByRole("heading", { name: "Why I built TalkToBen" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/I built TalkToBen\.ai to make my résumé interactive/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "How TalkToBen works" })).toBeInTheDocument();
+    expect(screen.getByText(/prompt grounding, not RAG/)).toBeInTheDocument();
+    expect(screen.getByText(/JSONL log/)).toBeInTheDocument();
+    expect(screen.getByText(/send that question to the real Ben with Ask Ben/)).toBeInTheDocument();
     expect(screen.getAllByText("Shared OpenAPI Contract").length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(/OpenAPI is the shared contract — runtime traffic does not hop through it/),
