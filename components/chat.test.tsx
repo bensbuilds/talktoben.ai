@@ -135,8 +135,12 @@ describe("Chat", () => {
     expect(screen.getByText("Dev tools")).toBeInTheDocument();
     expect(screen.getByText("talktoben.ai embed")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
+    // Titles only. The cross-frontend browser test compares the practice paragraphs.
+    expect(screen.getByRole("heading", { name: "Learning by building" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AI-assisted development" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Testing and verification" })).toBeInTheDocument();
     expect(
-      screen.getByText(/I use Terraform to define long-lived AWS resources/),
+      screen.getByRole("heading", { name: "Build and deployment automation" }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /talktoben-infra/i })[0]).toHaveAttribute(
       "href",
