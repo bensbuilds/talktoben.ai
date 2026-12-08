@@ -789,6 +789,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
 
         {/* Fixed type scale matches Angular (no sm: bumps on intro / figure lead). */}
         <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground">
+          <h3 className={HOOD_HEADING}>How TalkToBen works</h3>
           <p>
             I built TalkToBen.ai to make my résumé interactive. You can ask about my work, dig into
             the projects that interest you, and get answers grounded in my experience. I used the
