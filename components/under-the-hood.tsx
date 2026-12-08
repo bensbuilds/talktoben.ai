@@ -107,6 +107,7 @@ function githubRepo(name: string): GithubRepo {
 const UI_REPO = githubRepo("talktoben.ai");
 const ANGULAR_REPO = githubRepo("talktoben-ui-angular");
 const OPENAPI_REPO = githubRepo("talktoben-openapi");
+const INFRA_REPO = githubRepo("talktoben-infra");
 const API_REPOS: Record<ApiBackend, GithubRepo> = {
   go: githubRepo("talktoben-api-go"),
   python: githubRepo("talktoben-api-python"),
@@ -118,6 +119,7 @@ const SOURCE_REPOS: SourceRepo[] = [
   { label: "Go Backend", repo: API_REPOS.go },
   { label: "Python / FastAPI Backend", repo: API_REPOS.python },
   { label: "Shared OpenAPI Contract", repo: OPENAPI_REPO },
+  { label: "AWS Infrastructure", repo: INFRA_REPO },
 ];
 
 const TECH_GROUPS: TechGroup[] = [
@@ -699,6 +701,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
             The Next.js frontend and both backend APIs deploy independently on AWS ECS Express Mode.
             Angular gets its own static CloudFront deployment, while knowledge updates follow a
             separate publishing pipeline.
+          </p>
+          <p className="mt-2">
+            Terraform defines the long-lived AWS resources, and GitHub Actions still ships the
+            images and knowledge.
           </p>
           <p className="mt-2">Even my digital twin has a CI/CD pipeline.</p>
           <p className="mt-2">Apparently, neither of us gets to skip the tests.</p>
