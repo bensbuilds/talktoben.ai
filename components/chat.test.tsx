@@ -135,7 +135,9 @@ describe("Chat", () => {
     expect(screen.getByText("Dev tools")).toBeInTheDocument();
     expect(screen.getByText("talktoben.ai embed")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
-    expect(screen.getByText(/Terraform defines the long-lived AWS resources/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/I use Terraform to define long-lived AWS resources/),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /talktoben-infra/i })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-infra",
