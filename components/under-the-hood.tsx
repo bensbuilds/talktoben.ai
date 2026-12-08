@@ -871,10 +871,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
 
         <div className="mt-10 max-w-3xl border-t border-border/80 pt-8">
           <h3 className={HOOD_HEADING}>Extras</h3>
-          <p className={`mt-1 ${HOOD_SUBHEADING}`}>Dev tools</p>
-          <div className="mt-4 space-y-5 text-sm leading-7 text-muted-foreground">
+          <div className="mt-4 space-y-5">
             <div>
-              <p>
+              <p className={HOOD_SUBHEADING}>Dev tools</p>
+              <p className="mt-1.5 text-sm leading-7 text-muted-foreground">
                 There&apos;s a hidden developer panel for switching backends, testing
                 audience-specific experiences, and inspecting API behavior. Press{" "}
                 <span className="font-mono text-xs text-foreground/80">Ctrl+Alt+D</span> (Mac:{" "}
@@ -890,7 +890,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               </p>
             </div>
             <div>
-              <p>
+              <p className={HOOD_SUBHEADING}>talktoben.ai embed</p>
+              <p className="mt-1.5 text-sm leading-7 text-muted-foreground">
                 The{" "}
                 <a
                   href="/embed"
@@ -908,18 +909,12 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                 </a>
                 .
               </p>
-              <p className="mt-2">Because apparently one website wasn&apos;t enough.</p>
             </div>
           </div>
         </div>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
           <h3 className={HOOD_HEADING}>Explore the Source</h3>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
-            Five public repositories, two frontends, two backends, and one shared contract. Feel
-            free to explore the architecture, compare implementations, or find out how many times
-            I&apos;ve changed my mind.
-          </p>
           <ul className="mt-5 grid gap-2 sm:grid-cols-2">
             {SOURCE_REPOS.map(({ label, repo }) => (
               <li key={repo.name}>
