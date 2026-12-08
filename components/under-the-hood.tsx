@@ -880,6 +880,14 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8" data-region="hood-tech">
           <h3 className={HOOD_HEADING}>Technology Overview</h3>
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">
+            <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
+              Hover over a label for how TalkToBen uses it.
+            </span>
+            <span className="inline [@media(hover:hover)_and_(pointer:fine)]:hidden">
+              Tap a label for how TalkToBen uses it.
+            </span>
+          </p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {TECH_GROUPS.map((group) => (
               <div key={group.title}>
