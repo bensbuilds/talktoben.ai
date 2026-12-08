@@ -118,9 +118,10 @@ describe("Chat", () => {
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Extras" })).toBeInTheDocument();
+    expect(screen.getByText("Dev tools")).toBeInTheDocument();
+    expect(screen.getByText("talktoben.ai embed")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
     expect(screen.getAllByText("Why I chose this").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Five public repositories/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /talktoben-ui-angular/i })[0]).toHaveAttribute(
       "href",
       "https://github.com/bensbuilds/talktoben-ui-angular",
