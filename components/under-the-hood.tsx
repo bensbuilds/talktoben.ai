@@ -12,6 +12,7 @@ import {
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 
 import { openDevtoolsPanel } from "@/components/devtools-panel";
+import { TechPill, type TechItem } from "@/components/tech-pill";
 import { subscribeThemeListeners } from "@/components/theme-bridge";
 import { withExperienceParams } from "@/lib/experience-url";
 import { hrefForAngularTwin, hrefForBackend, hrefWithHashAndUpdates } from "@/lib/devtools";
@@ -54,8 +55,12 @@ type GithubRepo = {
 
 type TechGroup = {
   title: string;
-  items: string[];
+  items: TechItem[];
 };
+
+function tech(label: string, summary: string): TechItem {
+  return { label, summary };
+}
 
 type DiagramLogo = "next" | "angular" | "go" | "python" | "openai" | "aws";
 
@@ -125,48 +130,93 @@ const SOURCE_REPOS: SourceRepo[] = [
 const TECH_GROUPS: TechGroup[] = [
   {
     title: "Frontend",
-    items: ["Next.js", "React 19", "Angular", "TypeScript"],
+    items: [
+      tech(
+        "Next.js",
+        "Default chat UI at talktoben.ai — React Server Components plus the client transcript.",
+      ),
+      tech(
+        "React 19",
+        "UI library for the Next.js frontend, including the streaming chat surface.",
+      ),
+      tech("Angular", "Twin chat UI at angular.talktoben.ai, kept in visitor UX parity with Next."),
+      tech(
+        "TypeScript",
+        "Shared language across both frontends and the generated OpenAPI client types.",
+      ),
+    ],
   },
   {
     title: "Backend & APIs",
-    items: ["Go", "Python", "FastAPI", "OpenAPI", "REST", "SSE"],
+    items: [
+      tech("Go", "Reference HTTP API for profile, chat SSE, and Ask Ben."),
+      tech("Python", "Twin API that implements the same OpenAPI contract as the Go service."),
+      tech("FastAPI", "Framework behind the Python API twin."),
+      tech("OpenAPI", "Shared contract that keeps Go, Python, and both UIs aligned."),
+      tech("REST", "Profile and Ask Ben use ordinary JSON HTTP endpoints."),
+      tech("SSE", "Chat streams assistant tokens to the browser over Server-Sent Events."),
+    ],
   },
   {
     title: "AI & Knowledge",
-    items: ["OpenAI", "Prompt Grounding", "Markdown", "JSON"],
+    items: [
+      tech("OpenAI", "Generates grounded replies from Ben's private knowledge store."),
+      tech(
+        "Prompt Grounding",
+        "Injects profile and knowledge into prompts so answers stay on-brand.",
+      ),
+      tech(
+        "Markdown",
+        "Knowledge files and assistant replies are authored and rendered as Markdown.",
+      ),
+      tech("JSON", "Profile payloads, audience overlays, and API request/response bodies."),
+    ],
   },
   {
     title: "Cloud & Infrastructure",
     items: [
-      "AWS",
-      "Terraform",
-      "ECS Express Mode",
-      "ECR",
-      "S3",
-      "Docker",
-      "CloudFront",
-      "Route 53",
-      "ACM",
-      "Secrets Manager",
+      tech(
+        "AWS",
+        "Hosts compute, storage, CDN, DNS, certificates, and secrets for the live stack.",
+      ),
+      tech("Terraform", "Provisions long-lived AWS resources in talktoben-infra."),
+      tech("ECS Express Mode", "Runs the Next.js UI and both API containers."),
+      tech("ECR", "Stores Docker images for UI and API deploys."),
+      tech("S3", "Holds private knowledge content the APIs reload on revision."),
+      tech("Docker", "Packages the Next UI and API services for ECS."),
+      tech("CloudFront", "CDN for the Angular static site and custom-domain edge delivery."),
+      tech("Route 53", "DNS for talktoben.ai and related hosts."),
+      tech("ACM", "TLS certificates for HTTPS on the custom domains."),
+      tech("Secrets Manager", "Holds runtime secrets such as the OpenAI API key."),
     ],
   },
   {
     title: "Testing & Quality",
     items: [
-      "Vitest",
-      "Playwright",
-      "pytest",
-      "Go Testing",
-      "Schemathesis",
-      "Ruff",
-      "ESLint",
-      "Biome",
-      "Prettier",
+      tech("Vitest", "Unit and coverage tests for the Next.js UI helpers and components."),
+      tech("Playwright", "Cross-frontend browser tests for layout, appearance, and chat."),
+      tech("pytest", "Python API test suite with coverage gates."),
+      tech("Go Testing", "Go API unit and integration tests with coverage gates."),
+      tech("Schemathesis", "Property-based checks against the shared OpenAPI contract."),
+      tech("Ruff", "Lint and format the Python API."),
+      tech("ESLint", "Lint the Next.js UI."),
+      tech("Biome", "Format the Next.js UI (and related static checks)."),
+      tech("Prettier", "Format the Angular UI."),
     ],
   },
   {
     title: "Development & CI/CD",
-    items: ["Cursor", "Skills Files", "GitHub", "GitHub Actions", "pnpm", "uv"],
+    items: [
+      tech("Cursor", "AI coding partner used to explore, write, refactor, and ship the stack."),
+      tech(
+        "Skills Files",
+        "Repo-specific agent guidance for conventions, privacy, and quality bars.",
+      ),
+      tech("GitHub", "Source control for the public TalkToBen portfolio repos."),
+      tech("GitHub Actions", "CI, image builds, and deploy pipelines on merge to main."),
+      tech("pnpm", "Package manager for the Next.js and Angular UIs."),
+      tech("uv", "Python tooling and dependency management for the FastAPI twin."),
+    ],
   },
 ];
 
@@ -822,11 +872,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                 <p className={HOOD_SUBHEADING}>{group.title}</p>
                 <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={group.title}>
                   {group.items.map((item) => (
-                    <li
-                      key={item}
-                      className="rounded-md border border-border/80 bg-background/50 px-2 py-0.5 text-xs leading-4 text-muted-foreground"
-                    >
-                      {item}
+                    <li key={item.label} className="list-none">
+                      <TechPill label={item.label} summary={item.summary} />
                     </li>
                   ))}
                 </ul>

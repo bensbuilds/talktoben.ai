@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Standalone output for the ECS Express container image.
   output: "standalone",
+  // Local previews often use 127.0.0.1 while `next dev` defaults to localhost.
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   // `next dev` locks this directory. The browser suite sets NEXT_DIST_DIR so it
   // can run beside an already-open dev server.
   distDir: process.env.NEXT_DIST_DIR || ".next",
