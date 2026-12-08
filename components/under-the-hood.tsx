@@ -712,76 +712,49 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
       title: "Learning by building",
       icon: Layers,
       body: (
-        <>
-          <p>
-            Why build another throwaway demo every time I want to learn a new language or framework?
-          </p>
-          <p className="mt-2">
-            I&apos;d rather build the same real application in different ways, compare the
-            tradeoffs, and learn what each technology brings to the table.
-          </p>
-          <p className="mt-2">
-            Same Ben. Different stacks. Occasionally different opinions about which one I like
-            better.
-          </p>
-        </>
+        <p>
+          I built the TalkToBen chat interface in Next.js and Angular and implemented its API in Go
+          and Python. The project gave me hands-on experience with languages and frameworks I&apos;d
+          used less, along with new tools for testing, deployment, and infrastructure.
+        </p>
       ),
     },
     {
       title: "AI-assisted development",
       icon: Sparkles,
       body: (
-        <>
-          <p>
-            Cursor is my coding partner. I use it to explore ideas, write code, refactor, generate
-            tests, and work through architectural decisions.
-          </p>
-          <p className="mt-2">
-            Repository-specific skills files help establish consistent conventions, testing
-            expectations, and architectural boundaries across projects.
-          </p>
-          <p className="mt-2">
-            AI helps me move faster. Understanding the code and making the engineering decisions are
-            still my responsibility.
-          </p>
-          <p className="mt-2">
-            And yes, I&apos;m using AI to help build an AI version of myself. Very meta.
-          </p>
-        </>
+        <p>
+          I direct the implementation in Cursor, which generates and revises the code and tests. I
+          used Cursor with the GitHub CLI to open pull requests and set up GitHub Actions workflows,
+          and with the AWS CLI to provision and configure the infrastructure. Repository-specific
+          skills files guide Cursor on coding conventions, testing expectations, and architectural
+          boundaries. I make the design decisions and review the changes.
+        </p>
       ),
     },
     {
-      title: "Trust, but verify",
+      title: "Testing and verification",
       icon: ShieldCheck,
       body: (
-        <>
-          <p>I like AI-assisted coding. I also like knowing the code actually works.</p>
-          <p className="mt-2">
-            Automated tests, browser testing, accessibility checks, code quality tools, and OpenAPI
-            contract validation help keep the different implementations reliable and compatible.
-          </p>
-          <p className="mt-2">AI can write code. Tests keep it honest.</p>
-        </>
+        <p>
+          I use unit and integration tests to check behavior, with coverage gates on both APIs.
+          Schemathesis checks both APIs against the shared OpenAPI contract, and Playwright checks
+          layout and chat behavior across both frontends. I also run accessibility checks on the
+          chat interface.
+        </p>
       ),
     },
     {
-      title: "Automate the boring stuff",
+      title: "Build and deployment automation",
       icon: Workflow,
       body: (
-        <>
-          <p>GitHub Actions handles continuous integration, testing, builds, and deployments.</p>
-          <p className="mt-2">
-            The Next.js frontend and both backend APIs deploy independently on AWS ECS Express Mode.
-            Angular gets its own static CloudFront deployment, while knowledge updates follow a
-            separate publishing pipeline.
-          </p>
-          <p className="mt-2">
-            Terraform defines the long-lived AWS resources, and GitHub Actions still ships the
-            images and knowledge.
-          </p>
-          <p className="mt-2">Even my digital twin has a CI/CD pipeline.</p>
-          <p className="mt-2">Apparently, neither of us gets to skip the tests.</p>
-        </>
+        <p>
+          I use Terraform to define long-lived AWS resources and GitHub Actions to run tests, build
+          the apps, and deploy each implementation independently. The Next.js frontend and both APIs
+          run in containers on AWS ECS Express Mode, while CloudFront serves the Angular frontend as
+          a static site. A separate pipeline publishes knowledge updates to S3, so I can update the
+          chat&apos;s source material without redeploying the app.
+        </p>
       ),
     },
   ];
