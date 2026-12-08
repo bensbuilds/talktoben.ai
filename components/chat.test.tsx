@@ -135,12 +135,31 @@ describe("Chat", () => {
     expect(screen.getByText("Dev tools")).toBeInTheDocument();
     expect(screen.getByText("talktoben.ai embed")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
-    // Titles only. The cross-frontend browser test compares the practice paragraphs.
     expect(screen.getByRole("heading", { name: "Learning by building" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "I built the TalkToBen chat interface in Next.js and Angular and implemented its API in Go and Python. The project gave me hands-on experience with languages and frameworks I'd used less, along with new tools for testing, deployment, and infrastructure.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "AI-assisted development" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "I direct the implementation in Cursor, which generates and revises the code and tests. I used Cursor with the GitHub CLI to open pull requests and set up GitHub Actions workflows, and with the AWS CLI to provision and configure the infrastructure. Repository-specific skills files guide Cursor on coding conventions, testing expectations, and architectural boundaries. I make the design decisions and review the changes.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Testing and verification" })).toBeInTheDocument();
     expect(
+      screen.getByText(
+        "I use unit and integration tests to check behavior, with coverage gates on both APIs. Schemathesis checks both APIs against the shared OpenAPI contract, and Playwright checks layout and chat behavior across both frontends. I also run accessibility checks on the chat interface.",
+      ),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("heading", { name: "Build and deployment automation" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "I use Terraform to define long-lived AWS resources and GitHub Actions to run tests, build the apps, and deploy each implementation independently. The Next.js frontend and both APIs run in containers on AWS ECS Express Mode, while CloudFront serves the Angular frontend as a static site. A separate pipeline publishes knowledge updates to S3, so I can update the chat's source material without redeploying the app.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /talktoben-infra/i })[0]).toHaveAttribute(
       "href",
