@@ -210,7 +210,7 @@ function StackOption({
       className={`relative flex min-w-0 flex-1 flex-col items-start rounded-xl border px-3 py-2.5 text-left transition-colors ${stateClass} ${disabledClass}`}
     >
       <span
-        className={`absolute top-1.5 right-1.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide uppercase ${
+        className={`absolute top-2.5 right-2.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide uppercase ${
           active ? "bg-brand/15 text-brand" : "text-muted-foreground"
         }`}
       >
