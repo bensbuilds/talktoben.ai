@@ -116,9 +116,7 @@ describe("Chat", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
-    expect(
-      screen.getByText("Hover over a label for how TalkToBen uses it."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Hover over a label for how TalkToBen uses it.")).toBeInTheDocument();
     expect(screen.getByText("Tap a label for how TalkToBen uses it.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
