@@ -32,6 +32,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /accessibility\.axe\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // CI runs this project with continue-on-error (report-only).
+      name: "a11y",
+      testMatch: /accessibility\.axe\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
   ],

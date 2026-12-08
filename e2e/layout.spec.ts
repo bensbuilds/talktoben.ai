@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser";
 import contract from "./fixture-profile.json";
+import { PIXEL_TOLERANCE } from "./pixel-tolerance";
 
 /** Next.js is the reference. PLAYWRIGHT_BASE_URL is the other frontend. */
 const referenceOrigin = "http://127.0.0.1:3100";
@@ -8,11 +9,6 @@ const candidateOrigin = process.env.PLAYWRIGHT_BASE_URL ?? referenceOrigin;
 
 type Box = { x: number; y: number; width: number; height: number };
 
-/**
- * Geist rounds the short résumé labels differently in the two frontends.
- * A layout shift is larger than this.
- */
-const PIXEL_TOLERANCE = 2;
 type Region = { name: string; hidden: boolean; box: Box | null };
 
 /**

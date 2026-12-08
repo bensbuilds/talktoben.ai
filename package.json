@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:a11y": "playwright test --project=a11y",
+    "test:e2e:all": "playwright test",
     "openapi:generate": "openapi-typescript https://raw.githubusercontent.com/bensbuilds/talktoben-openapi/main/openapi.yaml -o types/openapi.d.ts && biome format --write types/openapi.d.ts"
   },
   "dependencies": {

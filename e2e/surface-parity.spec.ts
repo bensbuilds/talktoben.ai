@@ -1,15 +1,10 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser";
+import { PIXEL_TOLERANCE } from "./pixel-tolerance";
 
 /** Next.js is the reference. PLAYWRIGHT_BASE_URL is the other frontend. */
 const referenceOrigin = "http://127.0.0.1:3100";
 const candidateOrigin = process.env.PLAYWRIGHT_BASE_URL ?? referenceOrigin;
-
-/**
- * Geist rounds short labels differently in the two frontends.
- * A layout shift is larger than this.
- */
-const PIXEL_TOLERANCE = 2;
 
 const HOOD_REGIONS = [
   "hood-diagram",
