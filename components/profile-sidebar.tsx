@@ -225,7 +225,7 @@ export function ProfileSidebar({
             data-region="portrait"
             className={cn(
               "portrait-frame relative overflow-hidden bg-muted",
-              rail ? "mx-auto w-[88%] rounded-full" : "rounded-xl",
+              rail ? "mx-auto w-[72%] rounded-full lg:w-[88%]" : "rounded-xl",
             )}
           >
             {profile.photoUrl ? (
