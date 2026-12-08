@@ -112,6 +112,7 @@ function githubRepo(name: string): GithubRepo {
 const UI_REPO = githubRepo("talktoben.ai");
 const ANGULAR_REPO = githubRepo("talktoben-ui-angular");
 const OPENAPI_REPO = githubRepo("talktoben-openapi");
+const API_REFERENCE_URL = "https://docs.talktoben.ai";
 const INFRA_REPO = githubRepo("talktoben-infra");
 const API_REPOS: Record<ApiBackend, GithubRepo> = {
   go: githubRepo("talktoben-api-go"),
@@ -629,16 +630,27 @@ function OpenApiContractLane() {
         <p className="text-[0.7rem] leading-5 text-muted-foreground">
           A shared API specification keeps every implementation compatible.
         </p>
-        <a
-          href={OPENAPI_REPO.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-0.5 inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
-        >
-          <GitHubMark className="size-3" />
-          {OPENAPI_REPO.name}
-          <ExternalLink className="size-2.5 opacity-70" aria-hidden />
-        </a>
+        <div className="mt-0.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <a
+            href={OPENAPI_REPO.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
+          >
+            <GitHubMark className="size-3" />
+            {OPENAPI_REPO.name}
+            <ExternalLink className="size-2.5 opacity-70" aria-hidden />
+          </a>
+          <a
+            href={API_REFERENCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
+          >
+            API reference
+            <ExternalLink className="size-2.5 opacity-70" aria-hidden />
+          </a>
+        </div>
         <details className="group mt-1.5 w-full border-t border-border/50 pt-1.5 text-left">
           <summary className="flex cursor-pointer list-none items-center justify-center gap-1 text-[0.7rem] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
             <ChevronDown

@@ -196,6 +196,10 @@ describe("Chat", () => {
       "href",
       "https://github.com/bensbuilds/talktoben-openapi",
     );
+    expect(screen.getByRole("link", { name: /^API reference$/i })).toHaveAttribute(
+      "href",
+      "https://docs.talktoben.ai",
+    );
     expect(screen.getAllByRole("link", { name: /talktoben-api-python/i })[0]).toHaveAttribute(
       "rel",
       "noopener noreferrer",
