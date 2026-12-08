@@ -133,7 +133,7 @@ describe("Chat", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Extras" })).toBeInTheDocument();
     expect(screen.getByText("Dev tools")).toBeInTheDocument();
-    expect(screen.getByText("talktoben.ai embed")).toBeInTheDocument();
+    expect(screen.getByText("TalkToBen embed")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Learning by building" })).toBeInTheDocument();
     expect(
