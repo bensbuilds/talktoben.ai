@@ -40,6 +40,8 @@ Express replaces tasks one at a time, so two images can serve traffic together f
 
 ## Custom domain (ECS Express + Route 53)
 
+Prefer [`talktoben-infra`](https://github.com/bensbuilds/talktoben-infra) for DNS records and ALB custom-domain overlays (listener cert / host-header rules). This checklist is for operators; the CLI cutover doc is emergency/historical.
+
 DNS for `talktoben.ai` is a Route 53 hosted zone. The Express ALB serves:
 
 - `talktoben.ai` / `python.talktoben.ai` → web target group
