@@ -788,15 +788,37 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         {/* Fixed type scale matches Angular (no sm: bumps on intro / figure lead). */}
-        <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted-foreground">
-          <h3 className={HOOD_HEADING}>How TalkToBen works</h3>
-          <p>
+        <div className="max-w-3xl text-sm leading-7 text-muted-foreground">
+          <h3 className={HOOD_HEADING}>Why I built TalkToBen</h3>
+          <p className="mt-3">
             I built TalkToBen.ai to make my résumé interactive. You can ask about my work, dig into
             the projects that interest you, and get answers grounded in my experience. I used the
             project to get hands-on with languages and frameworks I had less experience with,
             compare their tradeoffs across different versions of the app, and learn what it takes to
             ship and maintain an AI-powered app.
           </p>
+          <h3 className={`${HOOD_HEADING} mt-5`}>How TalkToBen works</h3>
+          <div className="mt-3 space-y-3">
+            <p>
+              TalkToBen streams answers about my experience from a private curated knowledge store —
+              not a live conversation with me. It&apos;s one product with multiple implementations:
+              either frontend (Next.js or Angular) can talk to either backend (Go or Python) over the
+              same OpenAPI contract. The browser keeps the full session transcript and posts each
+              turn straight to the API over Server-Sent Events (no Next.js chat proxy); credentials
+              stay server-side.
+            </p>
+            <p>
+              Approved Markdown and profile JSON load from S3 into the API&apos;s memory and reload
+              when the content sync publishes a new revision (usually within about a minute), so
+              edits go live without a redeploy. Each turn builds the system prompt from those notes —
+              prompt grounding, not RAG. The API appends only the latest question to a JSONL log and
+              does not keep a transcript database. Optional{" "}
+              <span className="font-mono text-xs text-foreground/80">?for=</span> audience overlays
+              tailor the chat for a company or role by re-ranking approved facts only. If a topic is
+              not covered, the assistant says so instead of inventing details, and you can send that
+              question to the real Ben with Ask Ben.
+            </p>
+          </div>
         </div>
 
         <figure className="mt-8 max-w-3xl" aria-label="TalkToBen architecture">
