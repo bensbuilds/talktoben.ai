@@ -21,6 +21,14 @@ import { resolveActiveTheme, type Theme } from "@/lib/theme";
 const HOOD_HASH = "under-the-hood";
 const SSR_PAGE_HREF = "https://talktoben.ai/";
 
+/** Shared with Angular `.hood-heading` — Architecture + section titles. */
+const HOOD_HEADING = "text-base font-semibold text-foreground";
+/** Shared with Angular `.hood-subheading` — tech groups + How I Build titles. */
+const HOOD_SUBHEADING = "text-sm font-medium text-foreground";
+/** Diagram lane chrome only — not a section heading. */
+const HOOD_LANE_LABEL =
+  "text-[0.65rem] font-medium tracking-[0.16em] text-muted-foreground uppercase";
+
 function subscribeToLocation(onStoreChange: () => void): () => void {
   window.addEventListener("popstate", onStoreChange);
   return () => window.removeEventListener("popstate", onStoreChange);
@@ -534,11 +542,7 @@ function DiagramCard({
 function DiagramLane({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      {label ? (
-        <p className="text-[0.65rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">
-          {label}
-        </p>
-      ) : null}
+      {label ? <p className={HOOD_LANE_LABEL}>{label}</p> : null}
       <div className="grid gap-2 sm:grid-cols-2">{children}</div>
     </div>
   );
@@ -722,9 +726,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         <figure className="mt-8 max-w-3xl" aria-label="TalkToBen architecture">
-          <figcaption className="mb-3 text-[0.65rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-            Architecture
-          </figcaption>
+          <figcaption className={`mb-3 ${HOOD_HEADING}`}>Architecture</figcaption>
 
           <div className="mb-4 max-w-2xl">
             <p className="text-sm leading-7 text-muted-foreground">
@@ -817,11 +819,11 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </figure>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
-          <h3 className="text-base font-semibold text-foreground">Technology Overview</h3>
+          <h3 className={HOOD_HEADING}>Technology Overview</h3>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {TECH_GROUPS.map((group) => (
               <div key={group.title}>
-                <p className="text-sm font-medium text-foreground">{group.title}</p>
+                <p className={HOOD_SUBHEADING}>{group.title}</p>
                 <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={group.title}>
                   {group.items.map((item) => (
                     <li
@@ -838,7 +840,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
-          <h3 className="text-base font-semibold tracking-tight text-foreground">How I Build</h3>
+          <h3 className={HOOD_HEADING}>How I Build</h3>
           <ul className="mt-6 grid gap-6 sm:grid-cols-2">
             {buildPractices.map((practice) => {
               const Icon = practice.icon;
@@ -851,7 +853,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                       strokeWidth={1.75}
                     />
                     <div>
-                      <h4 className="text-sm font-medium text-foreground">{practice.title}</h4>
+                      <h4 className={HOOD_SUBHEADING}>{practice.title}</h4>
                       <div className="mt-1.5 text-sm leading-7 text-muted-foreground">
                         {practice.body}
                       </div>
@@ -864,10 +866,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         <div className="mt-10 max-w-3xl border-t border-border/80 pt-8">
-          <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-            Extras
-          </h3>
-          <p className="mt-1 text-sm font-medium text-foreground">Dev tools</p>
+          <h3 className={HOOD_HEADING}>Extras</h3>
+          <p className={`mt-1 ${HOOD_SUBHEADING}`}>Dev tools</p>
           <div className="mt-4 space-y-5 text-sm leading-7 text-muted-foreground">
             <div>
               <p>
@@ -910,9 +910,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         </div>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">
-          <h3 className="text-base font-semibold tracking-tight text-foreground">
-            Explore the Source
-          </h3>
+          <h3 className={HOOD_HEADING}>Explore the Source</h3>
           <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
             Five public repositories, two frontends, two backends, and one shared contract. Feel
             free to explore the architecture, compare implementations, or find out how many times
