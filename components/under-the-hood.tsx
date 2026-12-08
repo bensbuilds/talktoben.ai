@@ -738,14 +738,6 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
         <figure className="mt-8 max-w-3xl" aria-label="TalkToBen architecture">
           <figcaption className={`mb-3 ${HOOD_HEADING}`}>Architecture</figcaption>
 
-          <div className="mb-4 max-w-2xl">
-            <p className="text-sm leading-7 text-muted-foreground">
-              One application, multiple implementations, and an excuse to keep learning new
-              technologies. Here&apos;s what&apos;s powering the conversation you&apos;re having
-              right now.
-            </p>
-          </div>
-
           <div className="space-y-2 rounded-2xl border border-border/80 bg-muted/20 p-3 sm:p-4">
             <DiagramLane label="Frontend Implementations">
               <DiagramCard
@@ -820,12 +812,6 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               Hosted on AWS · Independently deployed services
             </p>
           </div>
-
-          <p className="mt-3 max-w-2xl text-[0.7rem] leading-5 text-muted-foreground">
-            Conceptual architecture — OpenAPI defines the contract, rather than acting as a runtime
-            service. Chat traffic follows the side rails around the specification. Knowledge loads
-            from S3 into API memory on content revisions, separately from each chat request.
-          </p>
         </figure>
 
         <div className="mt-10 max-w-4xl border-t border-border/80 pt-8">

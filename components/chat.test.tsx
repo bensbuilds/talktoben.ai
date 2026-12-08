@@ -110,10 +110,9 @@ describe("Chat", () => {
       "href",
       "http://localhost:4200/",
     );
-    expect(screen.getByText(/One application, multiple implementations/)).toBeInTheDocument();
     expect(screen.getAllByText("Shared OpenAPI Contract").length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText(/OpenAPI defines the contract, rather than acting as a runtime/),
+      screen.getByText(/OpenAPI is the shared contract — runtime traffic does not hop through it/),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
