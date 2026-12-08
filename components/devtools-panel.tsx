@@ -144,9 +144,13 @@ function DevtoolsSheet({ onClose }: { onClose: () => void }) {
   return (
     <aside
       aria-label="Developer tools"
+      data-region="devtools-panel"
       className="fixed inset-0 z-[80] flex flex-col bg-popover text-popover-foreground shadow-2xl sm:inset-y-0 sm:left-auto sm:w-full sm:max-w-md sm:border-l sm:border-border"
     >
-      <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+      <header
+        data-region="devtools-header"
+        className="flex items-start justify-between gap-3 border-b border-border px-4 py-3"
+      >
         <div>
           <h2 className="text-sm font-semibold">Developer tools</h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -238,7 +242,7 @@ function StackSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   }
 
   return (
-    <section aria-labelledby="devtools-stack">
+    <section aria-labelledby="devtools-stack" data-region="devtools-stack">
       <h3
         id="devtools-stack"
         className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase"
@@ -346,7 +350,7 @@ function AudienceSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   }
 
   return (
-    <section aria-labelledby="devtools-audience">
+    <section aria-labelledby="devtools-audience" data-region="devtools-audience">
       <h3
         id="devtools-audience"
         className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase"
@@ -477,7 +481,7 @@ function ProbeSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   }
 
   return (
-    <section aria-labelledby="devtools-api">
+    <section aria-labelledby="devtools-api" data-region="devtools-api">
       <h3
         id="devtools-api"
         className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase"
@@ -597,7 +601,7 @@ function SourceSection({ backend, uiFrontend }: { backend: ApiBackend; uiFronten
   const uiHref = uiFrontend === "angular" ? REPOS.angular : REPOS.ui;
   const uiName = uiFrontend === "angular" ? "talktoben-ui-angular" : "talktoben.ai";
   return (
-    <section aria-labelledby="devtools-source">
+    <section aria-labelledby="devtools-source" data-region="devtools-source">
       <h3
         id="devtools-source"
         className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase"
