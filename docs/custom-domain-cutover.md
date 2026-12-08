@@ -1,5 +1,7 @@
 # Custom domain cutover — `talktoben.ai`
 
+Long-lived ALB custom-domain overlays (listener certificate + host-header rules / www redirect) are managed in [`talktoben-infra`](https://github.com/bensbuilds/talktoben-infra) (`live/prod/alb_custom_domain.tf`). Prefer Terraform for changes; keep this checklist for historical cutover and emergency CLI.
+
 Run this when public DNS for `talktoben.ai` shows the Route 53 nameservers (not `dns1/dns2.registrar-servers.com`) and ACM is **ISSUED**.
 
 | Resource | Value |
