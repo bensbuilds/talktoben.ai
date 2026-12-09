@@ -797,7 +797,8 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               when the content sync publishes a new revision (usually within about a minute), so
               edits go live without a redeploy. Each turn builds the system prompt from those notes
               — prompt grounding, not RAG. The API appends only the latest question to a JSONL log
-              and does not keep a transcript database. Optional{" "}
+              and does not keep a transcript database. A short-lived counter per network address
+              limits how often chat and Ask Ben can be called. It is not a transcript. Optional{" "}
               <span className="font-mono text-xs text-foreground/80">?for=</span> audience overlays
               tailor the chat for a company or role by re-ranking approved facts only. If a topic is
               not covered, the assistant says so instead of inventing details, and you can send that
