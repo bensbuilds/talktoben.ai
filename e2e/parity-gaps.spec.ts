@@ -66,6 +66,23 @@ test("smooth-scrolls Under the Hood from an in-reply link", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
 });
 
+test("keeps audience, backend, and theme on the embed link", async ({ page }) => {
+  await page.goto("/?backend=python&for=Affirm-PBA-Growth&theme=light&devtools=1");
+  const embed = page.locator("#under-the-hood").getByRole("link", {
+    name: "/embed?for=affirm-pba-growth&backend=python&theme=light",
+  });
+  await expect(embed).toHaveAttribute(
+    "href",
+    "/embed?for=affirm-pba-growth&backend=python&theme=light",
+  );
+});
+
+test("leaves the embed link bare when no embed query applies", async ({ page }) => {
+  await page.goto("/?devtools=1&frontend=angular");
+  const embed = page.locator("#under-the-hood").getByRole("link", { name: "/embed", exact: true });
+  await expect(embed).toHaveAttribute("href", "/embed");
+});
+
 test("keeps Under the Hood section structure across frontends", async ({ page }) => {
   await page.goto("/#under-the-hood");
   const hood = page.locator("#under-the-hood");

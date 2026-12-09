@@ -14,7 +14,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { openDevtoolsPanel } from "@/components/devtools-panel";
 import { TechPill, type TechItem } from "@/components/tech-pill";
 import { subscribeThemeListeners } from "@/components/theme-bridge";
-import { withExperienceParams } from "@/lib/experience-url";
+import { embedPath, withExperienceParams } from "@/lib/experience-url";
 import { hrefForAngularTwin, hrefForBackend, hrefWithHashAndUpdates } from "@/lib/devtools";
 import { normalizeAudienceId, type ApiBackend } from "@/lib/profile";
 import { resolveActiveTheme, type Theme } from "@/lib/theme";
@@ -698,6 +698,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
     backend: apiBackend,
     frontend: ACTIVE_FRONTEND,
   });
+  const embedHref = embedPath(pageSearch);
 
   useEffect(() => {
     function syncTheme() {
@@ -970,10 +971,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               <p className="mt-1.5 text-sm leading-7 text-muted-foreground">
                 The{" "}
                 <a
-                  href="/embed"
-                  className="font-mono text-xs font-medium text-brand underline-offset-2 hover:underline"
+                  href={embedHref}
+                  className="font-mono text-xs font-medium break-all text-brand underline-offset-2 hover:underline"
                 >
-                  /embed
+                  {embedHref}
                 </a>{" "}
                 route provides a standalone chat experience that can be embedded into other sites,
                 for example, my resume site,{" "}
