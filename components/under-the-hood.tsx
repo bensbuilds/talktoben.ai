@@ -1,15 +1,23 @@
 "use client";
 
 import {
-  ChevronDown,
   Code2,
   ExternalLink,
+  FileText,
   Layers,
   ShieldCheck,
   Sparkles,
   Workflow,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { openDevtoolsPanel } from "@/components/devtools-panel";
 import { TechPill, type TechItem } from "@/components/tech-pill";
@@ -64,25 +72,23 @@ function tech(label: string, summary: string): TechItem {
 
 type DiagramLogo = "next" | "angular" | "go" | "python" | "openai" | "aws";
 
-/** Column centers in the shared 200-wide connector viewBox (matches `sm:grid-cols-2`). */
-const COL = { left: 50, right: 150 } as const;
-
 /** This host’s frontend twin — Angular would set `"angular"` on its site. */
 const ACTIVE_FRONTEND: "next" | "angular" = "next";
 
-const STROKE = { muted: 1, active: 2 } as const;
+/** Which card column a route line uses. Matches the two-column diagram grid. */
+type DiagramSide = "left" | "right";
 
 type SourceRepo = {
   label: string;
   repo: GithubRepo;
 };
 
-function columnForFrontend(frontend: "next" | "angular"): number {
-  return frontend === "next" ? COL.left : COL.right;
+function sideForFrontend(frontend: "next" | "angular"): DiagramSide {
+  return frontend === "next" ? "left" : "right";
 }
 
-function columnForBackend(backend: ApiBackend): number {
-  return backend === "go" ? COL.left : COL.right;
+function sideForBackend(backend: ApiBackend): DiagramSide {
+  return backend === "go" ? "left" : "right";
 }
 
 function frontendLabel(frontend: "next" | "angular"): string {
@@ -300,79 +306,151 @@ function TechLogo({ name }: { name: DiagramLogo }) {
   }
 }
 
-type ConnectorTone = "active" | "muted" | "emphasis";
+/** Length of every short vertical leg, from a card edge or corner to the next corner or arrow tip. */
+const ROUTE_LEG = 26;
+/** Junction ring radius. The stem is this much longer so the line reaches the ring at the same length as the other legs. */
+const ROUTE_RING = 4;
+/** Arrowhead height. The stroke stops at the base so the tip is the end of the leg. */
+const ROUTE_ARROW = 7;
+/** Matches the diagram grid's `gap-2`. */
+const COLUMN_GAP = 8;
 
-function connectorClass(tone: ConnectorTone): string {
-  if (tone === "active") return "text-brand";
-  if (tone === "emphasis") return "text-foreground/70";
-  return "text-muted-foreground/45";
+/** Center of one card in the diagram's two-column grid. */
+function columnX(width: number, side: DiagramSide): number {
+  const span = (width - COLUMN_GAP) / 4;
+  return side === "left" ? span : width - span;
 }
 
-function ConnectorPath({
-  d,
-  active,
-  tone,
-  dashed,
+function arrowPoints(x: number, tipY: number): string {
+  const base = tipY - ROUTE_ARROW;
+  return `${x - 5},${base} ${x + 5},${base} ${x},${tipY}`;
+}
+
+type RouteMetrics = {
+  width: number;
+  height: number;
+  /** Same device-pixel width for every segment, including dashes and the junction ring. */
+  stroke: number;
+  /** Same device-pixel length for every short vertical leg. */
+  leg: number;
+  snapX: (css: number) => number;
+  snapY: (css: number) => number;
+};
+
+const EMPTY_ROUTE: RouteMetrics = {
+  width: 0,
+  height: 0,
+  stroke: 2,
+  leg: ROUTE_LEG,
+  snapX: (value) => value,
+  snapY: (value) => value,
+};
+
+/**
+ * A stroke that is not aligned to the screen grid gets rounded to a different width on
+ * each segment. Pick one whole number of device pixels, a bit under 2 CSS pixels, and
+ * snap every coordinate so each segment paints that same width.
+ */
+function useRouteMetrics(ref: RefObject<HTMLElement | null>): RouteMetrics {
+  const [metrics, setMetrics] = useState<RouteMetrics>(EMPTY_ROUTE);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const deviceStroke = Math.max(2, Math.round(1.5 * dpr));
+      const snap = (origin: number, css: number) => {
+        const device = (origin + css) * dpr;
+        const aligned = deviceStroke % 2 === 0 ? Math.round(device) : Math.floor(device) + 0.5;
+        return Math.round(((aligned - origin * dpr) / dpr) * 1000) / 1000;
+      };
+      setMetrics({
+        width: el.clientWidth,
+        height: el.clientHeight,
+        stroke: deviceStroke / dpr,
+        leg: Math.round(ROUTE_LEG * dpr) / dpr,
+        snapX: (css) => snap(rect.left, css),
+        snapY: (css) => snap(rect.top, css),
+      });
+    };
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(el);
+    window.addEventListener("scroll", schedule, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule, true);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [ref]);
+  return metrics;
+}
+
+function RouteStroke({
+  points,
+  stroke,
+  dashed = false,
 }: {
-  d: string;
-  active?: boolean;
-  tone?: ConnectorTone;
+  points: string;
+  stroke: number;
   dashed?: boolean;
 }) {
-  const resolved: ConnectorTone = tone ?? (active ? "active" : "muted");
   return (
-    <path
-      d={d}
+    <polyline
+      points={points}
       fill="none"
-      stroke="currentColor"
-      strokeWidth={resolved === "muted" ? STROKE.muted : STROKE.active}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      stroke="var(--diagram-line)"
+      strokeWidth={stroke}
+      strokeLinejoin="miter"
+      strokeLinecap="butt"
       strokeDasharray={dashed ? "4 3" : undefined}
-      vectorEffect="non-scaling-stroke"
-      className={connectorClass(resolved)}
     />
   );
 }
 
-function ConnectorChevron({
-  x,
-  y,
-  active,
-  tone,
-}: {
-  x: number;
-  y: number;
-  active?: boolean;
-  tone?: ConnectorTone;
-}) {
-  const resolved: ConnectorTone = tone ?? (active ? "active" : "muted");
-  return (
-    <path
-      d={`M${x - 3.5} ${y - 5} L${x} ${y} L${x + 3.5} ${y - 5}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={resolved === "muted" ? STROKE.muted : STROKE.active}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      vectorEffect="non-scaling-stroke"
-      className={connectorClass(resolved)}
-    />
-  );
+function RouteArrowhead({ x, tipY }: { x: number; tipY: number }) {
+  return <polygon points={arrowPoints(x, tipY)} fill="var(--diagram-line)" />;
 }
 
 /**
- * Tall vertical rail at a card-column center (25% / 75%).
- * Fixed CSS width — stretched SVG strokes scale into thick bars when the OpenAPI block grows.
+ * One orthogonal route for the active frontend and backend.
+ * It leaves the active frontend column, runs down the outer edge beside the contract, and
+ * turns back into the active backend. Inactive cards are not connected.
  */
-function ColumnRail({ active, side }: { active?: boolean; side: "left" | "right" }) {
+function ActiveStackLines({ fe, be }: { fe: DiagramSide; be: DiagramSide }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { width, height, stroke, leg, snapX, snapY } = useRouteMetrics(ref);
+  const feX = snapX(columnX(width, fe));
+  const beX = snapX(columnX(width, be));
+  const railX = snapX(fe === "left" ? 1 : Math.max(1, width - 1));
+  const top = snapY(0);
+  const legY = top + leg;
+  const tipY = snapY(height - 4);
+  const turnY = tipY - leg;
+  const points = `${feX},${top} ${feX},${legY} ${railX},${legY} ${railX},${turnY} ${beX},${turnY} ${beX},${tipY - ROUTE_ARROW}`;
+
   return (
     <div
-      className={`pointer-events-none absolute inset-y-0 z-0 -translate-x-1/2 ${
-        side === "left" ? "left-1/4" : "left-3/4"
-      } ${active ? "w-0.5 bg-brand" : "w-px bg-border"}`}
+      ref={ref}
+      className="pointer-events-none absolute inset-x-0 top-0 -bottom-13 z-20 hidden sm:block"
       aria-hidden
-    />
+    >
+      {width > 0 && turnY > legY ? (
+        <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+          <RouteStroke points={points} stroke={stroke} />
+          <RouteArrowhead x={beX} tipY={tipY} />
+        </svg>
+      ) : null}
+    </div>
   );
 }
 
@@ -384,128 +462,109 @@ function ActiveStackBadge({
   activeBackend: ApiBackend;
 }) {
   return (
-    <p className="rounded-md border border-brand/40 bg-brand/10 px-2.5 py-1.5 text-center text-[0.7rem] font-medium tracking-wide text-brand">
+    <p className="rounded-md border border-[var(--diagram-line)]/40 bg-[color-mix(in_srgb,var(--diagram-line)_12%,transparent)] px-2.5 py-1.5 text-center text-[0.7rem] font-medium tracking-wide text-[var(--diagram-line)]">
       {activeStackLabel(activeFrontend, activeBackend)}
     </p>
   );
 }
 
 /**
- * FE ↔ BE runtime spine: desktop rails hug card column centers and route around OpenAPI.
- * Below `sm`, cards stack so dual rails are replaced with an explicit active-stack label.
+ * Contract band between the frontend and backend rows.
+ * Phone cards stack, so the route is spelled out instead of drawn.
  */
-function RuntimeSpine({
+function ActiveStackBand({
   activeFrontend,
   activeBackend,
-  label,
 }: {
   activeFrontend: "next" | "angular";
   activeBackend: ApiBackend;
-  label: string;
 }) {
-  const feX = columnForFrontend(activeFrontend);
-  const beX = columnForBackend(activeBackend);
-  const crossActive = feX !== beX;
-  const leftRailActive = feX === COL.left;
-  const rightRailActive = feX === COL.right;
-  const idleFeX = feX === COL.left ? COL.right : COL.left;
-  const idleBeX = beX === COL.left ? COL.right : COL.left;
+  const fe = sideForFrontend(activeFrontend);
+  const be = sideForBackend(activeBackend);
 
   return (
-    <div className="w-full">
-      {/* Stacked cards: dual-column rails would mis-map — spell out the active route instead. */}
-      <div className="space-y-2 pt-2 sm:hidden">
+    <div className="relative">
+      <div className="pt-2 sm:hidden">
         <ActiveStackBadge activeFrontend={activeFrontend} activeBackend={activeBackend} />
-        <p className="text-center text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">
-          {label}
-        </p>
       </div>
-
-      {/* Desktop top stubs meet the mid rails with no gap (V32). */}
-      <div className="relative hidden sm:block" aria-hidden>
-        <svg viewBox="0 0 200 32" className="h-8 w-full" preserveAspectRatio="none" fill="none">
-          <ConnectorPath d={`M${idleFeX} 2 V32`} />
-          <ConnectorPath d={`M${COL.left} 16 H${COL.right}`} />
-          <ConnectorPath d={`M${feX} 2 V32`} active />
-        </svg>
-        <span className="absolute top-[10px] left-1/2 z-10 -translate-x-1/2 rounded-md border border-border/70 bg-background px-2 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase shadow-sm">
-          {label}
-        </span>
-      </div>
-
-      <div className="relative">
-        <div className="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden>
-          <ColumnRail side="left" active={leftRailActive} />
-          <ColumnRail side="right" active={rightRailActive} />
-        </div>
-        {/* One contract card for every breakpoint — rails (desktop) or label (mobile) frame it. */}
-        <div className="relative z-10 mx-auto w-full max-w-xs py-1 sm:w-[min(100%,36%)] sm:min-w-[11rem] sm:max-w-[17rem]">
-          <OpenApiContractLane />
-        </div>
-      </div>
-
-      <p className="pb-2 text-center text-[0.65rem] leading-5 text-muted-foreground sm:hidden">
-        OpenAPI is the shared contract — runtime traffic does not hop through it.
-      </p>
-
-      {/* Desktop bottom bar + drops: active path continues from the FE rail to the active backend. */}
-      <div className="hidden sm:block" aria-hidden>
-        <svg viewBox="0 0 200 32" className="h-8 w-full" preserveAspectRatio="none" fill="none">
-          <ConnectorPath d={`M${COL.left} 0 H${COL.right}`} />
-          <ConnectorPath d={`M${idleBeX} 0 V18`} />
-          <ConnectorChevron x={idleBeX} y={26} />
-          {crossActive ? <ConnectorPath d={`M${feX} 0 H${beX}`} active /> : null}
-          <ConnectorPath d={`M${beX} 0 V18`} active />
-          <ConnectorChevron x={beX} y={26} active />
-        </svg>
+      <ActiveStackLines fe={fe} be={be} />
+      <div className="pt-10 pb-4 sm:px-[6%]">
+        <p className={`${HOOD_LANE_LABEL} mb-1.5`}>Shared API Contract</p>
+        <OpenApiContractLane />
       </div>
     </div>
   );
 }
 
 /**
- * Backends share OpenAI (chat) and S3 (knowledge loaded into API memory separately from chat).
- * Solid left branch = response generation; dashed right branch = knowledge loading.
+ * The active backend calls OpenAI while answering and loads knowledge from S3 ahead of chat.
+ * Solid line is response generation. Dashed line is knowledge loading.
  */
-function BackendToAiConnector() {
+function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
+  const be = sideForBackend(activeBackend);
+  const ref = useRef<HTMLDivElement>(null);
+  const { width, height, stroke, leg, snapX, snapY } = useRouteMetrics(ref);
+  const leftX = snapX(columnX(width, "left"));
+  const rightX = snapX(columnX(width, "right"));
+  const beX = be === "left" ? leftX : rightX;
+  const top = snapY(0);
+  const joint = top + leg + ROUTE_RING;
+  const tip = joint + leg;
+  const base = tip - ROUTE_ARROW;
+  const solid =
+    be === "left"
+      ? `${leftX},${top} ${leftX},${base}`
+      : `${rightX},${top} ${rightX},${joint} ${leftX},${joint} ${leftX},${base}`;
+  const dashed =
+    be === "left"
+      ? `${leftX},${joint} ${rightX},${joint} ${rightX},${base}`
+      : `${rightX},${joint} ${rightX},${base}`;
+
   return (
-    <div className="w-full">
-      <div className="space-y-1.5 py-2 sm:hidden">
-        <div className="flex flex-col items-center gap-1 text-center text-[0.65rem] leading-5 text-foreground/80">
-          <span>
-            ↓ <span className="font-medium text-foreground">Response generation</span> · OpenAI
-            (chat)
-          </span>
-          <span>
-            ↓ <span className="font-medium text-foreground">Knowledge loading</span> · S3 → API
-            memory
-          </span>
+    <>
+      <div className="space-y-1 py-2 text-center text-[0.65rem] leading-5 text-muted-foreground sm:hidden">
+        <p>↓ OpenAI · response generation</p>
+        <p>↓ Amazon S3 · knowledge loading</p>
+      </div>
+      <div
+        className="pointer-events-none relative hidden h-[calc(1.625rem+4px)] sm:block"
+        aria-hidden
+      >
+        <div ref={ref} className="absolute inset-x-0 top-0 -bottom-[1.625rem] z-20">
+          {width > 0 && joint > 0 ? (
+            <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+              <RouteStroke points={solid} stroke={stroke} />
+              <RouteStroke points={dashed} stroke={stroke} dashed />
+              <circle
+                cx={beX}
+                cy={joint}
+                r={4}
+                fill="var(--background)"
+                stroke="var(--diagram-line)"
+                strokeWidth={stroke}
+              />
+              <RouteArrowhead x={leftX} tipY={tip} />
+              <RouteArrowhead x={rightX} tipY={tip} />
+            </svg>
+          ) : null}
         </div>
       </div>
+    </>
+  );
+}
 
-      <div className="relative hidden py-1 sm:block" aria-hidden>
-        <svg viewBox="0 0 200 48" className="h-12 w-full" preserveAspectRatio="none" fill="none">
-          <ConnectorPath d={`M${COL.left} 2 V12`} tone="emphasis" />
-          <ConnectorPath d={`M${COL.right} 2 V12`} tone="emphasis" />
-          <ConnectorPath d={`M${COL.left} 12 H${COL.right}`} tone="emphasis" />
-          <ConnectorPath d="M100 12 V20" tone="emphasis" />
-          {/* OpenAI — runtime chat */}
-          <ConnectorPath d={`M100 20 H${COL.left}`} tone="emphasis" />
-          <ConnectorPath d={`M${COL.left} 20 V34`} tone="emphasis" />
-          <ConnectorChevron x={COL.left} y={42} tone="emphasis" />
-          {/* S3 — loaded into memory, not per-chat fetch */}
-          <ConnectorPath d={`M100 20 H${COL.right}`} tone="emphasis" dashed />
-          <ConnectorPath d={`M${COL.right} 20 V34`} tone="emphasis" dashed />
-          <ConnectorChevron x={COL.right} y={42} tone="emphasis" />
-        </svg>
-        <span className="pointer-events-none absolute top-[22px] left-[12%] max-w-[5.5rem] text-[0.55rem] leading-tight font-medium text-foreground/75">
-          Response generation
-        </span>
-        <span className="pointer-events-none absolute top-[22px] right-[10%] max-w-[5.5rem] text-right text-[0.55rem] leading-tight font-medium text-foreground/75">
-          Knowledge loading
-        </span>
-      </div>
-    </div>
+function WhyDetails({ why }: { why: string }) {
+  return (
+    <details className="group mt-1.5 border-t border-border/60 pt-1.5">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[0.7rem] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <span
+          aria-hidden
+          className="inline-block size-0 shrink-0 border-y-[3px] border-l-[5px] border-y-transparent border-l-current transition-transform group-open:rotate-90"
+        />
+        Why I chose this
+      </summary>
+      <p className="mt-1.5 text-[0.7rem] leading-5 text-muted-foreground">{why}</p>
+    </details>
   );
 }
 
@@ -531,8 +590,10 @@ function DiagramCard({
   switchLabel?: string;
 }) {
   const className = `relative flex h-full flex-col rounded-xl border px-2.5 py-2.5 text-left transition-colors ${
-    active ? "border-brand/50 bg-brand/5 ring-1 ring-brand/30" : "border-border/80 bg-background/40"
-  } ${href ? "hover:border-brand/40 hover:bg-brand/5" : ""}`;
+    active
+      ? "border-[var(--diagram-line)] bg-[color-mix(in_srgb,var(--diagram-line)_8%,transparent)] shadow-[0_0_0_1px_var(--diagram-line)]"
+      : "border-border/80 bg-background/40"
+  } ${href && !active ? "hood-card-invite" : ""} ${href ? "hover:border-[var(--diagram-line)]/70" : ""}`;
 
   const heading = (
     <div className="flex items-start gap-2 pr-10">
@@ -549,7 +610,7 @@ function DiagramCard({
   return (
     <div className={className} aria-current={active ? "true" : undefined}>
       {active ? (
-        <span className="absolute top-2.5 right-2.5 rounded bg-brand/15 px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-brand uppercase">
+        <span className="absolute top-2.5 right-2.5 rounded border border-[var(--diagram-line)]/50 bg-[color-mix(in_srgb,var(--diagram-line)_16%,transparent)] px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-[var(--diagram-line)] uppercase">
           Active
         </span>
       ) : href ? (
@@ -586,12 +647,7 @@ function DiagramCard({
         </a>
       ) : null}
 
-      <details className="mt-1.5 border-t border-border/60 pt-1.5">
-        <summary className="cursor-pointer text-[0.7rem] font-medium text-muted-foreground hover:text-foreground">
-          Why I chose this
-        </summary>
-        <p className="mt-1.5 text-[0.7rem] leading-5 text-muted-foreground">{why}</p>
-      </details>
+      <WhyDetails why={why} />
     </div>
   );
 }
@@ -599,17 +655,27 @@ function DiagramCard({
 function DiagramLane({
   label,
   region,
+  className,
   children,
 }: {
   label?: string;
   region: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1.5" data-region={region}>
+    <div className={`space-y-1.5 ${className ?? ""}`} data-region={region}>
       {label ? <p className={HOOD_LANE_LABEL}>{label}</p> : null}
       <div className="grid gap-2 sm:grid-cols-2">{children}</div>
     </div>
+  );
+}
+
+function ProtocolBadge({ label }: { label: string }) {
+  return (
+    <span className="rounded-full border border-border/80 px-1.5 py-px text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase">
+      {label}
+    </span>
   );
 }
 
@@ -619,53 +685,46 @@ function OpenApiContractLane() {
       data-region="hood-openapi"
       className="rounded-lg border border-dashed border-border/90 bg-background/95 px-3 py-2.5 shadow-sm"
     >
-      <div className="flex flex-col items-center gap-1 text-center">
-        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <Code2 className="size-3.5 text-muted-foreground" aria-hidden strokeWidth={1.75} />
-          Shared OpenAPI Contract
-        </p>
-        <p className="text-[0.7rem] font-medium text-foreground/85">
-          Different languages. Same contract.
-        </p>
-        <p className="text-[0.7rem] leading-5 text-muted-foreground">
-          A shared API specification keeps every implementation compatible.
-        </p>
-        <div className="mt-0.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-          <a
-            href={OPENAPI_REPO.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
-          >
-            <GitHubMark className="size-3" />
-            {OPENAPI_REPO.name}
-            <ExternalLink className="size-2.5 opacity-70" aria-hidden />
-          </a>
-          <a
-            href={API_REFERENCE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
-          >
-            API reference
-            <ExternalLink className="size-2.5 opacity-70" aria-hidden />
-          </a>
-        </div>
-        <details className="group mt-1.5 w-full border-t border-border/50 pt-1.5 text-left">
-          <summary className="flex cursor-pointer list-none items-center justify-center gap-1 text-[0.7rem] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-            <ChevronDown
-              className="size-3 shrink-0 transition-transform group-open:rotate-180"
-              aria-hidden
-              strokeWidth={1.75}
-            />
-            Why I chose this
-          </summary>
-          <p className="mt-1.5 text-[0.7rem] leading-5 text-muted-foreground">
-            I wanted the freedom to swap out entire implementations without reinventing the API
-            every time. A shared contract keeps the different stacks compatible and gives me
-            something concrete to validate them against.
+      <div className="flex flex-col gap-1 text-left">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="inline-flex flex-wrap items-center gap-2.5 text-sm font-semibold text-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Code2 className="size-3.5 text-muted-foreground" aria-hidden strokeWidth={1.75} />
+              OpenAPI
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ProtocolBadge label="HTTP" />
+              <ProtocolBadge label="SSE" />
+            </span>
           </p>
-        </details>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <a
+              href={OPENAPI_REPO.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
+            >
+              <GitHubMark className="size-3" />
+              {OPENAPI_REPO.name}
+              <ExternalLink className="size-2.5 opacity-70" aria-hidden />
+            </a>
+            <span className="hidden h-3.5 w-px bg-border sm:block" aria-hidden />
+            <a
+              href={API_REFERENCE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
+            >
+              <FileText className="size-3" aria-hidden strokeWidth={1.75} />
+              API reference
+              <ExternalLink className="size-2.5 opacity-70" aria-hidden />
+            </a>
+          </div>
+        </div>
+        <p className="text-[0.7rem] leading-5 text-muted-foreground">
+          One API specification for both frontends and backends.
+        </p>
+        <WhyDetails why="I wanted the freedom to swap out entire implementations without reinventing the API every time. A shared contract keeps the different stacks compatible and gives me something concrete to validate them against." />
       </div>
     </div>
   );
@@ -812,77 +871,81 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           <figcaption className={`mb-3 ${HOOD_HEADING}`}>Architecture</figcaption>
 
           <div
-            className="space-y-2 rounded-2xl border border-border/80 bg-muted/20 p-3 sm:p-4"
+            className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-muted/20 p-3 sm:p-4"
             data-region="hood-diagram"
           >
-            <DiagramLane label="Frontend Implementations" region="hood-lane-frontend">
-              <DiagramCard
-                title="Next.js"
-                subtitle="React 19 · TypeScript"
-                logo="next"
-                active={ACTIVE_FRONTEND === "next"}
-                href={nextHref}
-                repo={UI_REPO}
-                switchLabel="Stay on Next.js frontend"
-                why="My first serious dive into modern React. What better way to learn than to build an AI version of myself?"
-              />
-              <DiagramCard
-                title="Angular"
-                subtitle="TypeScript"
-                logo="angular"
-                active={ACTIVE_FRONTEND === "angular"}
-                href={angularHref}
-                repo={ANGULAR_REPO}
-                switchLabel="Open Angular frontend"
-                why="I wanted to see how a different frontend framework approaches the same problems. Same product, different perspective."
-              />
-            </DiagramLane>
+            <div className="flex flex-col">
+              <DiagramLane label="Frontend Implementations" region="hood-lane-frontend">
+                <DiagramCard
+                  title="Next.js"
+                  subtitle="React 19 · TypeScript"
+                  logo="next"
+                  active={ACTIVE_FRONTEND === "next"}
+                  href={nextHref}
+                  repo={UI_REPO}
+                  switchLabel="Stay on Next.js frontend"
+                  why="My first serious dive into modern React. What better way to learn than to build an AI version of myself?"
+                />
+                <DiagramCard
+                  title="Angular"
+                  subtitle="TypeScript"
+                  logo="angular"
+                  active={ACTIVE_FRONTEND === "angular"}
+                  href={angularHref}
+                  repo={ANGULAR_REPO}
+                  switchLabel="Open Angular frontend"
+                  why="I wanted to see how a different frontend framework approaches the same problems. Same product, different perspective."
+                />
+              </DiagramLane>
 
-            <RuntimeSpine
-              activeFrontend={ACTIVE_FRONTEND}
-              activeBackend={apiBackend}
-              label="HTTP · SSE"
-            />
+              <ActiveStackBand activeFrontend={ACTIVE_FRONTEND} activeBackend={apiBackend} />
 
-            <DiagramLane label="Backend Implementations" region="hood-lane-backend">
-              <DiagramCard
-                title="Go"
-                subtitle="HTTP API"
-                logo="go"
-                active={!pythonBackend}
-                href={goBackendHref}
-                repo={API_REPOS.go}
-                switchLabel="Switch to Go backend"
-                why="Coming from C#/.NET, I wanted to explore a different approach to backend development, particularly simplicity and concurrency."
-              />
-              <DiagramCard
-                title="Python"
-                subtitle="FastAPI"
-                logo="python"
-                active={pythonBackend}
-                href={pythonBackendHref}
-                repo={API_REPOS.python}
-                switchLabel="Switch to Python backend"
-                why="A natural opportunity to explore Python's AI ecosystem and see how FastAPI compares to other backend frameworks."
-              />
-            </DiagramLane>
+              <DiagramLane
+                label="Backend Implementations"
+                region="hood-lane-backend"
+                className="sm:[&>p]:pl-3 sm:[&>.grid]:mt-8"
+              >
+                <DiagramCard
+                  title="Go"
+                  subtitle="HTTP API"
+                  logo="go"
+                  active={!pythonBackend}
+                  href={goBackendHref}
+                  repo={API_REPOS.go}
+                  switchLabel="Switch to Go backend"
+                  why="Coming from C#/.NET, I wanted to explore a different approach to backend development, particularly simplicity and concurrency."
+                />
+                <DiagramCard
+                  title="Python"
+                  subtitle="FastAPI"
+                  logo="python"
+                  active={pythonBackend}
+                  href={pythonBackendHref}
+                  repo={API_REPOS.python}
+                  switchLabel="Switch to Python backend"
+                  why="A natural opportunity to explore Python's AI ecosystem and see how FastAPI compares to other backend frameworks."
+                />
+              </DiagramLane>
+            </div>
 
-            <BackendToAiConnector />
+            <div className="flex flex-col sm:-mt-2">
+              <KnowledgeRoute activeBackend={apiBackend} />
 
-            <DiagramLane label="AI & Knowledge" region="hood-lane-ai">
-              <DiagramCard
-                title="OpenAI"
-                subtitle="Response generation"
-                logo="openai"
-                why="The conversational part of my digital twin. It's given approved information about me, not permission to invent a more impressive résumé."
-              />
-              <DiagramCard
-                title="Amazon S3"
-                subtitle="Knowledge loading · API memory"
-                logo="aws"
-                why="Private Markdown and profile JSON sync into S3, then load into API memory on a content revision — not fetched per chat turn. Sometimes a few files are all you need."
-              />
-            </DiagramLane>
+              <DiagramLane label="AI & Knowledge" region="hood-lane-ai">
+                <DiagramCard
+                  title="OpenAI"
+                  subtitle="Response generation"
+                  logo="openai"
+                  why="The conversational part of my digital twin. It's given approved information about me, not permission to invent a more impressive résumé."
+                />
+                <DiagramCard
+                  title="Amazon S3"
+                  subtitle="Knowledge loading · API memory"
+                  logo="aws"
+                  why="Private Markdown and profile JSON sync into S3, then load into API memory on a content revision — not fetched per chat turn. Sometimes a few files are all you need."
+                />
+              </DiagramLane>
+            </div>
 
             <p className="pt-2 text-center text-[0.7rem] text-muted-foreground">
               Hosted on AWS · Independently deployed services

@@ -74,6 +74,8 @@
   --ring: #2f6280;
   --brand: #2f6280;
   --brand-foreground: #eef2f5;
+  /* Architecture diagram active borders and route lines. Darker than the dark-theme cyan. */
+  --diagram-line: #157a88;
   --rule-seen: oklch(0.88 0.015 255);
   --chart-1: #2f6280;
   --chart-2: oklch(0.65 0.12 230);
@@ -125,6 +127,8 @@
   --ring: #8eb4cc;
   --brand: #8eb4cc;
   --brand-foreground: #1a1e23;
+  /* Sampled from the architecture diagram reference (active borders and arrows). */
+  --diagram-line: #72ced9;
   --rule-seen: #262b31;
   --chart-1: #8eb4cc;
   --chart-2: #8eb6ff;
@@ -368,6 +372,33 @@
 
 .dark .portrait-frame {
   border-color: var(--brand);
+}
+
+/* Inactive diagram cards pulse like the whoisben.dev Ask Ben button. */
+.hood-card-invite {
+  animation: hood-card-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes hood-card-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--diagram-line) 50%, transparent);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--diagram-line) 0%, transparent),
+      0 0 10px color-mix(in srgb, var(--diagram-line) 55%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hood-card-invite {
+    animation: none;
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--diagram-line) 40%, transparent),
+      0 0 8px color-mix(in srgb, var(--diagram-line) 35%, transparent);
+  }
 }
 
 /* Desktop: pin chrome while scrolling to Under the Hood (whoisben sticky + fade). */

@@ -117,8 +117,9 @@ describe("Chat", () => {
     expect(screen.getByText(/JSONL log/)).toBeInTheDocument();
     expect(screen.getByText(/send that question to the real Ben\./)).toBeInTheDocument();
     expect(screen.getAllByText("Shared OpenAPI Contract").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Shared API Contract")).toBeInTheDocument();
     expect(
-      screen.getByText(/OpenAPI is the shared contract — runtime traffic does not hop through it/),
+      screen.getByText("One API specification for both frontends and backends."),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
@@ -170,7 +171,6 @@ describe("Chat", () => {
       "href",
       "https://github.com/bensbuilds/talktoben-ui-angular",
     );
-    expect(screen.getByText("Different languages. Same contract.")).toBeInTheDocument();
     const hood = document.getElementById("under-the-hood");
     expect(hood).not.toBeNull();
     expect(within(hood!).getAllByText("Active", { exact: true })).toHaveLength(2);
