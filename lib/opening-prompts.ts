@@ -1,3 +1,4 @@
+// Split an audience opening message into prose and starter buttons.
 import { replyPromptHeading, splitReplyPrompts } from "@/lib/reply-prompts";
 
 /** Heading that marks role-specific questions in an audience opening message. */
