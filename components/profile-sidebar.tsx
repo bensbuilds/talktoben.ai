@@ -226,7 +226,8 @@ export function ProfileSidebar({
             className={cn(
               "portrait-frame relative overflow-hidden bg-muted",
               // portrait.jpg is 400×400. Past that the circle only enlarges the bitmap.
-              rail ? "mx-auto w-[88%] max-w-[400px] rounded-full" : "rounded-xl",
+              // The phone column is the full page, so the circle takes a smaller share than the desktop rail.
+              rail ? "mx-auto w-[72%] max-w-[400px] rounded-full lg:w-[88%]" : "rounded-xl",
             )}
           >
             {profile.photoUrl ? (
