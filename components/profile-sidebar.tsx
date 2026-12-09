@@ -225,15 +225,17 @@ export function ProfileSidebar({
             data-region="portrait"
             className={cn(
               "portrait-frame relative overflow-hidden bg-muted",
-              rail ? "mx-auto w-[88%] rounded-full" : "rounded-xl",
+              // portrait.jpg is 400×400. Past that the circle only enlarges the bitmap.
+              rail ? "mx-auto w-[88%] max-w-[400px] rounded-full" : "rounded-xl",
             )}
           >
             {profile.photoUrl ? (
               <Image
                 src={profile.photoUrl}
                 alt={`Portrait of ${profile.name}`}
-                width={rail ? 200 : 400}
-                height={rail ? 200 : 400}
+                width={400}
+                height={400}
+                sizes="400px"
                 priority
                 className="aspect-square h-auto w-full object-cover"
               />
