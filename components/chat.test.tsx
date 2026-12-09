@@ -194,7 +194,8 @@ describe("Chat", () => {
     );
   });
 
-  it("marks Python as active in the diagram when apiBackend is python", () => {
+  it("marks Python as active in the diagram when apiBackend is python", async () => {
+    const user = userEvent.setup();
     render(<Chat profile={fixtureProfile} profileAvailable apiBackend="python" />);
 
     expect(screen.getByRole("heading", { name: "Under the Hood" })).toBeInTheDocument();
@@ -221,9 +222,11 @@ describe("Chat", () => {
       "href",
       "https://github.com/bensbuilds/talktoben-openapi",
     );
-    expect(screen.getByRole("link", { name: /^API reference$/i })).toHaveAttribute(
-      "href",
-      "https://docs.talktoben.ai",
+    expect(screen.queryByRole("link", { name: /API reference/i })).not.toBeInTheDocument();
+    const apiReference = screen.getByRole("button", { name: /^API reference\./i });
+    await user.click(apiReference);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "AWS needs to verify this account before CloudFront can serve it",
     );
     expect(screen.getAllByRole("link", { name: /talktoben-api-python/i })[0]).toHaveAttribute(
       "rel",

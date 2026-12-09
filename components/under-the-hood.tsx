@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -118,7 +119,12 @@ function githubRepo(name: string): GithubRepo {
 const UI_REPO = githubRepo("talktoben.ai");
 const ANGULAR_REPO = githubRepo("talktoben-ui-angular");
 const OPENAPI_REPO = githubRepo("talktoben-openapi");
-const API_REFERENCE_URL = "https://docs.talktoben.ai";
+/**
+ * docs.talktoben.ai has no DNS yet. AWS refused the CloudFront distribution
+ * until the account is verified, so the label explains that instead of linking.
+ */
+const API_REFERENCE_NOTE =
+  "The API reference isn't live yet. AWS needs to verify this account before CloudFront can serve it, and I'm working with them to resolve that.";
 const INFRA_REPO = githubRepo("talktoben-infra");
 const API_REPOS: Record<ApiBackend, GithubRepo> = {
   go: githubRepo("talktoben-api-go"),
@@ -687,6 +693,117 @@ function ProtocolBadge({ label }: { label: string }) {
   );
 }
 
+/**
+ * Same hover, focus, and tap behavior as the Technology Overview chips.
+ * Pinned on click so a phone can read the note without a working docs host.
+ */
+function ApiReferenceNote() {
+  const tipId = useId();
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stickyRef = useRef(false);
+  const [open, setOpen] = useState(false);
+
+  function clearCloseTimer() {
+    if (closeTimerRef.current != null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }
+
+  function show() {
+    clearCloseTimer();
+    setOpen(true);
+  }
+
+  function hideSoon() {
+    if (stickyRef.current) {
+      return;
+    }
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      if (stickyRef.current) {
+        return;
+      }
+      setOpen(false);
+      closeTimerRef.current = null;
+    }, 100);
+  }
+
+  function toggleSticky() {
+    clearCloseTimer();
+    if (stickyRef.current) {
+      stickyRef.current = false;
+      setOpen(false);
+      return;
+    }
+    stickyRef.current = true;
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (!stickyRef.current) {
+        return;
+      }
+      if (rootRef.current?.contains(event.target as Node)) {
+        return;
+      }
+      stickyRef.current = false;
+      setOpen(false);
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || !stickyRef.current) {
+        return;
+      }
+      stickyRef.current = false;
+      setOpen(false);
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  useEffect(() => () => clearCloseTimer(), []);
+
+  return (
+    <span ref={rootRef} className="inline-flex">
+      <button
+        type="button"
+        className="inline-flex cursor-help items-center gap-1 text-[0.65rem] text-muted-foreground underline decoration-dotted underline-offset-2 outline-none hover:text-brand focus-visible:text-brand focus-visible:ring-2 focus-visible:ring-ring/40 data-[open=true]:text-brand"
+        data-open={open ? "true" : undefined}
+        aria-expanded={open}
+        aria-controls={tipId}
+        aria-label={`API reference. ${API_REFERENCE_NOTE}`}
+        onClick={toggleSticky}
+        onMouseEnter={show}
+        onMouseLeave={hideSoon}
+        onFocus={show}
+        onBlur={hideSoon}
+      >
+        <FileText className="size-3" aria-hidden strokeWidth={1.75} />
+        API reference
+      </button>
+      {open ? (
+        <span
+          id={tipId}
+          role="tooltip"
+          className="absolute top-[calc(100%+0.375rem)] right-0 z-50 w-max max-w-[min(16rem,100%)] rounded-md border border-border bg-popover px-2.5 py-2 text-left text-xs leading-4 text-popover-foreground shadow-md"
+          onMouseEnter={show}
+          onMouseLeave={hideSoon}
+        >
+          {API_REFERENCE_NOTE}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function OpenApiContractLane() {
   return (
     <div
@@ -694,7 +811,7 @@ function OpenApiContractLane() {
       className="rounded-lg border border-dashed border-border/90 bg-background/95 px-3 py-2.5 shadow-sm"
     >
       <div className="flex flex-col gap-1 text-left">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="inline-flex flex-wrap items-center gap-2.5 text-sm font-semibold text-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Code2 className="size-3.5 text-muted-foreground" aria-hidden strokeWidth={1.75} />
@@ -717,16 +834,7 @@ function OpenApiContractLane() {
               <ExternalLink className="size-2.5 opacity-70" aria-hidden />
             </a>
             <span className="hidden h-3.5 w-px bg-border sm:block" aria-hidden />
-            <a
-              href={API_REFERENCE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
-            >
-              <FileText className="size-3" aria-hidden strokeWidth={1.75} />
-              API reference
-              <ExternalLink className="size-2.5 opacity-70" aria-hidden />
-            </a>
+            <ApiReferenceNote />
           </div>
         </div>
         <p className="text-[0.7rem] leading-5 text-muted-foreground">
