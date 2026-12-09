@@ -1,3 +1,4 @@
+// Browser client for streaming chat and Ask Ben.
 import { apiBaseUrl } from "@/lib/profile";
 import type { components } from "@/types/openapi";
 

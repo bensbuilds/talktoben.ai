@@ -53,13 +53,14 @@ Optional audience overlay: `/embed?for=example`. Local preview: [http://localhos
 ```powershell
 pnpm format:check
 pnpm lint
+pnpm docs:check      # JSDoc on exported lib/ symbols, plus a file summary
 pnpm typecheck
 pnpm test:coverage   # Vitest; 100% of lib/
 pnpm test:e2e        # Playwright; install Chromium once (see below)
 pnpm build
 ```
 
-Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `lib/`, JSDoc on exported `lib/` symbols, Biome + ESLint clean.
+Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `lib/`, JSDoc on exported `lib/` symbols (`pnpm docs:check`), Biome + ESLint clean.
 
 ## Browser tests
 
