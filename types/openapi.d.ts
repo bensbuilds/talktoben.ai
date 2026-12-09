@@ -257,6 +257,15 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
+      /** @description This address has sent too many Ask Ben requests. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
       /** @description Could not persist the question. */
       500: {
         headers: {
@@ -321,6 +330,15 @@ export interface operations {
       };
       /** @description The request body is too large. */
       413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description This address has sent too many chat requests. */
+      429: {
         headers: {
           [name: string]: unknown;
         };
