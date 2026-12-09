@@ -1,3 +1,4 @@
+// Canonical redirects that select the Go or Python API.
 import { API_BACKEND_SITE_HOSTS, apiBackendFromSearch, resolveRequestHost } from "@/lib/profile";
 
 /** Inputs for deciding a backend-host canonical redirect. */

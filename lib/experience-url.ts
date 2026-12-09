@@ -1,3 +1,4 @@
+// Links that carry the TalkToBen experience onto whoisben.dev.
 import { normalizeAudienceId, type ApiBackend } from "@/lib/profile";
 import type { Theme } from "@/lib/theme";
 
