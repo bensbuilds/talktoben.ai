@@ -13,9 +13,16 @@ test.describe("phone", () => {
     await expect(page.getByRole("button", { name: "Suggested questions" })).toBeVisible();
     await expect(page.getByRole("button", { name: featuredStarter })).toBeHidden();
 
+    await expect(page.getByRole("link", { name: "About Me" })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Under the Hood" })).toBeHidden();
+
     await page.getByRole("button", { name: "Open menu" }).click();
     await expect(page.getByRole("link", { name: "About Me" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Under the Hood" })).toBeVisible();
+    const hoodLink = page.getByRole("link", { name: "Under the Hood" });
+    await expect(hoodLink).toBeVisible();
+    await hoodLink.click();
+    await expect(page).toHaveURL(/#under-the-hood$/);
+    await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
   });
 });
 
@@ -26,6 +33,12 @@ test.describe("desktop", () => {
     await page.goto("/");
 
     await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
+    await expect(page.getByRole("link", { name: "About Me" })).toBeVisible();
+    const hoodLink = page.getByRole("link", { name: "Under the Hood" });
+    await expect(hoodLink).toBeVisible();
+    await hoodLink.click();
+    await expect(page).toHaveURL(/#under-the-hood$/);
+    await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
     await expect(page.getByRole("button", { name: "Suggested questions" })).toBeHidden();
     await expect(page.getByRole("button", { name: featuredStarter })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeVisible();

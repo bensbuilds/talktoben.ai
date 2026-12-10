@@ -78,9 +78,15 @@ describe("Chat", () => {
     ).toBeInTheDocument();
   });
 
-  it("exposes About Me and Under the Hood in the mobile menu", async () => {
+  it("links About Me and Under the Hood from the header", async () => {
     const user = userEvent.setup();
     render(<Chat profile={fixtureProfile} profileAvailable />);
+
+    expect(screen.getByRole("link", { name: "About Me" })).toHaveAttribute("href", "#about");
+    expect(screen.getByRole("link", { name: "Under the Hood" })).toHaveAttribute(
+      "href",
+      "#under-the-hood",
+    );
 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     expect(screen.getByRole("link", { name: "About Me" })).toHaveAttribute("href", "#about");
