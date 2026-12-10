@@ -568,8 +568,8 @@ function ActiveStackBand({
 }
 
 /**
- * The active backend calls OpenAI while answering and loads knowledge from S3 ahead of chat.
- * Solid line is response generation. Dashed line is knowledge loading.
+ * The active backend calls OpenAI while answering. S3 stores the knowledge bundle.
+ * Solid line is response generation. Dashed line is the startup load and background refresh.
  */
 function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
   const be = sideForBackend(activeBackend);
@@ -590,18 +590,16 @@ function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
     be === "left"
       ? `${leftX},${joint} ${rightX},${joint} ${rightX},${base}`
       : `${rightX},${joint} ${rightX},${base}`;
+  const timingX = be === "left" ? (leftX + rightX) / 2 : rightX;
 
   return (
     <>
       <div className="space-y-1 py-2 text-center text-[0.65rem] leading-5 text-muted-foreground sm:hidden">
         <p>↓ OpenAI · response generation</p>
-        <p>↓ Amazon S3 · knowledge loading</p>
+        <p>↓ Amazon S3 · Startup load · Background refresh</p>
       </div>
-      <div
-        className="pointer-events-none relative hidden h-[calc(1.625rem+4px)] sm:block"
-        aria-hidden
-      >
-        <div ref={ref} className="absolute inset-x-0 top-0 -bottom-[1.625rem] z-20">
+      <div className="pointer-events-none relative hidden h-[calc(1.625rem+4px)] sm:block">
+        <div ref={ref} className="absolute inset-x-0 top-0 -bottom-[1.625rem] z-20" aria-hidden>
           {width > 0 && joint > 0 ? (
             <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
               <RouteStroke points={solid} stroke={stroke} />
@@ -619,6 +617,16 @@ function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
             </svg>
           ) : null}
         </div>
+        {width > 0 && joint > 0 ? (
+          <p
+            className={`absolute z-20 m-0 -translate-y-[calc(100%+6px)] text-[0.65rem] leading-4 whitespace-nowrap text-muted-foreground ${
+              be === "left" ? "-translate-x-1/2" : "-translate-x-[calc(100%+10px)]"
+            }`}
+            style={{ left: timingX, top: joint }}
+          >
+            Startup load · Background refresh
+          </p>
+        ) : null}
       </div>
     </>
   );
@@ -1101,7 +1109,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                 />
                 <DiagramCard
                   title="Amazon S3"
-                  subtitle="Knowledge loading · API memory"
+                  subtitle="Knowledge bundle storage"
                   logo="aws"
                   why="Private Markdown and profile JSON sync into S3, then load into API memory on a content revision — not fetched per chat turn. Sometimes a few files are all you need."
                 />
