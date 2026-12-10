@@ -255,7 +255,7 @@ export function ProfileSidebar({
           </div>
         </div>
 
-        <div className={cn("flex min-w-0 flex-col", rail ? "gap-2.5" : "h-full gap-5")}>
+        <div className={cn("flex min-w-0 flex-col", rail ? "gap-3" : "h-full gap-5")}>
           <div className={cn("flex flex-col", rail ? "gap-1.5 text-left" : "gap-2")}>
             <h2
               data-region="profile-name"
@@ -293,12 +293,17 @@ export function ProfileSidebar({
             </p>
           ) : null}
 
-          <div className="flex flex-col gap-1.5">
-            {contactLinks.map((link) => (
-              <ChipLinkRow key={link.key} link={link} rail={rail} chipClass={chipClass} />
-            ))}
-
+          <div className="flex flex-col gap-1">
             <ResumeBar links={resumeLinks} rail={rail} />
+            {contactLinks.map((link) => (
+              <ChipLinkRow
+                key={link.key}
+                link={link}
+                rail={rail}
+                chipClass={chipClass}
+                className={link.key === "email" || link.key === "website" ? "mt-3" : undefined}
+              />
+            ))}
           </div>
         </div>
       </div>
@@ -325,7 +330,7 @@ function WordFileIcon({ className, style, ...rest }: IconProps) {
   );
 }
 
-/** Downloads stay in the bar so the sidebar does not hide them behind a toggle. */
+/** Downloads stay in one bar so the sidebar does not hide them behind a toggle. */
 function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
   return (
     <div
@@ -375,10 +380,12 @@ function ChipLinkRow({
   link,
   rail,
   chipClass,
+  className,
 }: {
   link: ChipLink;
   rail: boolean;
   chipClass: string;
+  className?: string;
 }) {
   const Icon = link.icon;
   const content = (
@@ -398,7 +405,7 @@ function ChipLinkRow({
       <span
         data-region={`chip-${link.key}`}
         title={link.title}
-        className={cn(chipClass, "text-muted-foreground")}
+        className={cn(chipClass, className, "text-muted-foreground")}
       >
         {content}
       </span>
@@ -412,7 +419,7 @@ function ChipLinkRow({
       download={link.downloadName}
       target={!link.downloadName && link.href.startsWith("http") ? "_blank" : undefined}
       rel={!link.downloadName && link.href.startsWith("http") ? "noopener noreferrer" : undefined}
-      className={chipClass}
+      className={cn(chipClass, className)}
     >
       {content}
     </a>

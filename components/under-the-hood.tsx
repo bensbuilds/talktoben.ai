@@ -103,14 +103,6 @@ export function frontendLabel(frontend: "next" | "angular"): string {
   return frontend === "next" ? "Next.js" : "Angular";
 }
 
-function backendLabel(backend: ApiBackend): string {
-  return backend === "go" ? "Go" : "Python";
-}
-
-function activeStackLabel(frontend: "next" | "angular", backend: ApiBackend): string {
-  return `Active stack: ${frontendLabel(frontend)} → ${backendLabel(backend)}`;
-}
-
 type BuildPractice = {
   title: string;
   icon: typeof Layers;
@@ -348,6 +340,157 @@ function routeCoord(value: number): string {
   return String(Math.round(value * 1000) / 1000);
 }
 
+type CssBox = { left: number; top: number; width: number; height: number };
+
+/** Drawn phone routes, in diagram coordinates. */
+export type PhoneDiagramRoutes = {
+  stack: string;
+  /** Arrowhead polygon. Points left into a card that has another card beneath it. */
+  stackArrow: string;
+  stackArrowX: number;
+  stackArrowTip: number;
+  solid: string;
+  dashed: string;
+  solidArrowX: number;
+  solidArrowTip: number;
+  dashedArrowX: number;
+  dashedArrowTip: number;
+  junctionX: number;
+  junctionY: number;
+  timingX: number;
+  timingY: number;
+};
+
+/** A backend card farther than this above the AI row has another card beneath it. */
+const PHONE_DIRECT_GAP = 160;
+/** Room for the arrow shaft between the knowledge fork and the AI cards. */
+const PHONE_FORK_CLEARANCE = 20;
+/** Keep the timing label to the right of the junction ring and clear of the side rail. */
+const PHONE_TIMING_INSET = 8;
+/** Incoming side arrow, as a fraction of the backend card height. */
+const PHONE_SIDE_ENTER = 0.3;
+/** Rail inset from the diagram's right edge, so the line clears the border. */
+const PHONE_RAIL_INSET = 12;
+/** Outgoing line meets the card this far above the bottom, clear of the rounded corner. */
+const PHONE_CORNER_CLEAR = 20;
+
+/**
+ * Phone routes for one measured diagram.
+ * The stack rail sits in the right padding. It arrows into the top of the active backend,
+ * unless another backend card sits beneath it: then the arrow meets that card's right side
+ * and the knowledge line leaves the lower right side of the same card. The fork runs to OpenAI and S3.
+ * Returns null when the boxes are not laid out yet.
+ */
+export function phoneDiagramRoutes(
+  origin: CssBox,
+  gutter: number,
+  frontend: CssBox,
+  backend: CssBox,
+  openai: CssBox,
+  s3: CssBox,
+): PhoneDiagramRoutes | null {
+  if (
+    origin.width < 1 ||
+    frontend.height < 1 ||
+    backend.height < 1 ||
+    openai.height < 1 ||
+    s3.height < 1
+  ) {
+    return null;
+  }
+  const xAt = (box: CssBox, fraction: number) => box.left - origin.left + box.width * fraction;
+  const yAt = (box: CssBox, fraction: number) => box.top - origin.top + box.height * fraction;
+  const railX = origin.width - gutter;
+  const startX = xAt(frontend, 1);
+  const startY = yAt(frontend, 0.5);
+  const endX = xAt(backend, 0.5);
+  const tipY = yAt(backend, 0);
+  const baseY = tipY - ROUTE_ARROW;
+  const aiTop = Math.min(yAt(openai, 0), yAt(s3, 0));
+  const jointY = aiTop - ROUTE_ARROW - PHONE_FORK_CLEARANCE;
+  const beBottom = yAt(backend, 1);
+  if (baseY <= startY || jointY <= beBottom) {
+    return null;
+  }
+  const beX = xAt(backend, 0.5);
+  const openaiX = xAt(openai, 0.5);
+  const s3X = xAt(s3, 0.5);
+  const solidBase = yAt(openai, 0) - ROUTE_ARROW;
+  const dashedBase = yAt(s3, 0) - ROUTE_ARROW;
+  const beside = aiTop - beBottom >= PHONE_DIRECT_GAP;
+  const cardRight = Math.round(xAt(backend, 1));
+  const enterY = Math.round(yAt(backend, PHONE_SIDE_ENTER));
+  const leaveY = Math.round(
+    Math.min(beBottom - 2, Math.max(enterY + 12, beBottom - PHONE_CORNER_CLEAR)),
+  );
+  const sideTipX = Math.min(cardRight, railX - ROUTE_ARROW);
+  const neckX = sideTipX + ROUTE_ARROW;
+  const stack = beside
+    ? `${startX},${startY} ${railX},${startY} ${railX},${enterY}${neckX < railX ? ` ${neckX},${enterY}` : ""}`
+    : `${startX},${startY} ${railX},${startY} ${railX},${baseY} ${endX},${baseY}`;
+  const solid = beside
+    ? `${cardRight},${leaveY} ${railX},${leaveY} ${railX},${jointY} ${beX},${jointY} ${openaiX},${jointY} ${openaiX},${solidBase}`
+    : `${beX},${beBottom} ${beX},${jointY} ${openaiX},${jointY} ${openaiX},${solidBase}`;
+  return {
+    stack,
+    stackArrow: beside ? arrowPointsLeft(sideTipX, enterY) : arrowPoints(endX, tipY),
+    stackArrowX: beside ? sideTipX : endX,
+    stackArrowTip: beside ? enterY : tipY,
+    solid,
+    dashed: `${beX},${jointY} ${s3X},${jointY} ${s3X},${dashedBase}`,
+    solidArrowX: openaiX,
+    solidArrowTip: yAt(openai, 0),
+    dashedArrowX: s3X,
+    dashedArrowTip: yAt(s3, 0),
+    junctionX: beX,
+    junctionY: jointY,
+    timingX: beX + PHONE_TIMING_INSET,
+    timingY: jointY,
+  };
+}
+
+function cardBox(diagram: HTMLElement, name: string): CssBox | null {
+  const el = diagram.querySelector(`[data-diagram-card="${name}"]`);
+  if (!el) {
+    return null;
+  }
+  const rect = el.getBoundingClientRect();
+  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+}
+
+/** True while the diagram is the one-column phone layout. */
+export function isPhoneDiagram(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(max-width: 639px)").matches;
+}
+
+/** Measure the phone routes from the cards currently in `diagram`. */
+export function readPhoneRoutes(
+  diagram: HTMLElement | null,
+  narrow: boolean,
+  frontend: "next" | "angular",
+  backend: ApiBackend,
+): PhoneDiagramRoutes | null {
+  if (!diagram || !narrow) {
+    return null;
+  }
+  const frontendBox = cardBox(diagram, frontend);
+  const backendBox = cardBox(diagram, backend);
+  const openai = cardBox(diagram, "openai");
+  const s3 = cardBox(diagram, "s3");
+  if (!frontendBox || !backendBox || !openai || !s3) {
+    return null;
+  }
+  const rect = diagram.getBoundingClientRect();
+  return phoneDiagramRoutes(
+    { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    PHONE_RAIL_INSET,
+    frontendBox,
+    backendBox,
+    openai,
+    s3,
+  );
+}
+
 /** Orthogonal route as an SVG path, with a short curve at each corner. */
 export function roundedRoutePath(points: string): string {
   const coords = points
@@ -393,6 +536,12 @@ export function roundedRoutePath(points: string): string {
 function arrowPoints(x: number, tipY: number): string {
   const base = tipY - ROUTE_ARROW;
   return `${x - 5},${base} ${x + 5},${base} ${x},${tipY}`;
+}
+
+/** Arrowhead pointing left, with the tip at `tipX`. */
+function arrowPointsLeft(tipX: number, y: number): string {
+  const base = tipX + ROUTE_ARROW;
+  return `${base},${y - 5} ${base},${y + 5} ${tipX},${y}`;
 }
 
 type RouteMetrics = {
@@ -525,23 +674,9 @@ function ActiveStackLines({ fe, be }: { fe: DiagramSide; be: DiagramSide }) {
   );
 }
 
-function ActiveStackBadge({
-  activeFrontend,
-  activeBackend,
-}: {
-  activeFrontend: "next" | "angular";
-  activeBackend: ApiBackend;
-}) {
-  return (
-    <p className="rounded-md border border-[var(--diagram-line)]/40 bg-[color-mix(in_srgb,var(--diagram-line)_12%,transparent)] px-2.5 py-1.5 text-center text-[0.7rem] font-medium tracking-wide text-[var(--diagram-line)]">
-      {activeStackLabel(activeFrontend, activeBackend)}
-    </p>
-  );
-}
-
 /**
  * Contract band between the frontend and backend rows.
- * Phone cards stack, so the route is spelled out instead of drawn.
+ * Desktop draws the active route through the band. Phone draws that route on the diagram.
  */
 function ActiveStackBand({
   activeFrontend,
@@ -555,11 +690,9 @@ function ActiveStackBand({
 
   return (
     <div className="relative">
-      <div className="pt-2 sm:hidden">
-        <ActiveStackBadge activeFrontend={activeFrontend} activeBackend={activeBackend} />
-      </div>
       <ActiveStackLines fe={fe} be={be} />
-      <div className="pt-10 pb-4 sm:px-[6%]">
+      {/* Phone top padding matches the 1rem under this card, above Backend Implementations. */}
+      <div className="pt-4 pb-4 sm:px-[6%] sm:pt-10">
         <p className={`${HOOD_LANE_LABEL} mb-1.5`}>Shared API Contract</p>
         <OpenApiContractLane />
       </div>
@@ -594,7 +727,7 @@ function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
 
   return (
     <>
-      <div className="space-y-1 py-2 text-center text-[0.65rem] leading-5 text-muted-foreground sm:hidden">
+      <div className="sr-only">
         <p>↓ OpenAI · response generation</p>
         <p>↓ Amazon S3 · Startup load · Background refresh</p>
       </div>
@@ -647,7 +780,75 @@ function WhyDetails({ why }: { why: string }) {
   );
 }
 
+function PhoneRoutes({
+  activeFrontend,
+  activeBackend,
+}: {
+  activeFrontend: "next" | "angular";
+  activeBackend: ApiBackend;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [routes, setRoutes] = useState<PhoneDiagramRoutes | null>(null);
+  const [stroke, setStroke] = useState(2);
+
+  useLayoutEffect(() => {
+    const node = ref.current as HTMLDivElement;
+    const measure = () => {
+      const dpr = window.devicePixelRatio || 1;
+      setStroke(Math.max(2, Math.round(1.5 * dpr)) / dpr);
+      setRoutes(
+        readPhoneRoutes(
+          node.parentElement as HTMLElement | null,
+          isPhoneDiagram(),
+          activeFrontend,
+          activeBackend,
+        ),
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [activeFrontend, activeBackend]);
+
+  return (
+    <div ref={ref} className="pointer-events-none absolute inset-0 z-20 sm:hidden" aria-hidden>
+      {routes ? (
+        <>
+          <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+            <RouteStroke points={routes.stack} stroke={stroke} />
+            <polygon points={routes.stackArrow} fill="var(--diagram-line)" />
+            <RouteStroke points={routes.solid} stroke={stroke} />
+            <RouteStroke points={routes.dashed} stroke={stroke} dashed />
+            <circle
+              cx={routes.junctionX}
+              cy={routes.junctionY}
+              r={4}
+              fill="var(--background)"
+              stroke="var(--diagram-line)"
+              strokeWidth={stroke}
+            />
+            <RouteArrowhead x={routes.solidArrowX} tipY={routes.solidArrowTip} />
+            <RouteArrowhead x={routes.dashedArrowX} tipY={routes.dashedArrowTip} />
+          </svg>
+          <p
+            className="absolute z-20 m-0 -translate-y-[calc(100%+6px)] text-[0.6rem] leading-4 whitespace-nowrap text-muted-foreground"
+            style={{ left: routes.timingX, top: routes.timingY }}
+          >
+            Startup load · Background refresh
+          </p>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function DiagramCard({
+  node,
   title,
   subtitle,
   logo,
@@ -657,6 +858,7 @@ function DiagramCard({
   why,
   switchLabel,
 }: {
+  node: string;
   title: string;
   subtitle: string;
   logo: DiagramLogo;
@@ -685,7 +887,7 @@ function DiagramCard({
   );
 
   return (
-    <div className={className} aria-current={active ? "true" : undefined}>
+    <div className={className} data-diagram-card={node} aria-current={active ? "true" : undefined}>
       {active ? (
         <span className="absolute top-2.5 right-2.5 rounded border border-[var(--diagram-line)]/50 bg-[color-mix(in_srgb,var(--diagram-line)_16%,transparent)] px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-[var(--diagram-line)] uppercase">
           Active
@@ -732,17 +934,21 @@ function DiagramLane({
   label,
   region,
   className,
+  labelClassName = "mb-1.5",
+  gridClassName = "grid gap-2 sm:grid-cols-2",
   children,
 }: {
   label: string;
   region: string;
   className?: string;
+  labelClassName?: string;
+  gridClassName?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`space-y-1.5 ${className ?? ""}`} data-region={region}>
-      <p className={HOOD_LANE_LABEL}>{label}</p>
-      <div className="grid gap-2 sm:grid-cols-2">{children}</div>
+    <div className={className} data-region={region}>
+      <p className={`${HOOD_LANE_LABEL} ${labelClassName}`}>{label}</p>
+      <div className={gridClassName}>{children}</div>
     </div>
   );
 }
@@ -1041,12 +1247,14 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           <figcaption className={`mb-3 ${HOOD_HEADING}`}>Architecture</figcaption>
 
           <div
-            className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-muted/20 p-3 sm:p-4"
+            className="relative flex flex-col gap-2 rounded-2xl border border-border/80 bg-muted/20 p-3 pr-7 sm:p-4"
             data-region="hood-diagram"
           >
+            <PhoneRoutes activeFrontend={ACTIVE_FRONTEND} activeBackend={apiBackend} />
             <div className="flex flex-col">
               <DiagramLane label="Frontend Implementations" region="hood-lane-frontend">
                 <DiagramCard
+                  node="next"
                   title="Next.js"
                   subtitle="React 19 · TypeScript"
                   logo="next"
@@ -1057,6 +1265,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                   why="My first serious dive into modern React. What better way to learn than to build an AI version of myself?"
                 />
                 <DiagramCard
+                  node="angular"
                   title="Angular"
                   subtitle="TypeScript"
                   logo="angular"
@@ -1076,6 +1285,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                 className="sm:[&>p]:pl-3 sm:[&>.grid]:mt-8"
               >
                 <DiagramCard
+                  node="go"
                   title="Go"
                   subtitle="HTTP API"
                   logo="go"
@@ -1086,6 +1296,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                   why="Coming from C#/.NET, I wanted to explore a different approach to backend development, particularly simplicity and concurrency."
                 />
                 <DiagramCard
+                  node="python"
                   title="Python"
                   subtitle="FastAPI"
                   logo="python"
@@ -1098,17 +1309,28 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               </DiagramLane>
             </div>
 
-            <div className="flex flex-col sm:-mt-2">
+            {/*
+              Phone mt-2 plus the diagram gap is the same 1rem.
+              mb-8 keeps the timing label on the lane row and the fork just under it.
+            */}
+            <div className="mt-2 flex flex-col sm:-mt-2">
               <KnowledgeRoute activeBackend={apiBackend} />
 
-              <DiagramLane label="AI & Knowledge" region="hood-lane-ai">
+              <DiagramLane
+                label="AI & Knowledge"
+                region="hood-lane-ai"
+                labelClassName="mb-8 sm:mb-1.5"
+                gridClassName="grid grid-cols-2 gap-2"
+              >
                 <DiagramCard
+                  node="openai"
                   title="OpenAI"
                   subtitle="Response generation"
                   logo="openai"
                   why="The conversational part of my digital twin. It's given approved information about me, not permission to invent a more impressive résumé."
                 />
                 <DiagramCard
+                  node="s3"
                   title="Amazon S3"
                   subtitle="Knowledge bundle storage"
                   logo="aws"

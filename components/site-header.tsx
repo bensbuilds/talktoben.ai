@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
+import { cn } from "cn";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -12,7 +13,9 @@ const navLinks = [
 ] as const;
 
 /**
- * Site chrome: brand, mobile section menu, and theme toggle.
+ * Site chrome: brand, section links, and theme toggle.
+ * The links stay in the header from the desktop breakpoint up and fold into
+ * the three-line menu below it, matching whoisben.dev.
  */
 export function SiteHeader() {
   const [navOpen, setNavOpen] = useState(false);
@@ -55,7 +58,7 @@ export function SiteHeader() {
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <div ref={navRef} className="relative lg:hidden">
+          <div ref={navRef} className="relative flex items-center">
             <button
               type="button"
               data-region="menu"
@@ -63,7 +66,7 @@ export function SiteHeader() {
               aria-expanded={navOpen}
               aria-controls={menuId}
               onClick={() => setNavOpen((open) => !open)}
-              className="inline-flex size-[30px] cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="inline-flex size-[30px] cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:hidden"
             >
               {navOpen ? (
                 <X className="size-4" aria-hidden />
@@ -71,27 +74,26 @@ export function SiteHeader() {
                 <Menu className="size-4" aria-hidden />
               )}
             </button>
-            {navOpen ? (
-              <nav
-                id={menuId}
-                aria-label="Page sections"
-                className="absolute top-[calc(100%+0.5rem)] right-0 z-50 min-w-[12rem] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
-              >
-                <ul className="flex flex-col gap-0.5">
-                  {navLinks.map((link) => (
-                    <li key={link.href}>
-                      <a
-                        href={link.href}
-                        className="block cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-                        onClick={() => setNavOpen(false)}
-                      >
-                        {link.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ) : null}
+            <nav
+              id={menuId}
+              aria-label="Page sections"
+              className={cn(
+                "section-nav-links",
+                navOpen ? "flex" : "hidden",
+                "absolute top-[calc(100%+0.5rem)] right-0 z-50 min-w-[12rem] flex-col gap-0.5 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg",
+              )}
+            >
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="section-nav-link block cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                  onClick={() => setNavOpen(false)}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
           </div>
           <ThemeToggle />
         </div>
