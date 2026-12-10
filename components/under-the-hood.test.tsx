@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -106,5 +106,60 @@ describe("UnderTheHood", () => {
   it("reads the page address during server render", () => {
     const html = renderToString(<UnderTheHood apiBackend="go" />);
     expect(html).toContain("talktoben.ai");
+  });
+
+  it("pins the API reference note and closes it from Escape or an outside click", async () => {
+    vi.useFakeTimers();
+    const note = "The API reference isn't live yet.";
+    try {
+      const { unmount } = render(<UnderTheHood apiBackend="go" />);
+      const button = screen.getByRole("button", { name: /API reference/ });
+
+      fireEvent.pointerDown(document.body);
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      fireEvent.mouseEnter(button);
+      expect(screen.getByRole("tooltip")).toHaveTextContent(note);
+      fireEvent.mouseLeave(button);
+      fireEvent.mouseEnter(button);
+      fireEvent.mouseLeave(button);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+      fireEvent.focus(button);
+      fireEvent.blur(button);
+      fireEvent.click(button);
+      fireEvent.mouseLeave(button);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+
+      fireEvent.pointerDown(button);
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: "a" });
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+      fireEvent.click(button);
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+      fireEvent.click(button);
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      fireEvent.mouseEnter(screen.getByRole("tooltip"));
+      fireEvent.mouseLeave(screen.getByRole("tooltip"));
+      fireEvent.click(button);
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+      fireEvent.mouseEnter(button);
+      fireEvent.mouseLeave(button);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
