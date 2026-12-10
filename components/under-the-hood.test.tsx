@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEVTOOLS_OPEN_KEY } from "@/lib/devtools";
 import {
   frontendLabel,
+  roundedRoutePath,
   sideForFrontend,
   stackRailX,
   UnderTheHood,
@@ -20,6 +21,14 @@ describe("diagram columns", () => {
     expect(stackRailX("left", 400)).toBe(1);
     expect(stackRailX("right", 400)).toBe(399);
     expect(stackRailX("right", 0)).toBe(1);
+  });
+
+  it("curves a real corner and leaves a tiny turn sharp", () => {
+    expect(roundedRoutePath("")).toBe("");
+    expect(roundedRoutePath("0,0")).toBe("");
+    expect(roundedRoutePath("0,0 40,0")).toBe("M 0 0 L 40 0");
+    expect(roundedRoutePath("0,0 0,0 40,0")).toContain("L 0 0");
+    expect(roundedRoutePath("0,0 40,0 40,40")).toContain("Q 40 0");
   });
 });
 

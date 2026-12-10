@@ -349,7 +349,7 @@ function routeCoord(value: number): string {
 }
 
 /** Orthogonal route as an SVG path, with a short curve at each corner. */
-function roundedRoutePath(points: string): string {
+export function roundedRoutePath(points: string): string {
   const coords = points
     .trim()
     .split(/\s+/)
