@@ -45,6 +45,35 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/role-overlays": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a role overlay from a job posting URL
+     * @description Fetches a public https job posting and stores an audience overlay that
+     *     re-ranks approved facts for that role. The response is `text/event-stream`:
+     *
+     *     - `progress` with `{"step":"check|fetch|read|write|saved","label":"..."}`
+     *     - `done` with `{"id":"...","label":"...","company":"..."}`
+     *     - `error` with `{"error":"..."}`
+     *
+     *     `id` works as `GET /api/profile?for=` and as `audience` on `POST /api/chat`.
+     *     The same URL returns the saved overlay. Five calls per hour per client address.
+     *     An invalid URL returns 400 before the stream starts.
+     */
+    post: operations["postRoleOverlay"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/ask-ben": {
     parameters: {
       query?: never;
@@ -151,6 +180,10 @@ export interface components {
       /** @description One-line summary from the approved notes. */
       summary: string;
     };
+    RoleOverlayRequest: {
+      /** @description Absolute https URL of a public job posting. */
+      url: string;
+    };
     ChatRequest: {
       /** @description Session transcript. Roles must alternate. The last message must be from the user. */
       messages: components["schemas"]["ChatMessage"][];
@@ -222,6 +255,71 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Profile"];
+        };
+      };
+    };
+  };
+  postRoleOverlay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleOverlayRequest"];
+      };
+    };
+    responses: {
+      /** @description SSE progress, then the overlay id or an error event. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": {
+            /** @enum {string} */
+            event: "progress" | "done" | "error";
+            /** @description JSON payload for the event. */
+            data: string;
+          };
+        };
+      };
+      /** @description The URL or JSON body is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The request body is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description This address has created too many role overlays. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The rate limit counter is unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
         };
       };
     };

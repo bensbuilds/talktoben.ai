@@ -1029,9 +1029,10 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               and does not keep a transcript database. A short-lived counter per network address
               limits how often chat and Ask Ben can be called. It is not a transcript. Optional{" "}
               <span className="font-mono text-xs text-foreground/80">?for=</span> audience overlays
-              tailor the chat for a company or role by re-ranking approved facts only. If a topic is
-              not covered, the assistant says so instead of inventing details, and you can send that
-              question to the real Ben.
+              tailor the chat for a company or role by re-ranking approved facts only.{" "}
+              <span className="font-mono text-xs text-foreground/80">/roles</span> reads a public
+              job posting and saves that kind of overlay. If a topic is not covered, the assistant
+              says so instead of inventing details, and you can send that question to the real Ben.
             </p>
           </div>
         </div>

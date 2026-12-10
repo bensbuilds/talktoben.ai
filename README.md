@@ -26,7 +26,7 @@ $env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:8080"
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and try [/?for=example](http://localhost:3000/?for=example).
+Open [http://localhost:3000](http://localhost:3000), try [/?for=example](http://localhost:3000/?for=example), and create an overlay at [/roles](http://localhost:3000/roles).
 
 `next dev` can also call a Python API on port 8081 (Go stays on 8080) without setting `NEXT_PUBLIC_PYTHON_API_BASE_URL`. Start it with `uv run uvicorn app.main:app --reload --port 8081`, then open the developer panel (Ctrl+Alt+D) and choose Python. The same panel can open the Angular twin (`ng serve` on port 4200, or `https://angular.talktoben.ai` in production) while keeping the path and API choice.
 
