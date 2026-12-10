@@ -883,6 +883,11 @@ function DiagramCard({
         <span className="absolute top-2.5 right-2.5 rounded border border-[var(--diagram-line)]/50 bg-[color-mix(in_srgb,var(--diagram-line)_16%,transparent)] px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-[var(--diagram-line)] uppercase">
           Active
         </span>
+      ) : href ? (
+        // Painted above the heading link. Ignore hits so Switch still opens that service.
+        <span className="pointer-events-none absolute top-2.5 right-2.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase">
+          Switch
+        </span>
       ) : null}
 
       {href ? (
@@ -892,12 +897,6 @@ function DiagramCard({
           aria-current={active ? "page" : undefined}
         >
           {heading}
-          {/* The badge sits on top of this link. Keep it inside so Switch itself navigates. */}
-          {active ? null : (
-            <span className="absolute top-2.5 right-2.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase">
-              Switch
-            </span>
-          )}
           {/* Keep switch context in the name without overriding visible title/subtitle (WCAG 2.5.3). */}
           <span className="sr-only">{` — ${switchLabel}`}</span>
         </a>

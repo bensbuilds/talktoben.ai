@@ -117,16 +117,10 @@ describe("Chat", () => {
       "href",
       "http://localhost:4200/",
     );
-    expect(
-      within(screen.getByRole("link", { name: /Open Angular frontend/i })).getByText("Switch", {
-        exact: true,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("link", { name: /Switch to Python backend/i })).getByText("Switch", {
-        exact: true,
-      }),
-    ).toBeInTheDocument();
+    for (const label of screen.getAllByText("Switch", { exact: true })) {
+      expect(label).toHaveClass("pointer-events-none");
+      expect(label.closest("a")).toBeNull();
+    }
     expect(screen.getByRole("heading", { name: "Why I built TalkToBen" })).toBeInTheDocument();
     expect(screen.getByText(/I built TalkToBen to make my résumé interactive/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How TalkToBen works" })).toBeInTheDocument();
