@@ -117,6 +117,16 @@ describe("Chat", () => {
       "href",
       "http://localhost:4200/",
     );
+    expect(
+      within(screen.getByRole("link", { name: /Open Angular frontend/i })).getByText("Switch", {
+        exact: true,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("link", { name: /Switch to Python backend/i })).getByText("Switch", {
+        exact: true,
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Why I built TalkToBen" })).toBeInTheDocument();
     expect(screen.getByText(/I built TalkToBen to make my résumé interactive/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How TalkToBen works" })).toBeInTheDocument();
