@@ -884,7 +884,8 @@ function DiagramCard({
           Active
         </span>
       ) : href ? (
-        <span className="absolute top-2.5 right-2.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase">
+        // Painted above the heading link. Ignore hits so Switch still opens that service.
+        <span className="pointer-events-none absolute top-2.5 right-2.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide text-muted-foreground uppercase">
           Switch
         </span>
       ) : null}
@@ -904,11 +905,12 @@ function DiagramCard({
       )}
 
       {repo ? (
+        // The card is a column flex box, which stretches this link across the row.
         <a
           href={repo.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1.5 inline-flex items-center gap-1 text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
+          className="mt-1.5 inline-flex w-fit items-center gap-1 self-start text-[0.65rem] text-muted-foreground underline-offset-2 hover:text-brand hover:underline"
         >
           <GitHubMark className="size-3" />
           <span>{repo.name}</span>
