@@ -13,7 +13,7 @@ description: Standards and workflows for the TalkToBen Next.js UI (talktoben.ai)
 
 ## Quality bar
 
-1. **100% test coverage** of `lib/` (Vitest). Prefer unit tests for pure helpers; add `components/**/*.test.tsx` (jsdom) for theme/chat behavior. Gate with `pnpm test:coverage` (thresholds still apply to `lib/`).
+1. **100% test coverage** of `lib/`, `components/`, and `app/` (Vitest: statements, branches, functions, and lines, per file). Prefer unit tests for pure helpers; component tests use jsdom (`/** @vitest-environment jsdom */`). Gate with `pnpm test:coverage`. `middleware.ts` and `next.config.ts` stay out: middleware only adapts the request for `lib/backend-redirect.ts`, and the Next config is build setup. Generated `types/openapi.d.ts` stays out too.
 2. **100% JSDoc** on exported symbols in `lib/` (and new shared modules). Each of those files also starts with a one-line summary. Keep comments short and accurate. CI runs `pnpm docs:check`.
 3. **No smells** — `pnpm format` (Biome) then `pnpm format:check`, `pnpm lint`, `pnpm typecheck` clean. No dead exports or unused deps. Run format **before** opening or updating a PR; CI fails on format drift alone.
 4. Browser chat calls `NEXT_PUBLIC_API_BASE_URL` directly (SSE). Do not proxy chat through Route Handlers unless intentionally changing the ADR.

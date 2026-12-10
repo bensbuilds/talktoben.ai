@@ -10,6 +10,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Quality bar
 
-- 100% Vitest coverage of `lib/`; JSDoc on exported `lib/` symbols (`pnpm docs:check`).
+- 100% Vitest coverage of `lib/`, `components/`, and `app/` (per file); JSDoc on exported `lib/` symbols (`pnpm docs:check`).
 - No smells: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`.
 - Follow `.cursor/skills/talktoben-ui/SKILL.md`.

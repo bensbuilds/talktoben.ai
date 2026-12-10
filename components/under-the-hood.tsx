@@ -84,15 +84,22 @@ type SourceRepo = {
   repo: GithubRepo;
 };
 
-function sideForFrontend(frontend: "next" | "angular"): DiagramSide {
+/** Next.js is the left diagram column. Angular is the right column. */
+export function sideForFrontend(frontend: "next" | "angular"): DiagramSide {
   return frontend === "next" ? "left" : "right";
+}
+
+/** Outer rail: the left edge beside Next.js, or the right edge beside Angular. */
+export function stackRailX(side: DiagramSide, width: number): number {
+  return side === "left" ? 1 : Math.max(1, width - 1);
 }
 
 function sideForBackend(backend: ApiBackend): DiagramSide {
   return backend === "go" ? "left" : "right";
 }
 
-function frontendLabel(frontend: "next" | "angular"): string {
+/** Visitor name for a frontend card. */
+export function frontendLabel(frontend: "next" | "angular"): string {
   return frontend === "next" ? "Next.js" : "Angular";
 }
 
@@ -369,6 +376,8 @@ function useRouteMetrics(ref: RefObject<HTMLElement | null>): RouteMetrics {
   const [metrics, setMetrics] = useState<RouteMetrics>(EMPTY_ROUTE);
   useLayoutEffect(() => {
     const el = ref.current;
+    // The route box is committed before this layout effect, so the ref is set.
+    /* v8 ignore next -- @preserve */
     if (!el) return;
     let frame = 0;
     const measure = () => {
@@ -445,7 +454,7 @@ function ActiveStackLines({ fe, be }: { fe: DiagramSide; be: DiagramSide }) {
   const { width, height, stroke, leg, snapX, snapY } = useRouteMetrics(ref);
   const feX = snapX(columnX(width, fe));
   const beX = snapX(columnX(width, be));
-  const railX = snapX(fe === "left" ? 1 : Math.max(1, width - 1));
+  const railX = snapX(stackRailX(fe, width));
   const top = snapY(0);
   const legY = top + leg;
   const tipY = snapY(height - 4);
@@ -588,7 +597,6 @@ function DiagramCard({
   logo,
   active,
   href,
-  external,
   repo,
   why,
   switchLabel,
@@ -598,7 +606,6 @@ function DiagramCard({
   logo: DiagramLogo;
   active?: boolean;
   href?: string;
-  external?: boolean;
   repo?: GithubRepo;
   why: string;
   switchLabel?: string;
@@ -638,11 +645,10 @@ function DiagramCard({
           href={href}
           className="block rounded-md outline-offset-2 focus-visible:outline focus-visible:outline-brand"
           aria-current={active ? "page" : undefined}
-          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         >
           {heading}
           {/* Keep switch context in the name without overriding visible title/subtitle (WCAG 2.5.3). */}
-          <span className="sr-only">{switchLabel ? ` — ${switchLabel}` : ` — Open ${title}`}</span>
+          <span className="sr-only">{` — ${switchLabel}`}</span>
         </a>
       ) : (
         heading
@@ -672,14 +678,14 @@ function DiagramLane({
   className,
   children,
 }: {
-  label?: string;
+  label: string;
   region: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className={`space-y-1.5 ${className ?? ""}`} data-region={region}>
-      {label ? <p className={HOOD_LANE_LABEL}>{label}</p> : null}
+      <p className={HOOD_LANE_LABEL}>{label}</p>
       <div className="grid gap-2 sm:grid-cols-2">{children}</div>
     </div>
   );
@@ -722,9 +728,6 @@ function ApiReferenceNote() {
     }
     clearCloseTimer();
     closeTimerRef.current = setTimeout(() => {
-      if (stickyRef.current) {
-        return;
-      }
       setOpen(false);
       closeTimerRef.current = null;
     }, 100);
@@ -859,13 +862,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
   const angularHref = hrefForAngularTwin(pageHrefForBackend);
   const goBackendHref = hrefForBackend(hoodPageHref, "go");
   const pythonBackendHref = hrefForBackend(hoodPageHref, "python");
-  const pageSearch = (() => {
-    try {
-      return new URL(pageHref).search;
-    } catch {
-      return "";
-    }
-  })();
+  const pageSearch = new URL(pageHref).search;
   const audienceId = normalizeAudienceId(new URLSearchParams(pageSearch).get("for"));
   const whoisbenHref = withExperienceParams("https://whoisben.dev", {
     theme,

@@ -9,14 +9,15 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["lib/**/*.test.ts", "components/**/*.test.tsx"],
+    include: ["lib/**/*.test.ts", "components/**/*.test.tsx", "app/**/*.test.tsx"],
     setupFiles: ["./vitest.setup.ts"],
     coverage: {
       provider: "v8",
-      include: ["lib/**/*.ts"],
-      exclude: ["lib/**/*.test.ts"],
+      include: ["lib/**/*.ts", "components/**/*.tsx", "app/**/*.ts", "app/**/*.tsx"],
+      exclude: ["lib/**/*.test.ts", "components/**/*.test.tsx", "app/**/*.test.tsx"],
       reporter: ["text", "lcov"],
       thresholds: {
+        perFile: true,
         statements: 100,
         branches: 100,
         functions: 100,

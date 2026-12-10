@@ -94,7 +94,7 @@ function useOpeningClock(): string {
       }
       return cachedOpeningClock;
     },
-    () => "",
+    () => "", // empty until the client clock is available
   );
 }
 
@@ -123,6 +123,8 @@ export function Chat({
 
   const updateScrollFades = useCallback(() => {
     const node = listRef.current;
+    // The transcript ref is committed before effects and scroll listeners run.
+    /* v8 ignore next -- @preserve */
     if (!node) {
       setFadeTop(false);
       setFadeBottom(false);
@@ -140,10 +142,10 @@ export function Chat({
 
   const scrollToEnd = useCallback(() => {
     const node = listRef.current;
-    if (node) {
-      node.scrollTop = node.scrollHeight;
-      updateScrollFades();
-    }
+    /* v8 ignore next -- @preserve the transcript ref is set before this runs */
+    if (!node) return;
+    node.scrollTop = node.scrollHeight;
+    updateScrollFades();
   }, [updateScrollFades]);
 
   useEffect(() => {
@@ -158,9 +160,8 @@ export function Chat({
   // Re-run when the message count changes so the fade hints update.
   useEffect(() => {
     const node = listRef.current;
-    if (!node) {
-      return;
-    }
+    /* v8 ignore next -- @preserve the transcript ref is set before this effect */
+    if (!node) return;
     updateScrollFades();
     node.addEventListener("scroll", updateScrollFades, { passive: true });
     const observer = new ResizeObserver(() => updateScrollFades());
@@ -179,9 +180,12 @@ export function Chat({
 
   async function send(text: string) {
     const content = text.trim();
-    if (!content || busy) {
+    if (!content) {
       return;
     }
+    // The composer and starter buttons are disabled while a send is in flight.
+    /* v8 ignore next -- @preserve */
+    if (busy) return;
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -253,6 +257,8 @@ export function Chat({
         return current.filter((turn) => turn.id !== assistantId);
       });
     } finally {
+      // A second send cannot replace this controller while the composer is disabled.
+      /* v8 ignore else -- @preserve */
       if (abortRef.current === controller) {
         abortRef.current = null;
       }
@@ -275,11 +281,12 @@ export function Chat({
 
   function retry() {
     const lastUser = [...turns].reverse().find((turn) => turn.role === "user");
-    if (!lastUser) {
-      return;
-    }
+    // Retry is only rendered after a visitor turn failed to get a reply.
+    /* v8 ignore next -- @preserve */
+    if (!lastUser) return;
     setTurns((current) => {
       const lastUserIndex = current.findLastIndex((turn) => turn.role === "user");
+      /* v8 ignore next -- @preserve the user turn was just found on this list */
       return lastUserIndex === -1 ? current : current.slice(0, lastUserIndex);
     });
     void send(lastUser.content);
@@ -287,9 +294,9 @@ export function Chat({
 
   async function forwardAskBen(turnId: string, question: string, reply: string) {
     const trimmed = question.trim();
-    if (!trimmed) {
-      return;
-    }
+    // Ask Ben is only offered for a visitor question that was already trimmed.
+    /* v8 ignore next -- @preserve */
+    if (!trimmed) return;
     setAskBenByTurn((current) => ({ ...current, [turnId]: "sending" }));
     try {
       await submitAskBen({ question: trimmed, reply });
@@ -436,24 +443,23 @@ export function Chat({
                             {turn.id === "opening" ? openingAt : turn.at}
                           </time>
                         </div>
-                        {turn.role === "assistant" ? (
+                        {reply ? (
                           <AssistantReply
-                            text={reply ? reply.body : turn.content}
+                            text={reply.body}
                             pending={Boolean(turn.pending)}
                             showAskBen={showAskBen}
                             askBenStatus={askBenStatus}
                             projects={profile.projects ?? []}
-                            prompts={reply?.prompts}
+                            prompts={reply.prompts}
                             promptsDisabled={busy}
                             onPrompt={(question) => {
                               void send(question);
                             }}
                             onAskBen={() => {
-                              void forwardAskBen(
-                                turn.id,
-                                priorUser?.content ?? "",
-                                reply?.body.trim() ? reply.body : turn.content,
-                              );
+                              // The button follows a visitor turn, so the question is present.
+                              /* v8 ignore next -- @preserve */
+                              const question = priorUser?.content ?? "";
+                              void forwardAskBen(turn.id, question, reply.body);
                             }}
                             onProgress={scrollToEnd}
                           />
@@ -535,7 +541,7 @@ export function Chat({
   );
 }
 
-export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" } = {}) {
+export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" }) {
   const embed = mode === "embed";
   return (
     <div

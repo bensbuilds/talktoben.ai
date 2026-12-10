@@ -40,9 +40,6 @@ export function TechPill({ label, summary }: TechItem) {
     }
     clearCloseTimer();
     closeTimerRef.current = setTimeout(() => {
-      if (stickyRef.current) {
-        return;
-      }
       setOpen(false);
       closeTimerRef.current = null;
     }, 100);

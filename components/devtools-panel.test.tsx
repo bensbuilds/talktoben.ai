@@ -1,15 +1,26 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DevtoolsPanel } from "@/components/devtools-panel";
+import { DevtoolsPanel, openDevtoolsPanel } from "@/components/devtools-panel";
 import { DEVTOOLS_OPEN_KEY } from "@/lib/devtools";
 
 const assignLocation = vi.hoisted(() => vi.fn());
+const probeRunner = vi.hoisted(() => ({
+  run: undefined as ((...args: never[]) => Promise<unknown>) | undefined,
+  real: undefined as ((...args: never[]) => Promise<unknown>) | undefined,
+}));
 
 vi.mock("@/lib/devtools", async () => {
   const actual = await vi.importActual<typeof import("@/lib/devtools")>("@/lib/devtools");
-  return { ...actual, assignLocation };
+  probeRunner.real = actual.runDevtoolsProbe as never;
+  probeRunner.run = probeRunner.real;
+  return {
+    ...actual,
+    assignLocation,
+    runDevtoolsProbe: (...args: never[]) => probeRunner.run!(...args),
+  };
 });
 
 const BASE = "https://api.example.test";
@@ -38,6 +49,7 @@ describe("DevtoolsPanel", () => {
     window.sessionStorage.clear();
     window.history.replaceState(null, "", "/");
     assignLocation.mockReset();
+    probeRunner.run = probeRunner.real;
     fetchMock.mockReset();
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ status: "ok" }), {
@@ -305,5 +317,111 @@ describe("DevtoolsPanel", () => {
     writeText.mockRejectedValueOnce(new Error("denied"));
     await user.click(screen.getByRole("button", { name: "Copy curl" }));
     expect(await screen.findByText(/Could not copy/)).toBeInTheDocument();
+  });
+
+  it("opens from the page and follows the navigation callback", () => {
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...window.location, assign },
+    });
+    render(<DevtoolsPanel />);
+    act(() => {
+      openDevtoolsPanel();
+    });
+    expect(screen.getByRole("complementary", { name: "Developer tools" })).toBeInTheDocument();
+
+    act(() => {
+      screen.getByRole("button", { name: "Switch to Angular frontend" }).click();
+    });
+    const navigate = assignLocation.mock.calls.at(-1)?.[1] as (url: string) => void;
+    navigate("http://localhost:4200/");
+    expect(assign).toHaveBeenCalledWith("http://localhost:4200/");
+  });
+
+  it("leaves Python idle when this build has no Python URL, and ignores a repeated clear", () => {
+    render(<DevtoolsPanel />);
+    pressShortcut();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Python backend" }));
+    expect(assignLocation).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(assignLocation).not.toHaveBeenCalled();
+  });
+
+  it("ignores an unknown probe id and a non-error failure", async () => {
+    const user = userEvent.setup();
+    render(<DevtoolsPanel />);
+    pressShortcut();
+    fireEvent.change(screen.getByLabelText("Call"), { target: { value: "nope" } });
+    expect(screen.getByLabelText("Call")).toHaveValue("health");
+
+    fetchMock.mockRejectedValueOnce("down");
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(await screen.findByText("The request failed.")).toBeInTheDocument();
+  });
+
+  it("aborts the in-flight probe when the panel unmounts", async () => {
+    let rejectFetch: (error: unknown) => void = () => {};
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectFetch = reject;
+        }),
+    );
+    const { unmount } = render(<DevtoolsPanel />);
+    pressShortcut();
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    unmount();
+    rejectFetch(new DOMException("stopped", "AbortError"));
+    await Promise.resolve();
+
+    window.sessionStorage.clear();
+    rejectFetch = () => {};
+    probeRunner.run = () =>
+      new Promise((_resolve, reject) => {
+        rejectFetch = reject;
+      });
+    const again = render(<DevtoolsPanel />);
+    pressShortcut();
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    again.unmount();
+    rejectFetch(new Error("late"));
+    await Promise.resolve();
+  });
+
+  it("names an unknown host and a missing API URL", () => {
+    const real = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { hostname: "", host: "", href: "http://localhost/", search: "", assign: vi.fn() },
+    });
+    try {
+      vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+      render(<DevtoolsPanel />);
+      pressShortcut();
+      expect(screen.getByText(/unknown host/)).toBeInTheDocument();
+      expect(screen.getByText(/NEXT_PUBLIC_API_BASE_URL is required/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: real });
+    }
+  });
+
+  it("shows a probe that throws, including one that is not an Error", async () => {
+    const user = userEvent.setup();
+    probeRunner.run = () => Promise.reject(new Error("boom"));
+    render(<DevtoolsPanel />);
+    pressShortcut();
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(await screen.findByText("boom")).toBeInTheDocument();
+
+    probeRunner.run = () => Promise.reject("down");
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(await screen.findByText("The request failed.")).toBeInTheDocument();
+  });
+
+  it("renders closed during server render", () => {
+    expect(renderToString(<DevtoolsPanel />)).toBe("");
   });
 });

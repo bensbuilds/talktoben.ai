@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AssistantReply } from "@/components/chat-message";
+import { AssistantReply, ChatBubble, LinkedText } from "@/components/chat-message";
 import type { ProjectCard } from "@/lib/assistant-markdown";
 
 const project: ProjectCard = {
@@ -141,10 +141,7 @@ describe("AssistantReply", () => {
 
   it("scrolls to Under the Hood and ignores an unsafe link", async () => {
     const user = userEvent.setup();
-    const target = document.createElement("div");
-    target.id = "under-the-hood";
-    target.scrollIntoView = vi.fn();
-    document.body.append(target);
+    document.querySelectorAll("#under-the-hood").forEach((node) => node.remove());
 
     render(
       <AssistantReply
@@ -153,9 +150,27 @@ describe("AssistantReply", () => {
       />,
     );
 
+    const missing = screen.getByRole("link", { name: "Under the Hood" });
+    const blocked = new MouseEvent("click", { bubbles: true, cancelable: true });
+    missing.dispatchEvent(blocked);
+    expect(blocked.defaultPrevented).toBe(true);
+
+    const target = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    target.id = "under-the-hood";
+    document.body.append(target);
+    const skipped = new MouseEvent("click", { bubbles: true, cancelable: true });
+    missing.dispatchEvent(skipped);
+    expect(skipped.defaultPrevented).toBe(true);
+    target.remove();
+
+    const box = document.createElement("div");
+    box.id = "under-the-hood";
+    box.scrollIntoView = vi.fn();
+    document.body.append(box);
     await user.click(screen.getByRole("link", { name: "Under the Hood" }));
-    expect(target.scrollIntoView).toHaveBeenCalled();
+    expect(box.scrollIntoView).toHaveBeenCalled();
     expect(window.location.hash).toBe("#under-the-hood");
+    box.remove();
     expect(screen.queryByRole("link", { name: "click" })).not.toBeInTheDocument();
     expect(screen.getByText("click")).toBeInTheDocument();
     const resume = screen.getByRole("link", { name: "résumé" });
@@ -282,6 +297,232 @@ describe("AssistantReply", () => {
     } finally {
       window.matchMedia = matchMedia;
       vi.useRealTimers();
+    }
+  });
+
+  it("links Under the Hood and a URL, and ignores a missing target", () => {
+    document.querySelectorAll("#under-the-hood").forEach((node) => node.remove());
+    const { unmount } = render(
+      <LinkedText text="Read Under the Hood. See https://example.com/a, then https://example.com/b next." />,
+    );
+    const missing = screen.getByRole("link", { name: "Under the Hood" });
+    const blocked = new MouseEvent("click", { bubbles: true, cancelable: true });
+    missing.dispatchEvent(blocked);
+    expect(blocked.defaultPrevented).toBe(true);
+    expect(screen.getByRole("link", { name: "example.com/a" })).toBeInTheDocument();
+    expect(document.body.textContent).toContain("next.");
+    unmount();
+
+    const target = document.createElement("div");
+    target.id = "under-the-hood";
+    target.scrollIntoView = vi.fn();
+    document.body.append(target);
+    render(<LinkedText text="Under the Hood" />);
+    fireEvent.click(screen.getByRole("link", { name: "Under the Hood" }));
+    expect(target.scrollIntoView).toHaveBeenCalled();
+    target.remove();
+
+    render(<LinkedText text="" />);
+  });
+
+  it("shows each Ask Ben state", async () => {
+    const user = userEvent.setup();
+    const onAskBen = vi.fn();
+    const { rerender } = render(
+      <AssistantReply
+        {...replyProps}
+        text="That is not in my notes."
+        showAskBen
+        onAskBen={onAskBen}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Send this question to the real Ben" }));
+    expect(onAskBen).toHaveBeenCalledOnce();
+
+    rerender(
+      <AssistantReply
+        {...replyProps}
+        text="That is not in my notes."
+        showAskBen
+        askBenStatus="sending"
+        onAskBen={onAskBen}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+
+    rerender(
+      <AssistantReply
+        {...replyProps}
+        text="That is not in my notes."
+        showAskBen
+        askBenStatus="error"
+        onAskBen={onAskBen}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Retry send to Ben" })).toBeEnabled();
+
+    rerender(
+      <AssistantReply
+        {...replyProps}
+        text="That is not in my notes."
+        showAskBen
+        askBenStatus="sent"
+        onAskBen={onAskBen}
+      />,
+    );
+    expect(screen.getByText(/Sent to the real Ben/)).toBeInTheDocument();
+  });
+
+  it("advances the waiting dots", () => {
+    vi.useFakeTimers();
+    render(<AssistantReply {...replyProps} text="" pending />);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.getByLabelText("Waiting for reply").textContent).toBe("..");
+    vi.useRealTimers();
+  });
+
+  it("shows a changed reply immediately when motion is reduced", () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    try {
+      const { rerender } = render(<AssistantReply {...replyProps} text="Hello" />);
+      expect(screen.getByText("Hello")).toBeInTheDocument();
+      rerender(<AssistantReply {...replyProps} text="Hello!" />);
+      expect(screen.getByText("Hello!")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
+  it("resets the caret when the reply text changes", () => {
+    vi.useFakeTimers();
+    const matchMedia = window.matchMedia;
+    window.matchMedia = (() => ({
+      matches: false,
+      media: "",
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    try {
+      const { rerender } = render(<AssistantReply {...replyProps} text="Hello" />);
+      rerender(<AssistantReply {...replyProps} text="Hello!" />);
+      rerender(<AssistantReply {...replyProps} text="Hell" />);
+      rerender(<AssistantReply {...replyProps} text="Nope" />);
+      expect(screen.queryByText("Hello")).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+    }
+  });
+
+  it("blocks a click on a project card that is still typing", () => {
+    vi.useFakeTimers();
+    const matchMedia = window.matchMedia;
+    window.matchMedia = (() => ({
+      matches: false,
+      media: "",
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    try {
+      const { container } = render(
+        <AssistantReply
+          {...replyProps}
+          text="See https://whoisben.dev and https://api.example"
+          projects={[
+            project,
+            {
+              id: "api",
+              name: "api.example",
+              url: "https://api.example",
+              summary: "Service.",
+            },
+          ]}
+        />,
+      );
+      let guard = 0;
+      while (container.querySelector(".is-typing") && guard < 200) {
+        act(() => {
+          vi.advanceTimersToNextTimer();
+        });
+        guard += 1;
+      }
+      act(() => {
+        vi.advanceTimersToNextTimer();
+      });
+      const card = screen.getByRole("link", { name: "whoisben.dev. Portfolio site." });
+      expect(screen.queryByRole("link", { name: "api.example. Service." })).not.toBeInTheDocument();
+      const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+      card.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      while (card.getAttribute("aria-disabled") === "true" && guard < 400) {
+        act(() => {
+          vi.advanceTimersToNextTimer();
+        });
+        guard += 1;
+      }
+      const finished = new MouseEvent("click", { bubbles: true, cancelable: true });
+      card.dispatchEvent(finished);
+      expect(finished.defaultPrevented).toBe(false);
+    } finally {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+    }
+  });
+
+  it("fades a bubble in when motion is allowed", () => {
+    const frames: FrameRequestCallback[] = [];
+    const matchMedia = window.matchMedia;
+    window.matchMedia = (() => ({
+      matches: false,
+      media: "",
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    try {
+      const { unmount } = render(
+        <ul>
+          <ChatBubble>Hello</ChatBubble>
+        </ul>,
+      );
+      expect(frames.length).toBeGreaterThan(0);
+      unmount();
+      act(() => {
+        for (const frame of frames) {
+          frame(0);
+        }
+      });
+    } finally {
+      window.matchMedia = matchMedia;
+      vi.unstubAllGlobals();
     }
   });
 });

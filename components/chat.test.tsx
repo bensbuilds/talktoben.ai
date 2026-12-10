@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Chat } from "@/components/chat";
-import { ChatRequestError, streamChat } from "@/lib/chat";
+import { Chat, ChatLoading } from "@/components/chat";
+import { ChatRequestError, streamChat, submitAskBen } from "@/lib/chat";
 import type { Profile } from "@/lib/profile";
 
 vi.mock("next/image", () => ({
@@ -459,5 +460,233 @@ describe("Chat", () => {
     } finally {
       vi.mocked(streamChat).mockReset();
     }
+  });
+
+  it("shows the loading shell for the page and the embed", () => {
+    const { unmount } = render(<ChatLoading />);
+    expect(screen.getByText("Skip to message")).toBeInTheDocument();
+    unmount();
+    render(<ChatLoading mode="embed" />);
+    expect(screen.queryByRole("button", { name: "Open menu" })).not.toBeInTheDocument();
+  });
+
+  it("shows a profile error and the visitor's name when the display name is blank", () => {
+    render(
+      <Chat
+        profile={{ ...fixtureProfile, displayName: "", photoUrl: "" }}
+        profileAvailable={false}
+        profileError="The profile could not be loaded."
+      />,
+    );
+    expect(screen.getByText("The profile could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Benjamin (AI)")).toBeInTheDocument();
+  });
+
+  it("sends on Enter, ignores Shift+Enter, and drops an empty send", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockImplementation(async (_messages, handlers) => {
+      handlers.onToken("Noted.");
+      handlers.onDone();
+    });
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      const message = screen.getByRole("textbox", { name: "Message" });
+      message.focus();
+      await user.keyboard("{Enter}");
+      expect(streamChat).not.toHaveBeenCalled();
+      await user.type(message, "Hi");
+      await user.keyboard("{Shift>}{Enter}{/Shift}");
+      expect(streamChat).not.toHaveBeenCalled();
+      await user.keyboard("{Enter}");
+      expect(await screen.findByText("Noted.")).toBeInTheDocument();
+      expect(screen.getByText("You")).toBeInTheDocument();
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
+  });
+
+  it("drops the in-flight reply when the page unmounts", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockImplementation(
+      (_messages, handlers) =>
+        new Promise((_resolve, reject) => {
+          handlers.signal?.addEventListener("abort", () => {
+            reject(new DOMException("stopped", "AbortError"));
+          });
+        }),
+    );
+    try {
+      const { unmount } = render(<Chat profile={fixtureProfile} profileAvailable />);
+      await user.type(screen.getByRole("textbox", { name: "Message" }), "one");
+      await user.keyboard("{Enter}");
+      unmount();
+      await Promise.resolve();
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
+  });
+
+  it("keeps a partial reply when the stream fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockImplementation(async (_messages, handlers) => {
+      handlers.onToken("Partial");
+      throw new Error("boom");
+    });
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      await user.type(screen.getByRole("textbox", { name: "Message" }), "Hello");
+      await user.keyboard("{Enter}");
+      expect(await screen.findByText("Partial")).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(/unexpected error/i);
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
+  });
+
+  it("forwards an unknown answer to Ben and records a failure", async () => {
+    const user = userEvent.setup();
+    vi.mocked(streamChat).mockImplementation(async (_messages, handlers) => {
+      handlers.onToken("That is not in my notes.");
+      handlers.onDone();
+    });
+    vi.mocked(submitAskBen).mockResolvedValueOnce({ id: "1", message: "Sent." });
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      await user.type(screen.getByRole("textbox", { name: "Message" }), "Secret?");
+      await user.keyboard("{Enter}");
+      await user.click(
+        await screen.findByRole("button", { name: "Send this question to the real Ben" }),
+      );
+      expect(await screen.findByText(/Sent to the real Ben/)).toBeInTheDocument();
+
+      vi.mocked(submitAskBen).mockRejectedValueOnce(new Error("down"));
+      vi.mocked(streamChat).mockImplementation(async (_messages, handlers) => {
+        handlers.onToken("I will have to ask Ben.");
+        handlers.onDone();
+      });
+      await user.type(screen.getByRole("textbox", { name: "Message" }), "Another?");
+      await user.keyboard("{Enter}");
+      await user.click(
+        await screen.findByRole("button", { name: "Send this question to the real Ben" }),
+      );
+      expect(await screen.findByRole("button", { name: "Retry send to Ben" })).toBeInTheDocument();
+    } finally {
+      vi.mocked(streamChat).mockReset();
+      vi.mocked(submitAskBen).mockReset();
+    }
+  });
+
+  it("shows scroll fades when the transcript overflows", () => {
+    const callbacks: ResizeObserverCallback[] = [];
+    window.ResizeObserver = class {
+      constructor(private readonly callback: ResizeObserverCallback) {
+        callbacks.push(callback);
+      }
+      observe(): void {
+        this.callback([], this as unknown as ResizeObserver);
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    render(<Chat profile={fixtureProfile} profileAvailable />);
+    const transcript = document.querySelector(".chat-scroll") as HTMLElement;
+    Object.defineProperty(transcript, "scrollHeight", { configurable: true, value: 400 });
+    Object.defineProperty(transcript, "clientHeight", { configurable: true, value: 100 });
+    transcript.scrollTop = 40;
+    act(() => {
+      transcript.dispatchEvent(new Event("scroll"));
+      for (const callback of callbacks) {
+        callback([], {} as ResizeObserver);
+      }
+    });
+    expect(transcript.parentElement?.querySelector(".opacity-100")).toBeTruthy();
+  });
+
+  it("uses the fallback greeting, starters, and embed greeting", () => {
+    const { unmount } = render(
+      <Chat profile={{ ...fixtureProfile, starters: [], openingMessage: "  " }} profileAvailable />,
+    );
+    expect(screen.getByText(/Prefer the original Ben/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "What's next for your career?" }),
+    ).toBeInTheDocument();
+    unmount();
+
+    const embed = render(
+      <Chat
+        profile={{ ...fixtureProfile, openingMessage: "Full page greeting." }}
+        profileAvailable
+        mode="embed"
+      />,
+    );
+    expect(screen.queryByText("Full page greeting.")).not.toBeInTheDocument();
+    expect(screen.getByText(/Make yourself at home/)).toBeInTheDocument();
+    embed.unmount();
+
+    const overlay = render(
+      <Chat
+        profile={{
+          ...fixtureProfile,
+          openingMessage: "  ",
+          audience: { id: "acme", label: "Acme", company: "Acme" },
+        }}
+        profileAvailable
+        mode="embed"
+      />,
+    );
+    expect(screen.getByText(/Make yourself at home/)).toBeInTheDocument();
+    overlay.unmount();
+
+    render(
+      <Chat
+        profile={{
+          ...fixtureProfile,
+          openingMessage: "Hello from the overlay.",
+          audience: { id: "acme", label: "Acme", company: "Acme" },
+        }}
+        profileAvailable
+        mode="embed"
+      />,
+    );
+    expect(screen.getByText("Hello from the overlay.")).toBeInTheDocument();
+  });
+
+  it("sends a suggested question and keeps a prompt-only reply in the next request", async () => {
+    const user = userEvent.setup();
+    const seen: { role: string; content: string }[][] = [];
+    vi.mocked(streamChat).mockImplementation(async (messages, handlers) => {
+      seen.push(messages);
+      handlers.onToken("Worth asking:\n- What is your stack?");
+      handlers.onDone();
+    });
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      await user.click(screen.getByRole("button", { name: "Tell me about your experience." }));
+      expect(await screen.findByText(/What is your stack/)).toBeInTheDocument();
+
+      vi.mocked(streamChat).mockImplementation(async (messages, handlers) => {
+        seen.push(messages);
+        handlers.onToken("Noted.");
+        handlers.onDone();
+      });
+      await user.type(screen.getByRole("textbox", { name: "Message" }), "Next");
+      await user.keyboard("{Enter}");
+      expect(await screen.findByText("Noted.")).toBeInTheDocument();
+      expect(seen.at(-1)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            role: "assistant",
+            content: expect.stringContaining("Worth asking"),
+          }),
+        ]),
+      );
+    } finally {
+      vi.mocked(streamChat).mockReset();
+    }
+  });
+
+  it("leaves the opening clock empty during server render", () => {
+    const html = renderToString(<Chat profile={fixtureProfile} profileAvailable />);
+    expect(html).toContain("fixture opening message for tests");
   });
 });

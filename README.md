@@ -55,16 +55,16 @@ pnpm format:check
 pnpm lint
 pnpm docs:check      # JSDoc on exported lib/ symbols, plus a file summary
 pnpm typecheck
-pnpm test:coverage   # Vitest; 100% of lib/
+pnpm test:coverage   # Vitest; 100% of lib/, components/, and app/
 pnpm test:e2e        # Playwright; install Chromium once (see below)
 pnpm build
 ```
 
-Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `lib/`, JSDoc on exported `lib/` symbols (`pnpm docs:check`), Biome + ESLint clean.
+Quality bar (also in `.cursor/skills/talktoben-ui/`): 100% Vitest coverage of `lib/`, `components/`, and `app/` (statements, branches, functions, and lines, per file), JSDoc on exported `lib/` symbols (`pnpm docs:check`), Biome + ESLint clean. `middleware.ts` and `next.config.ts` stay outside that gate: the middleware only adapts the request for `lib/backend-redirect.ts`, and the Next config is build setup.
 
 ## Browser tests
 
-`e2e/` is the shared visitor suite: chat, a streamed reply, keyboard use, `/` and `/embed`, a phone width plus a desktop width, and appearance parity (region boxes, portrait alignment, More menu type, scrollbar, message-field outline, tab icon, and the typing caret). Layout/appearance pixel gates allow a **4px** tolerance across frontends. `e2e/surface-parity.spec.ts` locks Under the Hood inner regions, its copy, and the open developer panel. Axe WCAG A/AA scans live in the Playwright `a11y` project (`pnpm test:e2e:a11y`); CI runs them as **report-only** (`continue-on-error`) so flakes do not block merges. Vitest remains the coverage gate for `lib/`.
+`e2e/` is the shared visitor suite: chat, a streamed reply, keyboard use, `/` and `/embed`, a phone width plus a desktop width, and appearance parity (region boxes, portrait alignment, More menu type, scrollbar, message-field outline, tab icon, and the typing caret). Layout/appearance pixel gates allow a **4px** tolerance across frontends. `e2e/surface-parity.spec.ts` locks Under the Hood inner regions, its copy, and the open developer panel. Axe WCAG A/AA scans live in the Playwright `a11y` project (`pnpm test:e2e:a11y`); CI runs them as **report-only** (`continue-on-error`) so flakes do not block merges. Vitest remains the coverage gate for `lib/`, `components/`, and `app/`.
 
 The suite starts a fixture API (`GET /api/profile`, `POST /api/chat` SSE) and this Next.js app on port 3100, using `.next-e2e` so it can run beside `pnpm dev`. Set `PLAYWRIGHT_BASE_URL` to run the visitor specs against another frontend. Next.js stays on port 3100 so the layout and appearance specs can compare both pages. That app must call the fixture. Set `ANGULAR_APP_DIR` and the suite starts the Angular app itself after the fixture is up. CI's cross-frontend job checks out `talktoben-ui-angular` at the same branch when that branch exists, and `main` otherwise, then does that.
 

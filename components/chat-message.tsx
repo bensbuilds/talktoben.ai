@@ -69,7 +69,7 @@ export function LinkedText({ text }: { text: string }) {
   const pattern = /https?:\/\/[^\s]+|\bUnder the Hood\b/g;
   for (const match of text.matchAll(pattern)) {
     const raw = match[0];
-    const index = match.index ?? 0;
+    const index = Number(match.index);
     if (index > lastIndex) {
       nodes.push(text.slice(lastIndex, index));
     }
@@ -296,21 +296,11 @@ function isSafeHref(href: string): boolean {
 }
 
 function displayLinkLabel(href: string, children: ReactNode): ReactNode {
-  const label = linkLabelText(children);
-  if (label === href) {
+  // react-markdown passes the link text as a string. An array of nodes is shown as written.
+  if (children === href) {
     return href.replace(/^https?:\/\//, "");
   }
   return children;
-}
-
-function linkLabelText(children: ReactNode): string | null {
-  if (typeof children === "string") {
-    return children;
-  }
-  if (Array.isArray(children) && children.length === 1 && typeof children[0] === "string") {
-    return children[0];
-  }
-  return null;
 }
 
 /**
@@ -519,7 +509,7 @@ function useTypedReveal(text: string, onProgress?: () => void): { shown: string;
     if (reduced || count >= text.length) {
       return;
     }
-    const nextChar = text[count] ?? "";
+    const nextChar = text.charAt(count);
     const isPause = nextChar === "\n" || PUNCTUATION_PATTERN.test(nextChar);
     const step = isPause || nextChar === " " ? 1 : 2;
     const id = window.setTimeout(() => {
@@ -553,7 +543,7 @@ function useSequentialTypedReveal(
     }
     // Let the finished label paint before the next one starts typing.
     const id = window.setTimeout(() => {
-      setFinished((current) => (current === finished ? current + 1 : current));
+      setFinished((current) => current + 1);
     }, 0);
     return () => window.clearTimeout(id);
   }, [reduced, activeLabel, typed.typing, typed.shown, finished]);

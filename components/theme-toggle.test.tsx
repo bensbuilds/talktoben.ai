@@ -49,4 +49,14 @@ describe("ThemeToggle", () => {
     expect(await screen.findByRole("button", { name: "Switch to dark mode" })).toBeInTheDocument();
     expect(document.documentElement.classList.contains("light")).toBe(true);
   });
+
+  it("switches back to dark from the light theme", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("talktoben-theme", "light");
+    render(<ThemeToggle />);
+
+    await user.click(await screen.findByRole("button", { name: "Switch to dark mode" }));
+    expect(screen.getByRole("button", { name: "Switch to light mode" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("talktoben-theme")).toBe("dark");
+  });
 });

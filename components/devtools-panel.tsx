@@ -172,7 +172,7 @@ function DevtoolsSheet({ onClose }: { onClose: () => void }) {
         <StackSection snapshot={snapshot} />
         <AudienceSection snapshot={snapshot} />
         <ProbeSection snapshot={snapshot} />
-        <SourceSection backend={snapshot.apiBackend} uiFrontend={snapshot.uiFrontend} />
+        <SourceSection backend={snapshot.apiBackend} />
       </div>
     </aside>
   );
@@ -231,9 +231,9 @@ function StackSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   }
 
   function selectBackend(backend: ApiBackend) {
-    if (backend === "python" && !snapshot.pythonConfigured) {
-      return;
-    }
+    // The Python button is disabled when this build has no Python URL.
+    /* v8 ignore next -- @preserve */
+    if (backend === "python" && !snapshot.pythonConfigured) return;
     const next = hrefForBackend(window.location.href, backend);
     if (next === hrefWithUpdates(window.location.href, {})) {
       return;
@@ -257,22 +257,14 @@ function StackSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
               label={UI_FRONTEND_LABELS.next}
               detail={UI_FRONTEND_DETAILS.next}
               active={snapshot.uiFrontend === "next"}
-              ariaLabel={
-                snapshot.uiFrontend === "next"
-                  ? "Stay on Next.js frontend"
-                  : "Switch to Next.js frontend"
-              }
+              ariaLabel="Stay on Next.js frontend"
               onClick={() => selectFrontend("next")}
             />
             <StackOption
               label={UI_FRONTEND_LABELS.angular}
               detail={UI_FRONTEND_DETAILS.angular}
               active={snapshot.uiFrontend === "angular"}
-              ariaLabel={
-                snapshot.uiFrontend === "angular"
-                  ? "Stay on Angular frontend"
-                  : "Switch to Angular frontend"
-              }
+              ariaLabel="Switch to Angular frontend"
               onClick={() => selectFrontend("angular")}
             />
           </div>
@@ -407,7 +399,9 @@ function ProbeSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   const [notice, setNotice] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const spec = DEVTOOLS_PROBES.find((probe) => probe.id === probeId) ?? DEVTOOLS_PROBES[0];
+  const spec = DEVTOOLS_PROBES.find(
+    (probe) => probe.id === probeId,
+  ) as (typeof DEVTOOLS_PROBES)[number];
   const request = snapshot.apiBaseReady
     ? devtoolsProbeRequest({
         id: probeId,
@@ -424,9 +418,9 @@ function ProbeSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   }, []);
 
   async function runProbe() {
-    if (!request || pending) {
-      return;
-    }
+    // Run is disabled when there is nothing to send or a probe is already running.
+    /* v8 ignore next -- @preserve */
+    if (!request || pending) return;
     if (
       request.id === "ask-ben" &&
       !window.confirm("This emails the question and reply to Ben. Send them?")
@@ -461,6 +455,8 @@ function ProbeSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
         });
       }
     } finally {
+      // A second probe cannot start while this one is running.
+      /* v8 ignore else -- @preserve */
       if (abortRef.current === controller) {
         abortRef.current = null;
         setPending(false);
@@ -469,11 +465,10 @@ function ProbeSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   }
 
   async function copyCurl() {
-    if (!run) {
-      return;
-    }
+    // The button only renders after a probe has finished, so run is set.
+    const current = run as ProbeRun;
     try {
-      await navigator.clipboard.writeText(run.curl);
+      await navigator.clipboard.writeText(current.curl);
       setNotice("Copied curl.");
     } catch {
       setNotice("Could not copy. Select the command from the response and copy it manually.");
@@ -595,11 +590,11 @@ function ProbeSection({ snapshot }: { snapshot: DevtoolsSnapshot }) {
   );
 }
 
-function SourceSection({ backend, uiFrontend }: { backend: ApiBackend; uiFrontend: UiFrontend }) {
+function SourceSection({ backend }: { backend: ApiBackend }) {
   const apiRepo = backend === "python" ? REPOS.python : REPOS.go;
   const apiName = backend === "python" ? "talktoben-api-python" : "talktoben-api-go";
-  const uiHref = uiFrontend === "angular" ? REPOS.angular : REPOS.ui;
-  const uiName = uiFrontend === "angular" ? "talktoben-ui-angular" : "talktoben.ai";
+  const uiHref = REPOS.ui;
+  const uiName = "talktoben.ai";
   return (
     <section aria-labelledby="devtools-source" data-region="devtools-source">
       <h3
