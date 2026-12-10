@@ -130,6 +130,16 @@ describe("ProfileSidebar", () => {
     expect(screen.queryByText(profileFallback.summary)).not.toBeInTheDocument();
   });
 
+  it("puts résumé downloads above the contact links and the site above LinkedIn", () => {
+    render(<ProfileSidebar profile={profile()} />);
+    const regions = [...document.querySelectorAll("[data-region^='chip-']")].map((element) =>
+      element.getAttribute("data-region"),
+    );
+    expect(regions.indexOf("chip-resume")).toBeLessThan(regions.indexOf("chip-email"));
+    expect(regions.indexOf("chip-website")).toBeLessThan(regions.indexOf("chip-linkedin"));
+    expect(regions.indexOf("chip-linkedin")).toBeLessThan(regions.indexOf("chip-github"));
+  });
+
   it("shows the summary on the page layout", () => {
     render(<ProfileSidebar variant="page" profile={profile()} />);
     expect(screen.getByText(profileFallback.summary)).toBeInTheDocument();
