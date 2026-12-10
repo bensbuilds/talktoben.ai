@@ -314,11 +314,59 @@ const ROUTE_RING = 4;
 const ROUTE_ARROW = 7;
 /** Matches the diagram grid's `gap-2`. */
 const COLUMN_GAP = 8;
+/** How far a corner eases off the sharp turn. Small next to the 26px legs. */
+const ROUTE_CORNER = 6;
 
 /** Center of one card in the diagram's two-column grid. */
 function columnX(width: number, side: DiagramSide): number {
   const span = (width - COLUMN_GAP) / 4;
   return side === "left" ? span : width - span;
+}
+
+function routeCoord(value: number): string {
+  return String(Math.round(value * 1000) / 1000);
+}
+
+/** Orthogonal route as an SVG path, with a short curve at each corner. */
+function roundedRoutePath(points: string): string {
+  const coords = points
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((pair) => {
+      const [x, y] = pair.split(",").map(Number);
+      return { x, y };
+    });
+  if (coords.length < 2) {
+    return "";
+  }
+  const parts = [`M ${routeCoord(coords[0].x)} ${routeCoord(coords[0].y)}`];
+  for (let index = 1; index < coords.length - 1; index++) {
+    const prev = coords[index - 1];
+    const curr = coords[index];
+    const next = coords[index + 1];
+    const inX = curr.x - prev.x;
+    const inY = curr.y - prev.y;
+    const outX = next.x - curr.x;
+    const outY = next.y - curr.y;
+    const inLen = Math.hypot(inX, inY);
+    const outLen = Math.hypot(outX, outY);
+    const radius = Math.min(ROUTE_CORNER, inLen / 2, outLen / 2);
+    if (radius < 0.5) {
+      parts.push(`L ${routeCoord(curr.x)} ${routeCoord(curr.y)}`);
+      continue;
+    }
+    const startX = curr.x - (inX / inLen) * radius;
+    const startY = curr.y - (inY / inLen) * radius;
+    const endX = curr.x + (outX / outLen) * radius;
+    const endY = curr.y + (outY / outLen) * radius;
+    parts.push(
+      `L ${routeCoord(startX)} ${routeCoord(startY)} Q ${routeCoord(curr.x)} ${routeCoord(curr.y)} ${routeCoord(endX)} ${routeCoord(endY)}`,
+    );
+  }
+  const last = coords[coords.length - 1];
+  parts.push(`L ${routeCoord(last.x)} ${routeCoord(last.y)}`);
+  return parts.join(" ");
 }
 
 function arrowPoints(x: number, tipY: number): string {
@@ -405,12 +453,12 @@ function RouteStroke({
   dashed?: boolean;
 }) {
   return (
-    <polyline
-      points={points}
+    <path
+      d={roundedRoutePath(points)}
       fill="none"
       stroke="var(--diagram-line)"
       strokeWidth={stroke}
-      strokeLinejoin="miter"
+      strokeLinejoin="round"
       strokeLinecap="butt"
       strokeDasharray={dashed ? "4 3" : undefined}
     />
