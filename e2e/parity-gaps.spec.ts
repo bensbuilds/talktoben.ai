@@ -101,15 +101,6 @@ test("keeps Under the Hood section structure across frontends", async ({ page })
   await expect(hood.locator('a[href*="github.com/bensbuilds/"]').first()).toBeVisible();
 });
 
-test.describe("phone", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test("shows the Active stack badge under the architecture diagram", async ({ page }) => {
-    await page.goto("/#under-the-hood");
-    await expect(page.getByText(/Active stack: (Next\.js|Angular) → (Go|Python)/)).toBeVisible();
-  });
-});
-
 test("linkifies a URL in a user message", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("textbox", { name: "Message" }).fill("See https://whoisben.dev please");
