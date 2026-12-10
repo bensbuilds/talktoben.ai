@@ -369,8 +369,8 @@ const PHONE_FORK_CLEARANCE = 20;
 const PHONE_TIMING_INSET = 8;
 /** Incoming side arrow, as a fraction of the backend card height. */
 const PHONE_SIDE_ENTER = 0.3;
-/** Rail inset from the diagram's right edge. The phone padding leaves the arrow a shaft. */
-const PHONE_RAIL_INSET = 4;
+/** Rail inset from the diagram's right edge, so the line clears the border. */
+const PHONE_RAIL_INSET = 12;
 /** Outgoing line meets the card this far above the bottom, clear of the rounded corner. */
 const PHONE_CORNER_CLEAR = 20;
 
@@ -1245,7 +1245,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           <figcaption className={`mb-3 ${HOOD_HEADING}`}>Architecture</figcaption>
 
           <div
-            className="relative flex flex-col gap-2 rounded-2xl border border-border/80 bg-muted/20 p-3 pr-5 sm:p-4"
+            className="relative flex flex-col gap-2 rounded-2xl border border-border/80 bg-muted/20 p-3 pr-7 sm:p-4"
             data-region="hood-diagram"
           >
             <PhoneRoutes activeFrontend={ACTIVE_FRONTEND} activeBackend={apiBackend} />

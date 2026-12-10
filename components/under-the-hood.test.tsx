@@ -152,7 +152,7 @@ describe("diagram columns", () => {
         },
       }) as DOMRect;
     document.body.append(diagram);
-    expect(readPhoneRoutes(diagram, true, "next", "python")?.stack).toContain("356,");
+    expect(readPhoneRoutes(diagram, true, "next", "python")?.stack).toContain("348,513");
     diagram.remove();
     window.matchMedia = original;
   });
@@ -348,7 +348,7 @@ describe("UnderTheHood", () => {
       const paths = [...document.querySelectorAll("[data-region='hood-diagram'] path")].map(
         (path) => path.getAttribute("d") ?? "",
       );
-      expect(paths.some((path) => path.includes("356 "))).toBe(true);
+      expect(paths.some((path) => path.includes("348 513"))).toBe(true);
       expect(document.body.textContent).toContain("Startup load · Background refresh");
     } finally {
       window.matchMedia = original;
