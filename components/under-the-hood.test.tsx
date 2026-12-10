@@ -42,9 +42,9 @@ describe("diagram columns", () => {
     const s3 = { left: 188, top: 700, width: 160, height: 100 };
     const direct = phoneDiagramRoutes(origin, 6, frontend, python, openai, s3);
     expect(direct?.stack.startsWith("348,100")).toBe(true);
-    expect(direct?.stack).toContain("354,");
-    expect(direct?.solid.startsWith("180,640")).toBe(true);
-    expect(direct?.solid).not.toContain("354,640");
+    expect(direct?.stack.endsWith("354,556")).toBe(true);
+    expect(direct?.stackArrow).toBe("354,551 354,561 347,556");
+    expect(direct?.solid.startsWith("348,620")).toBe(true);
     expect(direct?.dashed).toContain("268,");
     expect(direct && direct.timingX > direct.junctionX).toBe(true);
 
@@ -152,7 +152,7 @@ describe("diagram columns", () => {
         },
       }) as DOMRect;
     document.body.append(diagram);
-    expect(readPhoneRoutes(diagram, true, "next", "python")?.stack).toContain("348,513");
+    expect(readPhoneRoutes(diagram, true, "next", "python")?.stack).toContain("348,556");
     diagram.remove();
     window.matchMedia = original;
   });
@@ -348,7 +348,7 @@ describe("UnderTheHood", () => {
       const paths = [...document.querySelectorAll("[data-region='hood-diagram'] path")].map(
         (path) => path.getAttribute("d") ?? "",
       );
-      expect(paths.some((path) => path.includes("348 513"))).toBe(true);
+      expect(paths.some((path) => path.includes("348 556"))).toBe(true);
       expect(document.body.textContent).toContain("Startup load · Background refresh");
     } finally {
       window.matchMedia = original;
