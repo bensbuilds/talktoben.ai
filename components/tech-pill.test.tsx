@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TechPill } from "@/components/tech-pill";
 
@@ -57,5 +57,44 @@ describe("TechPill", () => {
         name: "SSE. Chat streams assistant tokens over Server-Sent Events.",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("closes a hover tip after a delay, and a pinned tip from Escape or an outside click", async () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<TechPill label="SSE" summary="Streams tokens." />);
+    const button = screen.getByRole("button", { name: /SSE/ });
+
+    fireEvent.mouseEnter(button);
+    fireEvent.mouseLeave(button);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+    fireEvent.mouseLeave(button);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+
+    fireEvent.pointerDown(button);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.mouseEnter(button);
+    fireEvent.mouseLeave(button);
+    unmount();
+    vi.useRealTimers();
   });
 });
