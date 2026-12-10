@@ -122,6 +122,8 @@ describe("Chat", () => {
     expect(
       screen.getByText("One API specification for both frontends and backends."),
     ).toBeInTheDocument();
+    expect(screen.getByText("Knowledge bundle storage")).toBeInTheDocument();
+    expect(screen.getByText(/Startup load · Background refresh/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How I Build" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Technology Overview" })).toBeInTheDocument();
     expect(

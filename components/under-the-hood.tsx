@@ -335,11 +335,59 @@ const ROUTE_RING = 4;
 const ROUTE_ARROW = 7;
 /** Matches the diagram grid's `gap-2`. */
 const COLUMN_GAP = 8;
+/** How far a corner eases off the sharp turn. Small next to the 26px legs. */
+const ROUTE_CORNER = 6;
 
 /** Center of one card in the diagram's two-column grid. */
 function columnX(width: number, side: DiagramSide): number {
   const span = (width - COLUMN_GAP) / 4;
   return side === "left" ? span : width - span;
+}
+
+function routeCoord(value: number): string {
+  return String(Math.round(value * 1000) / 1000);
+}
+
+/** Orthogonal route as an SVG path, with a short curve at each corner. */
+export function roundedRoutePath(points: string): string {
+  const coords = points
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((pair) => {
+      const [x, y] = pair.split(",").map(Number);
+      return { x, y };
+    });
+  if (coords.length < 2) {
+    return "";
+  }
+  const parts = [`M ${routeCoord(coords[0].x)} ${routeCoord(coords[0].y)}`];
+  for (let index = 1; index < coords.length - 1; index++) {
+    const prev = coords[index - 1];
+    const curr = coords[index];
+    const next = coords[index + 1];
+    const inX = curr.x - prev.x;
+    const inY = curr.y - prev.y;
+    const outX = next.x - curr.x;
+    const outY = next.y - curr.y;
+    const inLen = Math.hypot(inX, inY);
+    const outLen = Math.hypot(outX, outY);
+    const radius = Math.min(ROUTE_CORNER, inLen / 2, outLen / 2);
+    if (radius < 0.5) {
+      parts.push(`L ${routeCoord(curr.x)} ${routeCoord(curr.y)}`);
+      continue;
+    }
+    const startX = curr.x - (inX / inLen) * radius;
+    const startY = curr.y - (inY / inLen) * radius;
+    const endX = curr.x + (outX / outLen) * radius;
+    const endY = curr.y + (outY / outLen) * radius;
+    parts.push(
+      `L ${routeCoord(startX)} ${routeCoord(startY)} Q ${routeCoord(curr.x)} ${routeCoord(curr.y)} ${routeCoord(endX)} ${routeCoord(endY)}`,
+    );
+  }
+  const last = coords[coords.length - 1];
+  parts.push(`L ${routeCoord(last.x)} ${routeCoord(last.y)}`);
+  return parts.join(" ");
 }
 
 function arrowPoints(x: number, tipY: number): string {
@@ -428,12 +476,12 @@ function RouteStroke({
   dashed?: boolean;
 }) {
   return (
-    <polyline
-      points={points}
+    <path
+      d={roundedRoutePath(points)}
       fill="none"
       stroke="var(--diagram-line)"
       strokeWidth={stroke}
-      strokeLinejoin="miter"
+      strokeLinejoin="round"
       strokeLinecap="butt"
       strokeDasharray={dashed ? "4 3" : undefined}
     />
@@ -520,8 +568,8 @@ function ActiveStackBand({
 }
 
 /**
- * The active backend calls OpenAI while answering and loads knowledge from S3 ahead of chat.
- * Solid line is response generation. Dashed line is knowledge loading.
+ * The active backend calls OpenAI while answering. S3 stores the knowledge bundle.
+ * Solid line is response generation. Dashed line is the startup load and background refresh.
  */
 function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
   const be = sideForBackend(activeBackend);
@@ -542,18 +590,16 @@ function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
     be === "left"
       ? `${leftX},${joint} ${rightX},${joint} ${rightX},${base}`
       : `${rightX},${joint} ${rightX},${base}`;
+  const timingX = be === "left" ? (leftX + rightX) / 2 : rightX;
 
   return (
     <>
       <div className="space-y-1 py-2 text-center text-[0.65rem] leading-5 text-muted-foreground sm:hidden">
         <p>↓ OpenAI · response generation</p>
-        <p>↓ Amazon S3 · knowledge loading</p>
+        <p>↓ Amazon S3 · Startup load · Background refresh</p>
       </div>
-      <div
-        className="pointer-events-none relative hidden h-[calc(1.625rem+4px)] sm:block"
-        aria-hidden
-      >
-        <div ref={ref} className="absolute inset-x-0 top-0 -bottom-[1.625rem] z-20">
+      <div className="pointer-events-none relative hidden h-[calc(1.625rem+4px)] sm:block">
+        <div ref={ref} className="absolute inset-x-0 top-0 -bottom-[1.625rem] z-20" aria-hidden>
           {width > 0 && joint > 0 ? (
             <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
               <RouteStroke points={solid} stroke={stroke} />
@@ -571,6 +617,16 @@ function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
             </svg>
           ) : null}
         </div>
+        {width > 0 && joint > 0 ? (
+          <p
+            className={`absolute z-20 m-0 -translate-y-[calc(100%+6px)] text-[0.65rem] leading-4 whitespace-nowrap text-muted-foreground ${
+              be === "left" ? "-translate-x-1/2" : "-translate-x-[calc(100%+10px)]"
+            }`}
+            style={{ left: timingX, top: joint }}
+          >
+            Startup load · Background refresh
+          </p>
+        ) : null}
       </div>
     </>
   );
@@ -1053,7 +1109,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                 />
                 <DiagramCard
                   title="Amazon S3"
-                  subtitle="Knowledge loading · API memory"
+                  subtitle="Knowledge bundle storage"
                   logo="aws"
                   why="Private Markdown and profile JSON sync into S3, then load into API memory on a content revision — not fetched per chat turn. Sometimes a few files are all you need."
                 />
