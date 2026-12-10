@@ -691,7 +691,8 @@ function ActiveStackBand({
   return (
     <div className="relative">
       <ActiveStackLines fe={fe} be={be} />
-      <div className="pt-2 pb-4 sm:px-[6%] sm:pt-10">
+      {/* Phone top padding matches the 1rem under this card, above Backend Implementations. */}
+      <div className="pt-4 pb-4 sm:px-[6%] sm:pt-10">
         <p className={`${HOOD_LANE_LABEL} mb-1.5`}>Shared API Contract</p>
         <OpenApiContractLane />
       </div>
@@ -1307,13 +1308,17 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
               </DiagramLane>
             </div>
 
-            <div className="flex flex-col sm:-mt-2">
+            {/*
+              Phone mt-2 plus the diagram gap is the same 1rem.
+              mb-8 keeps the timing label on the lane row and the fork just under it.
+            */}
+            <div className="mt-2 flex flex-col sm:-mt-2">
               <KnowledgeRoute activeBackend={apiBackend} />
 
               <DiagramLane
                 label="AI & Knowledge"
                 region="hood-lane-ai"
-                labelClassName="mb-16 sm:mb-1.5"
+                labelClassName="mb-8 sm:mb-1.5"
                 gridClassName="grid grid-cols-2 gap-2"
               >
                 <DiagramCard
