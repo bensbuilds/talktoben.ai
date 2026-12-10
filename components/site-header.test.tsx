@@ -19,18 +19,42 @@ describe("SiteHeader", () => {
     const user = userEvent.setup();
     render(<SiteHeader />);
 
+    // The links stay mounted so the desktop header can show them. Closing the
+    // menu only collapses the phone panel.
+    expect(screen.getByRole("navigation", { name: "Page sections" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Under the Hood" })).toHaveAttribute(
+      "href",
+      "#under-the-hood",
+    );
+
     await user.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("button", { name: "Close menu" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     await user.click(screen.getByRole("link", { name: "About Me" }));
-    expect(screen.queryByRole("navigation", { name: "Page sections" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     await user.keyboard("a");
-    expect(screen.getByRole("navigation", { name: "Page sections" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close menu" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("navigation", { name: "Page sections" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     await user.click(document.body);
-    expect(screen.queryByRole("navigation", { name: "Page sections" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 });
