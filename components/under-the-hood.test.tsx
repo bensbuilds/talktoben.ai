@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEVTOOLS_OPEN_KEY } from "@/lib/devtools";
 import {
   frontendLabel,
+  isPhoneDiagram,
+  phoneDiagramRoutes,
+  readPhoneRoutes,
   roundedRoutePath,
   sideForFrontend,
   stackRailX,
@@ -29,6 +32,129 @@ describe("diagram columns", () => {
     expect(roundedRoutePath("0,0 40,0")).toBe("M 0 0 L 40 0");
     expect(roundedRoutePath("0,0 0,0 40,0")).toContain("L 0 0");
     expect(roundedRoutePath("0,0 40,0 40,40")).toContain("Q 40 0");
+  });
+
+  it("draws the phone rail into the active backend and forks toward OpenAI and S3", () => {
+    const origin = { left: 0, top: 0, width: 360, height: 900 };
+    const frontend = { left: 12, top: 40, width: 336, height: 120 };
+    const python = { left: 12, top: 520, width: 336, height: 120 };
+    const openai = { left: 12, top: 700, width: 160, height: 100 };
+    const s3 = { left: 188, top: 700, width: 160, height: 100 };
+    const direct = phoneDiagramRoutes(origin, 6, frontend, python, openai, s3);
+    expect(direct?.stack.startsWith("348,100")).toBe(true);
+    expect(direct?.stack).toContain("354,");
+    expect(direct?.solid.startsWith("180,640")).toBe(true);
+    expect(direct?.solid).not.toContain("354,640");
+    expect(direct?.dashed).toContain("268,");
+    expect(direct && direct.timingX > direct.junctionX).toBe(true);
+
+    const go = { left: 12, top: 360, width: 336, height: 110 };
+    const around = phoneDiagramRoutes(origin, 6, frontend, go, openai, s3);
+    expect(around?.stack.endsWith("354,393")).toBe(true);
+    expect(around?.stackArrow).toBe("354,388 354,398 347,393");
+    expect(around?.solid.startsWith("348,450")).toBe(true);
+    expect(around && around.stackArrowTip < Number(around.solid.split(" ")[0]?.split(",")[1])).toBe(
+      true,
+    );
+    const roomy = phoneDiagramRoutes(origin, 4, frontend, go, openai, s3);
+    expect(roomy?.stack.endsWith("355,393")).toBe(true);
+    expect(roomy?.stackArrow).toBe("355,388 355,398 348,393");
+    expect(roomy?.solid.startsWith("348,450 356,450")).toBe(true);
+    const low = { ...go, height: 40 };
+    expect(
+      phoneDiagramRoutes(origin, 4, frontend, low, openai, s3)?.solid.startsWith("348,384"),
+    ).toBe(true);
+    const tiny = { ...go, height: 15 };
+    expect(
+      phoneDiagramRoutes(origin, 4, frontend, tiny, openai, s3)?.solid.startsWith("348,373"),
+    ).toBe(true);
+
+    expect(
+      phoneDiagramRoutes(origin, 6, { ...frontend, height: 0 }, python, openai, s3),
+    ).toBeNull();
+    expect(phoneDiagramRoutes(origin, 6, { ...frontend, top: 800 }, python, openai, s3)).toBeNull();
+    expect(
+      phoneDiagramRoutes(origin, 6, frontend, { ...python, top: 680, height: 40 }, openai, s3),
+    ).toBeNull();
+  });
+
+  it("reads the phone cards from the diagram and skips them on a wide layout", () => {
+    const original = window.matchMedia;
+    Reflect.deleteProperty(window, "matchMedia");
+    expect(isPhoneDiagram()).toBe(false);
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent() {
+        return false;
+      },
+    })) as typeof window.matchMedia;
+    expect(isPhoneDiagram()).toBe(false);
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("639"),
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent() {
+        return false;
+      },
+    })) as typeof window.matchMedia;
+    expect(isPhoneDiagram()).toBe(true);
+
+    const diagram = document.createElement("div");
+    expect(readPhoneRoutes(null, true, "next", "python")).toBeNull();
+    expect(readPhoneRoutes(diagram, false, "next", "python")).toBeNull();
+    expect(readPhoneRoutes(diagram, true, "next", "python")).toBeNull();
+
+    const place = (name: string, left: number, top: number, width: number, height: number) => {
+      const card = document.createElement("div");
+      card.dataset.diagramCard = name;
+      card.getBoundingClientRect = () =>
+        ({
+          left,
+          top,
+          width,
+          height,
+          right: left + width,
+          bottom: top + height,
+          x: left,
+          y: top,
+          toJSON() {
+            return {};
+          },
+        }) as DOMRect;
+      diagram.append(card);
+    };
+    place("next", 12, 40, 336, 120);
+    place("python", 12, 520, 336, 120);
+    place("openai", 12, 700, 160, 100);
+    place("s3", 188, 700, 160, 100);
+    diagram.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 360,
+        height: 900,
+        right: 360,
+        bottom: 900,
+        x: 0,
+        y: 0,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+    document.body.append(diagram);
+    expect(readPhoneRoutes(diagram, true, "next", "python")?.stack).toContain("356,");
+    diagram.remove();
+    window.matchMedia = original;
   });
 });
 
@@ -169,6 +295,63 @@ describe("UnderTheHood", () => {
       unmount();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("paints the phone rail when the column is narrow", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("639"),
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent() {
+        return false;
+      },
+    })) as typeof window.matchMedia;
+    window.ResizeObserver = class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    const boxes: Record<string, { left: number; top: number; width: number; height: number }> = {
+      next: { left: 12, top: 40, width: 336, height: 120 },
+      python: { left: 12, top: 520, width: 336, height: 120 },
+      openai: { left: 12, top: 700, width: 160, height: 100 },
+      s3: { left: 188, top: 700, width: 160, height: 100 },
+    };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const box = boxes[this.dataset.diagramCard ?? ""] ?? {
+        left: 0,
+        top: 0,
+        width: 360,
+        height: 900,
+      };
+      return {
+        ...box,
+        right: box.left + box.width,
+        bottom: box.top + box.height,
+        x: box.left,
+        y: box.top,
+        toJSON() {
+          return {};
+        },
+      } as DOMRect;
+    });
+    try {
+      render(<UnderTheHood apiBackend="python" />);
+      const paths = [...document.querySelectorAll("[data-region='hood-diagram'] path")].map(
+        (path) => path.getAttribute("d") ?? "",
+      );
+      expect(paths.some((path) => path.includes("356 "))).toBe(true);
+      expect(document.body.textContent).toContain("Startup load · Background refresh");
+    } finally {
+      window.matchMedia = original;
     }
   });
 });
