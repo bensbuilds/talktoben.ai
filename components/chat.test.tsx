@@ -135,6 +135,10 @@ describe("Chat", () => {
     expect(screen.getByRole("heading", { name: "Extras" })).toBeInTheDocument();
     expect(screen.getByText("Dev tools")).toBeInTheDocument();
     expect(screen.getByText("TalkToBen embed")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "/embed" })).toHaveAttribute(
+      "href",
+      `${window.location.origin}/embed`,
+    );
     expect(screen.getByRole("heading", { name: "Explore the Source" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Learning by building" })).toBeInTheDocument();
     expect(
@@ -192,6 +196,23 @@ describe("Chat", () => {
       "href",
       "https://github.com/bensbuilds/talktoben-api-python",
     );
+  });
+
+  it("keeps the audience on the embed URL and labels the link /embed", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?for=fetch-data-platform-senior-backend-engineer-ii&devtools=1",
+    );
+    try {
+      render(<Chat profile={fixtureProfile} profileAvailable />);
+      expect(screen.getByRole("link", { name: "/embed" })).toHaveAttribute(
+        "href",
+        `${window.location.origin}/embed?for=fetch-data-platform-senior-backend-engineer-ii`,
+      );
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("marks Python as active in the diagram when apiBackend is python", async () => {

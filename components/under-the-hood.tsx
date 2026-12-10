@@ -873,7 +873,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
     backend: apiBackend,
     frontend: ACTIVE_FRONTEND,
   });
-  const embedHref = embedPath(pageSearch);
+  const embedHref = asAbsolute(embedPath(pageSearch));
 
   useEffect(() => {
     function syncTheme() {
@@ -1124,9 +1124,9 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
           </ul>
         </div>
 
-        <div className="mt-10 max-w-3xl border-t border-border/80 pt-8" data-region="hood-extras">
+        <div className="mt-10 max-w-4xl border-t border-border/80 pt-8" data-region="hood-extras">
           <h3 className={HOOD_HEADING}>Extras</h3>
-          <div className="mt-4 space-y-5">
+          <div className="mt-4 max-w-3xl space-y-5">
             <div>
               <p className={HOOD_SUBHEADING}>Dev tools</p>
               <p className="mt-1.5 text-sm leading-7 text-muted-foreground">
@@ -1151,9 +1151,9 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                 The{" "}
                 <a
                   href={embedHref}
-                  className="font-mono text-xs font-medium break-all text-brand underline-offset-2 hover:underline"
+                  className="font-mono text-xs font-medium text-brand underline-offset-2 hover:underline"
                 >
-                  {embedHref}
+                  /embed
                 </a>{" "}
                 route provides a standalone chat experience that can be embedded into other sites,
                 for example, my resume site,{" "}
