@@ -68,18 +68,6 @@ export function RoleOverlayForm() {
             Paste a job posting link. TalkToBen reads the public page, writes an overlay from it,
             and opens a chat framed for that role.
           </p>
-          <p className="text-sm leading-6 text-muted-foreground">
-            Tracked roles are in the{" "}
-            <a
-              href="https://docs.google.com/spreadsheets/d/1URrJMiuRYmvPCHID-L2xsfJhwjzqYlKXhmWZ-izEJz0/edit?gid=0#gid=0"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-foreground underline underline-offset-2"
-            >
-              job applications
-            </a>{" "}
-            spreadsheet.
-          </p>
         </div>
         <form className="flex flex-col gap-3" onSubmit={(event) => void onSubmit(event)}>
           <label htmlFor="role-url" className="text-sm font-medium text-foreground">

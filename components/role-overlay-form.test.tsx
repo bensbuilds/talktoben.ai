@@ -91,10 +91,6 @@ describe("RoleOverlayForm", () => {
     expect(metadata.title).toBe("Create a role overlay");
     render(<RolesPage />);
     expect(screen.getByRole("heading", { name: "Create a role overlay" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "job applications" })).toHaveAttribute(
-      "href",
-      "https://docs.google.com/spreadsheets/d/1URrJMiuRYmvPCHID-L2xsfJhwjzqYlKXhmWZ-izEJz0/edit?gid=0#gid=0",
-    );
   });
 
   it("shows generic copy for an unexpected throw", async () => {
