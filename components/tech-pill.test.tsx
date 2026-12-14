@@ -97,4 +97,72 @@ describe("TechPill", () => {
     unmount();
     vi.useRealTimers();
   });
+
+  it("slides a right-edge popup back into the Technology Overview section", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <div data-region="hood-tech">
+        <TechPill label="DynamoDB" summary="Shared per-address counters for Ask Ben." />
+      </div>,
+    );
+    const section = container.querySelector("[data-region='hood-tech']") as HTMLElement;
+    const anchor = container.querySelector("span") as HTMLElement;
+    window.innerWidth = 800;
+    vi.spyOn(section, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 200,
+      top: 0,
+      right: 400,
+      bottom: 200,
+      left: 0,
+      toJSON() {
+        return {};
+      },
+    });
+    const anchorRect = vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue({
+      x: 200,
+      y: 40,
+      width: 80,
+      height: 24,
+      top: 40,
+      right: 280,
+      bottom: 64,
+      left: 200,
+      toJSON() {
+        return {};
+      },
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function mockWidth(
+      this: HTMLElement,
+    ) {
+      if (this.getAttribute("role") !== "tooltip") {
+        return 0;
+      }
+      const max = this.style.maxWidth;
+      return max.endsWith("px") ? Math.min(256, Number.parseFloat(max)) : 256;
+    });
+
+    await user.click(screen.getByRole("button", { name: /DynamoDB/ }));
+    const tip = screen.getByRole("tooltip");
+    expect(tip.style.transform).toBe("translateX(-64px)");
+
+    anchorRect.mockReturnValue({
+      x: 16,
+      y: 40,
+      width: 80,
+      height: 24,
+      top: 40,
+      right: 96,
+      bottom: 64,
+      left: 16,
+      toJSON() {
+        return {};
+      },
+    });
+    fireEvent(window, new Event("resize"));
+    expect(tip.style.transform).toBe("");
+    vi.restoreAllMocks();
+  });
 });
