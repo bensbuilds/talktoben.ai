@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+
+import { applyTooltipShift } from "@/lib/tech-tip-placement";
 
 export type TechItem = {
   label: string;
@@ -18,6 +20,7 @@ const pillClassName =
 export function TechPill({ label, summary }: TechItem) {
   const tipId = useId();
   const rootRef = useRef<HTMLSpanElement>(null);
+  const tipRef = useRef<HTMLSpanElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stickyRef = useRef(false);
   const [open, setOpen] = useState(false);
@@ -86,6 +89,19 @@ export function TechPill({ label, summary }: TechItem) {
 
   useEffect(() => () => clearCloseTimer(), []);
 
+  useLayoutEffect(() => {
+    if (!open) {
+      return;
+    }
+    // The tip is rendered for this commit, and the label span is always mounted.
+    const root = rootRef.current as HTMLSpanElement;
+    const tip = tipRef.current as HTMLSpanElement;
+    const place = () => applyTooltipShift(root, tip);
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open]);
+
   return (
     <span ref={rootRef} className="relative inline-flex">
       <button
@@ -105,6 +121,7 @@ export function TechPill({ label, summary }: TechItem) {
       </button>
       {open ? (
         <span
+          ref={tipRef}
           id={tipId}
           role="tooltip"
           className="absolute bottom-[calc(100%+0.375rem)] left-0 z-50 w-max max-w-64 rounded-md border border-border bg-popover px-2.5 py-2 text-popover-foreground shadow-md"
