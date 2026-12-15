@@ -82,7 +82,7 @@ describe("ChatPage", () => {
   });
 
   it("keeps the search audience when the profile has no overlay", async () => {
-    headerGet.mockImplementation((name) => (name === "host" ? "python.talktoben.ai" : null));
+    headerGet.mockImplementation((name) => (name === "host" ? "talktoben.ai" : null));
     vi.mocked(loadChatProfile).mockResolvedValue({ ok: true, profile: profileFallback });
 
     const html = await pageText(<ChatPage searchParams={Promise.resolve({ for: "fixture-co" })} />);

@@ -129,17 +129,17 @@ describe("apiBaseUrl", () => {
     expect(() => apiBaseUrl()).toThrow();
   });
 
-  it("uses the Python API origin on python.talktoben.ai", () => {
+  it("uses the Python API origin when ?backend=python", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai/");
-    expect(apiBaseUrl("python.talktoben.ai")).toBe("https://api.python.talktoben.ai");
+    expect(apiBaseUrl("talktoben.ai", "?backend=python")).toBe("https://api.python.talktoben.ai");
   });
 
   it("falls back to Go when Python URL is unset", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", BASE);
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     vi.stubEnv("NODE_ENV", "production");
-    expect(apiBaseUrl("python.talktoben.ai")).toBe(BASE);
+    expect(apiBaseUrl("talktoben.ai", "?backend=python")).toBe(BASE);
   });
 
   it("uses localhost:8081 for Python in development when the URL is unset", () => {
@@ -172,7 +172,7 @@ describe("resolveRequestHost", () => {
   });
 
   it("strips a port and lowercases", () => {
-    expect(resolveRequestHost("Python.TalkToBen.ai:443")).toBe("python.talktoben.ai");
+    expect(resolveRequestHost("TalkToBen.ai:443")).toBe("talktoben.ai");
   });
 
   it("returns empty for blank input without window", () => {
@@ -181,8 +181,8 @@ describe("resolveRequestHost", () => {
   });
 
   it("falls back to window.location.hostname in the browser", () => {
-    vi.stubGlobal("window", { location: { hostname: "Python.TalkToBen.ai" } });
-    expect(resolveRequestHost()).toBe("python.talktoben.ai");
+    vi.stubGlobal("window", { location: { hostname: "TalkToBen.ai" } });
+    expect(resolveRequestHost()).toBe("talktoben.ai");
   });
 });
 
@@ -196,21 +196,16 @@ describe("resolveApiBackend", () => {
     expect(resolveApiBackend("talktoben.ai")).toBe("go");
   });
 
-  it("returns python on the hiring host when the Python URL is set", () => {
-    vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
-    expect(resolveApiBackend("python.talktoben.ai")).toBe("python");
-  });
-
   it("stays on Go when the Python URL is missing", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "");
     vi.stubEnv("NODE_ENV", "production");
-    expect(resolveApiBackend("python.talktoben.ai")).toBe("go");
+    expect(resolveApiBackend("talktoben.ai", "?backend=python")).toBe("go");
   });
 
   it("honors ?backend= over the request host", () => {
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
     expect(resolveApiBackend("talktoben.ai", "?backend=python")).toBe("python");
-    expect(resolveApiBackend("python.talktoben.ai", "?backend=go")).toBe("go");
+    expect(resolveApiBackend("talktoben.ai", "?backend=go")).toBe("go");
   });
 });
 
@@ -345,7 +340,7 @@ describe("getProfile", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_PYTHON_API_BASE_URL", "https://api.python.talktoben.ai");
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
-    await expect(getProfile(undefined, "python.talktoben.ai")).rejects.toThrow(
+    await expect(getProfile(undefined, "talktoben.ai", "?backend=python")).rejects.toThrow(
       "The TalkToBen API at https://api.python.talktoben.ai did not respond. Start it with: uv run uvicorn app.main:app --reload --port 8081",
     );
   });
