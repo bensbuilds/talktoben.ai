@@ -142,7 +142,7 @@ describe("href helpers", () => {
     expect(hrefForBackend("https://talktoben.ai/?backend=python&for=acme#x", "python")).toBe(
       "/?backend=python&for=acme#x",
     );
-    expect(hrefForBackend("https://python.talktoben.ai/?backend=python", "go")).toBe("/");
+    expect(hrefForBackend("https://talktoben.ai/?backend=python", "go")).toBe("/");
   });
 
   it("writes backend=python even when that API URL is unset", () => {

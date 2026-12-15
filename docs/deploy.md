@@ -25,7 +25,7 @@ docker build `
   -t talktoben-web .
 ```
 
-GitHub Actions builds with both. The UI picks Python when the query is `?backend=python`. `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`.
+GitHub Actions builds with both. The UI picks Python when the query is `?backend=python`.
 
 ## Runtime env
 
@@ -44,7 +44,7 @@ Prefer [`talktoben-infra`](https://github.com/bensbuilds/talktoben-infra) for DN
 
 DNS for `talktoben.ai` is a Route 53 hosted zone. The Express ALB serves:
 
-- `talktoben.ai` / `python.talktoben.ai` → web target group
+- `talktoben.ai` → web target group
 - `www.talktoben.ai` → 301 redirect to `https://talktoben.ai` (path + query preserved)
 - `api.talktoben.ai` → Go API target group
 - `api.python.talktoben.ai` → Python API target group
@@ -54,9 +54,9 @@ Cutover checklist:
 1. Registrar nameservers → Route 53 delegation set for the zone.
 2. ACM certificate covering the hosts above reaches **ISSUED**.
 3. Attach that cert to the Express ALB HTTPS listener; add the custom hosts on the existing host-header listener rules.
-4. Set Go `CORS_ALLOWED_ORIGIN` to the Next.js and Angular origins, and Python `CORS_ALLOWED_ORIGIN` to those same page origins (exact origins; no `*`). The page calls the Python API from `talktoben.ai`, not from a separate site host.
+4. Set Go `CORS_ALLOWED_ORIGIN` to the Next.js and Angular origins, and Python `CORS_ALLOWED_ORIGIN` to those same page origins (exact origins; no `*`). The page calls the Python API from `talktoben.ai` and `angular.talktoben.ai`.
 5. Redeploy the web image with both `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_PYTHON_API_BASE_URL`.
-6. Smoke: apex + Go health/chat; `https://python.talktoben.ai` redirects to `https://talktoben.ai/?backend=python`; `https://api.python.talktoben.ai/health`.
+6. Smoke: apex + Go health/chat; `https://talktoben.ai/?backend=python`; `https://api.python.talktoben.ai/health`.
 
 Step-by-step CLI commands: [`custom-domain-cutover.md`](custom-domain-cutover.md).
 

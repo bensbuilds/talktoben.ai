@@ -94,17 +94,13 @@ export function unavailableProfile(message: string): Profile {
 export type ApiBackend = "go" | "python";
 
 /**
- * Production UI hostname for each API twin. The UI uses this to pick the API for the host
- * it runs on. Each API accepts one browser origin (its CORS_ALLOWED_ORIGIN), so keep these
- * in step with that setting. Add a key when a new twin ships.
+ * Production site host for each API twin. `?backend=` selects the API.
+ * Both twins are served from `talktoben.ai`.
  */
 export const API_BACKEND_SITE_HOSTS: Record<ApiBackend, string> = {
   go: "talktoben.ai",
-  python: "python.talktoben.ai",
+  python: "talktoben.ai",
 };
-
-/** Hostnames that should call the Python API twin instead of Go. */
-const PYTHON_SITE_HOSTS = new Set([API_BACKEND_SITE_HOSTS.python]);
 
 /**
  * Parse `?backend=go|python` from a query string. Invalid / missing → null.
@@ -157,11 +153,11 @@ export function pythonApiBaseUrl(): string {
 }
 
 /**
- * Which API twin this host uses (`python` only when a Python origin is available).
- * Optional `search` lets `?backend=` override (useful locally; production middleware
- * redirects mismatched hosts first).
+ * Which API twin to call. Go is the default.
+ * `?backend=python` selects Python when a Python origin is available.
+ * The site host does not select the API.
  */
-export function resolveApiBackend(host?: string | null, search?: string | null): ApiBackend {
+export function resolveApiBackend(_host?: string | null, search?: string | null): ApiBackend {
   const requested = search != null && search !== "" ? apiBackendFromSearch(search) : null;
   const pythonReady = pythonApiBaseUrl() !== "";
   if (requested === "go") {
@@ -170,17 +166,13 @@ export function resolveApiBackend(host?: string | null, search?: string | null):
   if (requested === "python" && pythonReady) {
     return "python";
   }
-  const resolved = resolveRequestHost(host);
-  if (PYTHON_SITE_HOSTS.has(resolved) && pythonReady) {
-    return "python";
-  }
   return "go";
 }
 
 /**
  * Resolve the API base URL.
- * On `python.talktoben.ai` (or `?backend=python`), uses the Python origin from
- * `pythonApiBaseUrl`. Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
+ * `?backend=python` uses the Python origin from `pythonApiBaseUrl`.
+ * Otherwise `NEXT_PUBLIC_API_BASE_URL` (dev defaults to localhost:8080).
  * In the browser, `window.location.search` supplies `?backend=` when `search` is omitted.
  */
 export function apiBaseUrl(host?: string | null, search?: string | null): string {
@@ -218,8 +210,7 @@ const PYTHON_START_COMMAND = "uv run uvicorn app.main:app --reload --port 8081";
 
 /**
  * Fetch the public profile (optionally for an audience).
- * Pass `host` on the server (from the request Host header) so `python.talktoben.ai`
- * loads from the Python API. Pass `search` when `?backend=` should override the host.
+ * Pass `search` when `?backend=python` should load the profile from the Python API.
  */
 export async function getProfile(
   audienceId?: string,
