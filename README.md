@@ -46,7 +46,7 @@ Use the chat-only route in an iframe (no CORS change required — the widget tal
 
 Optional audience overlay: `/embed?for=example`. The Under the Hood `/embed` link keeps `for`, `backend=python`, and `theme` from the current page. Local preview: [http://localhost:3000/embed](http://localhost:3000/embed).
 
-`/embed` allows framing from any origin (`frame-ancestors *`). The main `/` page does not.
+`/embed` allows framing from any origin (`frame-ancestors *`). The main `/` page does not. Every response also sends HSTS, `nosniff`, a strict referrer policy, and a locked-down permissions policy. The `X-Powered-By` header is off.
 
 ## Scripts
 

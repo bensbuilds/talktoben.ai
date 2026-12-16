@@ -43,7 +43,7 @@ Format with Biome (`pnpm format`); lint with ESLint; unit tests with Vitest; bro
 
 - Image: ECR `talktoben-web`; `NEXT_PUBLIC_API_BASE_URL` is a **build-arg**.
 - Node **22** in Dockerfile and CI (not 26).
-- `/embed` is the iframe surface (`frame-ancestors *`); `/` stays self-framed only.
+- `/embed` is the iframe surface (`frame-ancestors *`); `/` stays self-framed only. Both send HSTS, `nosniff`, a strict referrer policy, and a locked-down permissions policy. `poweredByHeader` stays off.
 
 ## Docs
 
