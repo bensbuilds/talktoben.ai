@@ -323,11 +323,70 @@ const ROUTE_ARROW = 7;
 const COLUMN_GAP = 8;
 /** How far a corner eases off the sharp turn. Small next to the 26px legs. */
 const ROUTE_CORNER = 6;
+/** Gap between Python's dashed drop and the start of the timing label. */
+const PYTHON_LABEL_GAP = 12;
+/** Keep the timing label this far inside the route box. */
+const PYTHON_LABEL_EDGE = 8;
+/** Rendered width of "Startup load · Background refresh" at 0.65rem. */
+const PYTHON_LABEL_WIDTH = 160;
+/** Widest line of the wrapped label ("Background refresh") at 0.65rem. */
+const PYTHON_LABEL_WRAP_WIDTH = 96;
+/** Keep Python's drop at least this far inside the right-hand card. */
+const PYTHON_CARD_INSET = 12;
 
 /** Center of one card in the diagram's two-column grid. */
 function columnX(width: number, side: DiagramSide): number {
   const span = (width - COLUMN_GAP) / 4;
   return side === "left" ? span : width - span;
+}
+
+/**
+ * Desktop routes from the active backend to OpenAI (solid) and S3 (dashed).
+ * For Go, `s3X` is the right column center. For Python the stem and the S3 drop share that x.
+ */
+export function knowledgeRoutePoints(
+  leftX: number,
+  rightX: number,
+  s3X: number,
+  top: number,
+  leg: number,
+  backendOnLeft: boolean,
+): { solid: string; dashed: string; jointY: number; tipY: number } {
+  const jointY = top + leg + ROUTE_RING;
+  const tipY = jointY + leg;
+  const base = tipY - ROUTE_ARROW;
+  const solid = backendOnLeft
+    ? `${leftX},${top} ${leftX},${base}`
+    : `${s3X},${top} ${s3X},${jointY} ${leftX},${jointY} ${leftX},${base}`;
+  const dashed = backendOnLeft
+    ? `${leftX},${jointY} ${rightX},${jointY} ${rightX},${base}`
+    : `${s3X},${jointY} ${s3X},${base}`;
+  return { solid, dashed, jointY, tipY };
+}
+
+/**
+ * Python's timing label stays on one line to the right of the dashed drop when that line fits.
+ * A narrower row wraps it onto two lines from the same anchor.
+ */
+export function pythonLabelFitsOnOneLine(width: number, rightX: number): boolean {
+  return rightX + PYTHON_LABEL_GAP + PYTHON_LABEL_WIDTH <= width - PYTHON_LABEL_EDGE;
+}
+
+/**
+ * X of Python's straight drop into S3.
+ * Uses the column center when the timing label fits beside it, and steps left only as far as the label needs.
+ * On a row too narrow for one line, the drop stays on the card and the label wraps.
+ */
+export function pythonDropX(width: number, columnCenter: number): number {
+  const minX = (width + COLUMN_GAP) / 2 + PYTHON_CARD_INSET;
+  // One pixel of slack, so device-pixel snapping cannot push the label past the edge.
+  const roomFor = (labelWidth: number) =>
+    width - PYTHON_LABEL_EDGE - PYTHON_LABEL_GAP - labelWidth - 1;
+  const oneLineX = roomFor(PYTHON_LABEL_WIDTH);
+  if (oneLineX >= minX) {
+    return Math.min(columnCenter, oneLineX);
+  }
+  return Math.min(columnCenter, Math.max(minX, roomFor(PYTHON_LABEL_WRAP_WIDTH)));
 }
 
 function routeCoord(value: number): string {
@@ -688,27 +747,25 @@ function ActiveStackBand({
 /**
  * The active backend calls OpenAI while answering. S3 stores the knowledge bundle.
  * Solid line is response generation. Dashed line is the startup load and background refresh.
+ * Python's line drops straight into S3, on the column center when the timing label fits beside it.
  */
 function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
-  const be = sideForBackend(activeBackend);
+  const backendOnLeft = sideForBackend(activeBackend) === "left";
   const ref = useRef<HTMLDivElement>(null);
-  const { width, height, stroke, leg, snapX, snapY } = useRouteMetrics(ref);
+  const { width, stroke, leg, snapX, snapY } = useRouteMetrics(ref);
   const leftX = snapX(columnX(width, "left"));
-  const rightX = snapX(columnX(width, "right"));
-  const beX = be === "left" ? leftX : rightX;
+  const rightCol = columnX(width, "right");
+  const rightX = snapX(rightCol);
+  const s3X = backendOnLeft ? rightX : snapX(pythonDropX(width, rightCol));
   const top = snapY(0);
-  const joint = top + leg + ROUTE_RING;
-  const tip = joint + leg;
-  const base = tip - ROUTE_ARROW;
-  const solid =
-    be === "left"
-      ? `${leftX},${top} ${leftX},${base}`
-      : `${rightX},${top} ${rightX},${joint} ${leftX},${joint} ${leftX},${base}`;
-  const dashed =
-    be === "left"
-      ? `${leftX},${joint} ${rightX},${joint} ${rightX},${base}`
-      : `${rightX},${joint} ${rightX},${base}`;
-  const timingX = be === "left" ? (leftX + rightX) / 2 : rightX;
+  const {
+    solid,
+    dashed,
+    jointY: joint,
+    tipY: tip,
+  } = knowledgeRoutePoints(leftX, rightX, s3X, top, leg, backendOnLeft);
+  const timingX = backendOnLeft ? (leftX + rightX) / 2 : s3X;
+  const fitsOnOneLine = backendOnLeft || pythonLabelFitsOnOneLine(width, s3X);
 
   return (
     <>
@@ -723,7 +780,7 @@ function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
               <RouteStroke points={solid} stroke={stroke} />
               <RouteStroke points={dashed} stroke={stroke} dashed />
               <circle
-                cx={beX}
+                cx={backendOnLeft ? leftX : s3X}
                 cy={joint}
                 r={4}
                 fill="var(--background)"
@@ -731,18 +788,29 @@ function KnowledgeRoute({ activeBackend }: { activeBackend: ApiBackend }) {
                 strokeWidth={stroke}
               />
               <RouteArrowhead x={leftX} tipY={tip} />
-              <RouteArrowhead x={rightX} tipY={tip} />
+              <RouteArrowhead x={s3X} tipY={tip} />
             </svg>
           ) : null}
         </div>
         {width > 0 && joint > 0 ? (
           <p
-            className={`absolute z-20 m-0 -translate-y-[calc(100%+6px)] text-[0.65rem] leading-4 whitespace-nowrap text-muted-foreground ${
-              be === "left" ? "-translate-x-1/2" : "-translate-x-[calc(100%+10px)]"
+            className={`absolute z-20 m-0 text-[0.65rem] leading-4 whitespace-nowrap text-muted-foreground ${
+              backendOnLeft
+                ? "-translate-x-1/2 -translate-y-[calc(100%+6px)]"
+                : fitsOnOneLine
+                  ? "translate-x-[12px] translate-y-[2px]"
+                  : "translate-x-[12px] -translate-y-[calc(50%+4px)]"
             }`}
             style={{ left: timingX, top: joint }}
           >
-            Startup load · Background refresh
+            {fitsOnOneLine ? (
+              "Startup load · Background refresh"
+            ) : (
+              <>
+                Startup load · <br />
+                Background refresh
+              </>
+            )}
           </p>
         ) : null}
       </div>

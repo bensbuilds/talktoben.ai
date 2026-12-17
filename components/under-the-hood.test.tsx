@@ -9,6 +9,9 @@ import {
   isPhoneDiagram,
   phoneDiagramRoutes,
   readPhoneRoutes,
+  knowledgeRoutePoints,
+  pythonDropX,
+  pythonLabelFitsOnOneLine,
   roundedRoutePath,
   sideForFrontend,
   stackRailX,
@@ -24,6 +27,23 @@ describe("diagram columns", () => {
     expect(stackRailX("left", 400)).toBe(1);
     expect(stackRailX("right", 400)).toBe(399);
     expect(stackRailX("right", 0)).toBe(1);
+  });
+
+  it("drops the Python line straight down into S3, left of the column center", () => {
+    const go = knowledgeRoutePoints(100, 300, 300, 0, 26, true);
+    expect(go.solid).toBe("100,0 100,49");
+    expect(go.dashed).toBe("100,30 300,30 300,49");
+
+    const python = knowledgeRoutePoints(100, 300, 260, 0, 26, false);
+    expect(python.solid).toBe("260,0 260,30 100,30 100,49");
+    expect(python.dashed).toBe("260,30 260,49");
+    expect(python.jointY).toBe(30);
+    expect(python.tipY).toBe(56);
+    expect(pythonLabelFitsOnOneLine(800, 602)).toBe(true);
+    expect(pythonLabelFitsOnOneLine(400, 302)).toBe(false);
+    expect(pythonDropX(800, 602)).toBe(602);
+    expect(pythonDropX(400, 302)).toBe(219);
+    expect(pythonDropX(240, 182)).toBe(136);
   });
 
   it("curves a real corner and leaves a tiny turn sharp", () => {
@@ -168,22 +188,22 @@ describe("UnderTheHood", () => {
     vi.restoreAllMocks();
   });
 
-  function stubDiagramBox(devicePixelRatio: number) {
+  function stubDiagramBox(devicePixelRatio: number, width = 400) {
     frames.length = 0;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       x: 8,
       y: 12,
       left: 8,
       top: 12,
-      right: 408,
+      right: 8 + width,
       bottom: 212,
-      width: 400,
+      width,
       height: 200,
       toJSON() {
         return {};
       },
     });
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(200);
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
@@ -210,10 +230,25 @@ describe("UnderTheHood", () => {
     expect(document.querySelector("svg")).toBeTruthy();
     unmount();
 
-    stubDiagramBox(1);
+    stubDiagramBox(1, 800);
     const python = render(<UnderTheHood apiBackend="python" />);
-    expect(document.querySelector("svg")).toBeTruthy();
+    const label = screen.getByText("Startup load · Background refresh");
+    const junction = document.querySelector('circle[r="4"]');
+    const labelLeft = Number.parseFloat(label.style.left);
+    const junctionX = Number.parseFloat(junction?.getAttribute("cx") ?? "0");
+    expect(label.className).toContain("translate-x-[12px]");
+    expect(label.className).toContain("translate-y-[2px]");
+    expect(label.querySelector("br")).toBeNull();
+    expect(labelLeft).toBeCloseTo(junctionX, 0);
+    expect(junctionX).toBeCloseTo(pythonDropX(800, 800 - (800 - 8) / 4), 0);
     python.unmount();
+
+    stubDiagramBox(1, 240);
+    render(<UnderTheHood apiBackend="python" />);
+    const wrapped = screen.getByText("Startup load · Background refresh");
+    expect(wrapped.className).toContain("translate-x-[12px]");
+    expect(wrapped.className).toContain("-translate-y-[calc(50%+4px)]");
+    expect(wrapped.querySelector("br")).toBeTruthy();
 
     stubDiagramBox(0);
     render(<UnderTheHood apiBackend="go" />);
