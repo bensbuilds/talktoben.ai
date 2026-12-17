@@ -146,6 +146,11 @@ async function readHood(page: Page, origin: string): Promise<HoodSnapshot> {
   await page.evaluate(() => document.fonts.ready);
   const hood = page.locator("#under-the-hood");
   await expect(hood).toBeVisible();
+  // The timing label is inserted after the route is measured. Wait for it so two
+  // loads of the same page don't disagree about the section copy.
+  await expect(
+    hood.getByText("Startup load · Background refresh", { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   const whoisben = hood.locator('a[href*="whoisben.dev"]');
   await expect(whoisben).toHaveAttribute("href", /[?&]theme=/);
   const href = (await whoisben.getAttribute("href")) ?? "";
