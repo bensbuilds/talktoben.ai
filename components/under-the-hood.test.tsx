@@ -67,6 +67,14 @@ describe("diagram columns", () => {
     expect(direct?.solid.startsWith("348,620")).toBe(true);
     expect(direct?.dashed).toContain("268,");
     expect(direct && direct.timingX > direct.junctionX).toBe(true);
+    const straight = phoneDiagramRoutes(origin, 6, frontend, python, openai, s3, true);
+    expect(straight?.solid).toBe("219,640 219,673 92,673 92,693");
+    expect(straight?.dashed).toBe("219,673 219,693");
+    expect(straight?.junctionX).toBe(219);
+    expect(straight?.timingX).toBe(219);
+    expect(straight?.dashedArrowX).toBe(219);
+    expect(straight?.straightS3).toBe(true);
+    expect(straight?.timingOneLine).toBe(false);
 
     const go = { left: 12, top: 360, width: 336, height: 110 };
     const around = phoneDiagramRoutes(origin, 6, frontend, go, openai, s3);
