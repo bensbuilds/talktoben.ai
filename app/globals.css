@@ -406,7 +406,9 @@
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 10;
+    /* Diagram routes use z-index 20–21 and overflow their boxes. Keep the bar
+       above those strokes and below the skip link and prompt menus (30). */
+    z-index: 25;
     background: var(--background);
   }
 
