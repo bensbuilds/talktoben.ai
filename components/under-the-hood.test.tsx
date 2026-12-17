@@ -314,17 +314,19 @@ describe("UnderTheHood", () => {
     };
     const boxes: Record<string, { left: number; top: number; width: number; height: number }> = {
       next: { left: 12, top: 40, width: 336, height: 120 },
+      go: { left: 12, top: 360, width: 336, height: 110 },
       python: { left: 12, top: 520, width: 336, height: 120 },
       openai: { left: 12, top: 700, width: 160, height: 100 },
       s3: { left: 188, top: 700, width: 160, height: 100 },
     };
+    let diagramWidth = 360;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
     ) {
       const box = boxes[this.dataset.diagramCard ?? ""] ?? {
         left: 0,
         top: 0,
-        width: 360,
+        width: this.getAttribute("data-region") === "hood-diagram" ? diagramWidth : 360,
         height: 900,
       };
       return {
@@ -338,14 +340,29 @@ describe("UnderTheHood", () => {
         },
       } as DOMRect;
     });
+    const phoneLabel = () => document.querySelector("[data-region='hood-diagram'] .sm\\:hidden p");
     try {
-      render(<UnderTheHood apiBackend="python" />);
+      const wrapped = render(<UnderTheHood apiBackend="python" />);
       const paths = [...document.querySelectorAll("[data-region='hood-diagram'] path")].map(
         (path) => path.getAttribute("d") ?? "",
       );
       expect(paths.some((path) => path.includes("348 556"))).toBe(true);
-      expect(document.body.textContent).toContain("Startup load · Background refresh");
+      expect(phoneLabel()?.className).toContain("-translate-y-[calc(50%+4px)]");
+      expect(phoneLabel()?.querySelector("br")).toBeTruthy();
+      wrapped.unmount();
+
+      diagramWidth = 720;
+      const oneLine = render(<UnderTheHood apiBackend="python" />);
+      expect(phoneLabel()?.className).toContain("translate-y-[2px]");
+      expect(phoneLabel()?.querySelector("br")).toBeNull();
+      oneLine.unmount();
+
+      diagramWidth = 360;
+      render(<UnderTheHood apiBackend="go" />);
+      expect(phoneLabel()?.className).toContain("-translate-y-[calc(100%+6px)]");
+      expect(phoneLabel()?.querySelector("br")).toBeNull();
     } finally {
+      vi.restoreAllMocks();
       window.matchMedia = original;
     }
   });
