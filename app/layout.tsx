@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { DevtoolsPanel } from "@/components/devtools-panel";
 import { ThemeBridge } from "@/components/theme-bridge";
+import { siteMetadata } from "@/lib/site-metadata";
 import { STALE_ASSET_BOOT_SCRIPT } from "@/lib/stale-asset";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -16,13 +16,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "TalkToBen",
-    template: "%s · TalkToBen",
-  },
-  description: "An AI representation of Benjamin for recruiters, hiring managers, and engineers.",
-};
+export const metadata = siteMetadata;
 
 export default function RootLayout({
   children,

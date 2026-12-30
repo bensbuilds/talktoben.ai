@@ -1,12 +1,13 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import EmbedPage from "@/app/embed/page";
+import EmbedPage, { metadata as embedPageMetadata } from "@/app/embed/page";
 import ErrorPage from "@/app/error";
 import GlobalError from "@/app/global-error";
 import { GET } from "@/app/health/route";
-import RootLayout from "@/app/layout";
-import Home from "@/app/page";
+import RootLayout, { metadata as rootMetadata } from "@/app/layout";
+import Home, { metadata as homePageMetadata } from "@/app/page";
+import { embedMetadata, homeMetadata, siteMetadata } from "@/lib/site-metadata";
 
 vi.mock("next/font/google", () => ({
   Geist: () => ({ variable: "font-sans" }),
@@ -38,6 +39,12 @@ describe("app shell", () => {
 
     render(<EmbedPage searchParams={searchParams} />);
     expect(screen.getByText("chat embed")).toBeInTheDocument();
+  });
+
+  it("exports share metadata, a home canonical, and embed noindex", () => {
+    expect(rootMetadata).toBe(siteMetadata);
+    expect(homePageMetadata).toBe(homeMetadata);
+    expect(embedPageMetadata).toBe(embedMetadata);
   });
 
   it("renders the root layout around the page", () => {
