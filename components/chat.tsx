@@ -370,7 +370,7 @@ export function Chat({
               <div
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute inset-x-0 top-0 z-10 h-4 bg-gradient-to-b to-transparent transition-opacity duration-200 sm:h-5",
+                  "pointer-events-none absolute inset-x-0 top-0 z-10 h-4 bg-gradient-to-b to-transparent sm:h-5",
                   embed ? "from-background" : "from-card",
                   fadeTop ? "opacity-100" : "opacity-0",
                 )}
@@ -378,7 +378,7 @@ export function Chat({
               <div
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4 bg-gradient-to-t to-transparent transition-opacity duration-200 sm:h-5",
+                  "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4 bg-gradient-to-t to-transparent sm:h-5",
                   embed ? "from-background" : "from-card",
                   fadeBottom ? "opacity-100" : "opacity-0",
                 )}

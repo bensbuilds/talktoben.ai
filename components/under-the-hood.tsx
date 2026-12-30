@@ -964,7 +964,7 @@ function DiagramCard({
   why: string;
   switchLabel?: string;
 }) {
-  const className = `relative flex h-full flex-col rounded-xl border px-2.5 py-2.5 text-left transition-colors ${
+  const className = `relative flex h-full flex-col rounded-xl border px-2.5 py-2.5 text-left ${
     active
       ? "border-[var(--diagram-line)] bg-[color-mix(in_srgb,var(--diagram-line)_8%,transparent)] shadow-[0_0_0_1px_var(--diagram-line)]"
       : "border-border/80 bg-background/40"
@@ -1452,7 +1452,7 @@ export function UnderTheHood({ apiBackend }: UnderTheHoodProps) {
                   href={repo.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 rounded-[0.6rem] border border-border/70 bg-background/40 px-3 py-2.5 text-sm transition-colors hover:border-brand/40 hover:bg-brand/5"
+                  className="group flex items-center gap-2 rounded-[0.6rem] border border-border/70 bg-background/40 px-3 py-2.5 text-sm hover:border-brand/40 hover:bg-brand/5"
                 >
                   <GitHubMark className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
                   <span className="min-w-0 flex-1">

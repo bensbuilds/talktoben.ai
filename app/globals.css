@@ -310,22 +310,6 @@
   }
 }
 
-@keyframes prompt-rise {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Each opening question rises in, then types with the same caret as a reply. */
-.prompt-rise {
-  animation: prompt-rise 300ms ease-out both;
-}
-
 .prompt-caret::after {
   content: "";
   display: inline-block;
@@ -338,7 +322,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .prompt-rise,
   .prompt-caret::after {
     animation: none;
   }
