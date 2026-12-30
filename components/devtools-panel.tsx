@@ -207,7 +207,7 @@ function StackOption({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`relative flex min-w-0 flex-1 flex-col items-start rounded-xl border px-3 py-2.5 text-left transition-colors ${stateClass} ${disabledClass}`}
+      className={`relative flex min-w-0 flex-1 flex-col items-start rounded-xl border px-3 py-2.5 text-left ${stateClass} ${disabledClass}`}
     >
       <span
         className={`absolute top-2.5 right-2.5 rounded px-1.5 py-0.5 text-[0.6rem] font-medium tracking-wide uppercase ${

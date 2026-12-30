@@ -11,7 +11,7 @@ export type TechItem = {
 };
 
 const pillClassName =
-  "cursor-pointer rounded-md border border-border/80 bg-background/50 px-2 py-0.5 text-xs leading-4 text-muted-foreground transition-colors outline-none hover:border-border hover:bg-background hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-[open=true]:border-border data-[open=true]:bg-background data-[open=true]:text-foreground";
+  "cursor-pointer rounded-md border border-border/80 bg-background/50 px-2 py-0.5 text-xs leading-4 text-muted-foreground outline-none hover:border-border hover:bg-background hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-[open=true]:border-border data-[open=true]:bg-background data-[open=true]:text-foreground";
 
 /**
  * Interactive Technology Overview chip: hover, focus, or click for a short

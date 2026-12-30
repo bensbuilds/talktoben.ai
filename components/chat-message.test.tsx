@@ -489,40 +489,17 @@ describe("AssistantReply", () => {
     }
   });
 
-  it("fades a bubble in when motion is allowed", () => {
-    const frames: FrameRequestCallback[] = [];
-    const matchMedia = window.matchMedia;
-    window.matchMedia = (() => ({
-      matches: false,
-      media: "",
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    })) as typeof window.matchMedia;
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      frames.push(callback);
-      return frames.length;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-    try {
-      const { unmount } = render(
-        <ul>
-          <ChatBubble>Hello</ChatBubble>
-        </ul>,
-      );
-      expect(frames.length).toBeGreaterThan(0);
-      unmount();
-      act(() => {
-        for (const frame of frames) {
-          frame(0);
-        }
-      });
-    } finally {
-      window.matchMedia = matchMedia;
-      vi.unstubAllGlobals();
-    }
+  it("shows a bubble immediately", () => {
+    render(
+      <ul>
+        <ChatBubble className="bg-card" region="opening">
+          Hello
+        </ChatBubble>
+      </ul>,
+    );
+    const bubble = screen.getByText("Hello");
+    expect(bubble.tagName).toBe("LI");
+    expect(bubble).toHaveAttribute("data-region", "opening");
+    expect(bubble).toHaveClass("bg-card");
   });
 });

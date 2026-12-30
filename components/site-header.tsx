@@ -66,7 +66,7 @@ export function SiteHeader() {
               aria-expanded={navOpen}
               aria-controls={menuId}
               onClick={() => setNavOpen((open) => !open)}
-              className="inline-flex size-[30px] cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:hidden"
+              className="inline-flex size-[30px] cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground lg:hidden"
             >
               {navOpen ? (
                 <X className="size-4" aria-hidden />
@@ -87,7 +87,7 @@ export function SiteHeader() {
                 <a
                   key={link.href}
                   href={link.href}
-                  className="section-nav-link block cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                  className="section-nav-link block cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
                   onClick={() => setNavOpen(false)}
                 >
                   {link.label}

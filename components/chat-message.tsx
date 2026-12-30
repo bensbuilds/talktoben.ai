@@ -14,7 +14,7 @@ import {
 /** Delivery state for the "Send this question to the real Ben" action on an assistant turn. */
 export type AskBenStatus = "idle" | "sending" | "sent" | "error";
 
-/** Animated list item wrapper for a single chat turn. */
+/** List item wrapper for a single chat turn. */
 export function ChatBubble({
   className,
   children,
@@ -25,31 +25,10 @@ export function ChatBubble({
   /** Layout comparison name. Omitted on ordinary turns. */
   region?: string;
 }) {
-  const [entered, setEntered] = useState(() => prefersReducedMotion());
-
-  useEffect(() => {
-    if (entered) {
-      return;
-    }
-    // Double rAF so the browser paints opacity-0 before transitioning in.
-    let inner = 0;
-    const outer = window.requestAnimationFrame(() => {
-      inner = window.requestAnimationFrame(() => setEntered(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(outer);
-      window.cancelAnimationFrame(inner);
-    };
-  }, [entered]);
-
   return (
     <li
       data-region={region}
-      className={cn(
-        "min-w-0 overflow-hidden rounded-2xl border px-4 py-3 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
-        entered ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
-        className,
-      )}
+      className={cn("min-w-0 overflow-hidden rounded-2xl border px-4 py-3", className)}
     >
       {children}
     </li>
@@ -60,7 +39,7 @@ const chatLinkClassName = "font-medium text-brand underline-offset-2 hover:under
 
 /** Shared chrome for in-reply site cards and opening-question buttons. */
 const replyCardClassName =
-  "block rounded-xl border border-border px-3 py-2 transition-colors hover:border-brand/50 hover:bg-muted/40";
+  "block rounded-xl border border-border px-3 py-2 hover:border-brand/50 hover:bg-muted/40";
 
 /** Render chat text with clickable URLs and smooth-scroll "Under the Hood" references. */
 export function LinkedText({ text }: { text: string }) {
@@ -214,7 +193,7 @@ export function AssistantReply({
               type="button"
               disabled={askBenStatus === "sending"}
               onClick={onAskBen}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-brand transition-colors hover:underline disabled:cursor-wait disabled:opacity-70"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-brand hover:underline disabled:cursor-wait disabled:opacity-70"
             >
               <Mail className="size-3.5" aria-hidden />
               {askBenStatus === "sending"
@@ -330,7 +309,7 @@ function OpeningPrompts({
           return null;
         }
         return (
-          <li key={prompt} className="prompt-rise">
+          <li key={prompt}>
             <button
               type="button"
               aria-label={prompt}
@@ -407,7 +386,7 @@ function ProjectCards({
         }
         const caretOnSummary = isActive && typing && visible.includes("\n");
         return (
-          <li key={project.id} className="prompt-rise">
+          <li key={project.id}>
             <a
               href={project.url}
               target="_blank"

@@ -70,7 +70,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
           aria-haspopup="listbox"
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((open) => !open)}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-left hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span
             className="flex size-8 shrink-0 items-center justify-center rounded-xl"
@@ -105,7 +105,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
                       type="button"
                       role="option"
                       aria-selected={false}
-                      className="w-full cursor-pointer rounded-xl px-2.5 py-2.5 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
+                      className="w-full cursor-pointer rounded-xl px-2.5 py-2.5 text-left text-sm leading-5 text-foreground hover:bg-muted"
                       onClick={() => {
                         setMobileOpen(false);
                         onSelect(question);
@@ -135,7 +135,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
                 data-region={`starter-${index}`}
                 disabled={disabled}
                 onClick={() => onSelect(starter)}
-                className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span
                   className="flex size-9 shrink-0 items-center justify-center rounded-xl"
@@ -160,7 +160,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
             aria-expanded={desktopMoreOpen}
             aria-label="More questions"
             onClick={() => setDesktopMoreOpen((open) => !open)}
-            className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left hover:border-brand/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span
               className="flex size-9 shrink-0 items-center justify-center rounded-xl"
@@ -195,7 +195,7 @@ export function StarterPrompts({ starters, disabled, onSelect }: StarterPromptsP
                         type="button"
                         role="option"
                         aria-selected={false}
-                        className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted"
+                        className="w-full cursor-pointer rounded-xl px-2.5 py-2 text-left text-sm leading-5 text-foreground hover:bg-muted"
                         onClick={() => {
                           setDesktopMoreOpen(false);
                           onSelect(question);

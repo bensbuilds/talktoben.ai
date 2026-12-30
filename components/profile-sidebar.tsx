@@ -200,7 +200,7 @@ export function ProfileSidebar({
   ];
 
   const chipClass = cn(
-    "inline-flex w-full min-w-0 items-center rounded-xl border border-border bg-background/30 transition-colors hover:bg-muted",
+    "inline-flex w-full min-w-0 items-center rounded-xl border border-border bg-background/30 hover:bg-muted",
     rail
       ? "gap-2 justify-start px-2.5 py-2 text-[0.8125rem] leading-4"
       : "gap-1.5 justify-start px-3 py-2.5 text-sm",
@@ -362,7 +362,7 @@ function ResumeBar({ links, rail }: { links: ChipLink[]; rail: boolean }) {
                 title={link.title}
                 download={link.downloadName}
                 aria-label={link.key === "pdf" ? "PDF résumé" : "Word résumé"}
-                className="inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap transition-colors hover:!text-foreground focus-visible:!text-foreground dark:hover:!text-white dark:focus-visible:!text-white"
+                className="inline-flex items-center gap-1 px-2 py-2 whitespace-nowrap hover:!text-foreground focus-visible:!text-foreground dark:hover:!text-white dark:focus-visible:!text-white"
                 style={{ color: link.color }}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
