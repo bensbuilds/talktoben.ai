@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./browser";
 
 /**
@@ -52,6 +53,75 @@ test("shows Ask Ben for a gap-style reply", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Send this question to the real Ben" }),
   ).toBeVisible();
+});
+
+/** Record document scroll while a header link runs, then require in-between positions. */
+async function easedScrollSamples(page: Page, click: () => Promise<void>) {
+  const samplesPromise = page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const values: number[] = [];
+        const started = performance.now();
+        const tick = () => {
+          values.push(Math.round(window.scrollY));
+          if (performance.now() - started < 1000) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          resolve(values);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  await click();
+  return samplesPromise;
+}
+
+function expectEasedScroll(samples: number[]) {
+  const unique = [...new Set(samples)];
+  expect(unique.length).toBeGreaterThan(3);
+  expect(unique.at(-1) ?? 0).toBeGreaterThan(unique[0] ?? 0);
+}
+
+test("eases header links to page sections the way whoisben.dev does", async ({ page }) => {
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior))
+    .toBe("smooth");
+
+  const hoodLink = page
+    .getByRole("navigation", { name: "Page sections" })
+    .getByRole("link", { name: "Under the Hood" });
+  await expect(hoodLink).toBeVisible();
+  const samples = await easedScrollSamples(page, () => hoodLink.click());
+  expectEasedScroll(samples);
+  await expect(page).toHaveURL(/#under-the-hood$/);
+  await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
+});
+
+test.describe("phone header", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("eases the compact menu link to Under the Hood", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const hoodLink = page
+      .getByRole("navigation", { name: "Page sections" })
+      .getByRole("link", { name: "Under the Hood" });
+    await expect(hoodLink).toBeVisible();
+    const samples = await easedScrollSamples(page, () => hoodLink.click());
+    expectEasedScroll(samples);
+    await expect(page).toHaveURL(/#under-the-hood$/);
+    await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
+  });
+});
+
+test("jumps header links when the visitor prefers reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior))
+    .toBe("auto");
 });
 
 test("smooth-scrolls Under the Hood from an in-reply link", async ({ page }) => {

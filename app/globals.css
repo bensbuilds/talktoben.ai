@@ -165,6 +165,8 @@
   }
   html {
     @apply font-sans;
+    /* Header section links ease the same way whoisben.dev does. */
+    scroll-behavior: smooth;
   }
   /* Match Angular: actionable controls show the link/hand cursor. */
   button {
@@ -172,6 +174,12 @@
   }
   button:disabled {
     cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
