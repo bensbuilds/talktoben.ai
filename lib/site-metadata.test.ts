@@ -4,6 +4,7 @@ import {
   homeMetadata,
   SITE_CANONICAL_URL,
   SITE_DESCRIPTION,
+  SITE_NAME,
   SITE_ORIGIN,
   SITE_PORTRAIT,
   SITE_TITLE,
@@ -15,7 +16,7 @@ describe("site metadata", () => {
     expect(siteMetadata.metadataBase).toEqual(new URL(SITE_ORIGIN));
     expect(siteMetadata.title).toEqual({
       default: SITE_TITLE,
-      template: `%s · ${SITE_TITLE}`,
+      template: `%s · ${SITE_NAME}`,
     });
     expect(siteMetadata.description).toBe(SITE_DESCRIPTION);
     expect(siteMetadata.openGraph).toMatchObject({
