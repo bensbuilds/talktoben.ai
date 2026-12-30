@@ -264,7 +264,7 @@ export function ProfileSidebar({
                 rail ? "text-2xl leading-tight" : "text-4xl sm:text-5xl",
               )}
             >
-              {profile.displayName}
+              Benjamin Gregg
             </h2>
             <p
               data-region="headline"

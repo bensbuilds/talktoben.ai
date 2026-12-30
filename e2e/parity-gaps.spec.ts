@@ -30,8 +30,8 @@ test("keeps chat usable when the profile API fails", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
-  // Offline fallback still fills the rail with Ben's public name.
-  await expect(page.locator("[data-region='profile-name']")).toHaveText("Ben");
+  // Offline fallback still fills the rail with the public name.
+  await expect(page.locator("[data-region='profile-name']")).toHaveText("Benjamin Gregg");
 });
 
 test("renders assistant inline and fenced code", async ({ page }) => {
