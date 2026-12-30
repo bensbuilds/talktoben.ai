@@ -144,5 +144,6 @@ describe("ProfileSidebar", () => {
     render(<ProfileSidebar variant="page" profile={profile()} />);
     expect(screen.getByText(profileFallback.summary)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Portrait of Benjamin" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Benjamin Gregg" })).toBeInTheDocument();
   });
 });
