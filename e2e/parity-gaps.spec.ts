@@ -116,6 +116,44 @@ test.describe("phone header", () => {
   });
 });
 
+test("eases the brand link back to the top of the page", async ({ page }) => {
+  await page.goto("/");
+  const hoodLink = page
+    .getByRole("navigation", { name: "Page sections" })
+    .getByRole("link", { name: "Under the Hood" });
+  await hoodLink.click();
+  await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
+
+  const brand = page.getByRole("link", { name: "TalkToBen AI" });
+  await expect(brand).toHaveAttribute("href", "#top");
+  const samples = await easedScrollSamples(page, () => brand.click());
+  const unique = [...new Set(samples)];
+  expect(unique.length).toBeGreaterThan(3);
+  expect(unique.at(-1) ?? 0).toBeLessThan(unique[0] ?? 0);
+  await expect(page).toHaveURL(/#top$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(8);
+  await expect(page.locator("[data-region='header']")).toBeInViewport();
+});
+
+test.describe("phone brand", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("returns to the top of the page from the header brand", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page
+      .getByRole("navigation", { name: "Page sections" })
+      .getByRole("link", { name: "Under the Hood" })
+      .click();
+    await expect(page.getByRole("heading", { name: "Under the Hood" })).toBeInViewport();
+
+    await page.getByRole("link", { name: "TalkToBen AI" }).click();
+    await expect(page).toHaveURL(/#top$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(8);
+    await expect(page.locator("[data-region='header']")).toBeInViewport();
+  });
+});
+
 test("jumps header links when the visitor prefers reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

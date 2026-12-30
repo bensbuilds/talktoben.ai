@@ -1,14 +1,8 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { SiteHeader } from "@/components/site-header";
-
-vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
 
 describe("SiteHeader", () => {
   afterEach(() => {
@@ -21,6 +15,7 @@ describe("SiteHeader", () => {
 
     // The links stay mounted so the desktop header can show them. Closing the
     // menu only collapses the phone panel.
+    expect(screen.getByRole("link", { name: "TalkToBen AI" })).toHaveAttribute("href", "#top");
     expect(screen.getByRole("navigation", { name: "Page sections" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Under the Hood" })).toHaveAttribute(
       "href",

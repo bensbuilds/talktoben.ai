@@ -308,6 +308,7 @@ export function Chat({
 
   return (
     <div
+      id="top"
       className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
     >
       <a className="skip-link" href="#chat-input">
@@ -545,6 +546,7 @@ export function ChatLoading({ mode = "page" }: { mode?: "page" | "embed" }) {
   const embed = mode === "embed";
   return (
     <div
+      id="top"
       className={cn("flex flex-col bg-background", embed ? "h-dvh overflow-hidden" : "min-h-dvh")}
     >
       <a className="skip-link" href="#chat-input">

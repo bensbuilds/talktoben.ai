@@ -82,6 +82,8 @@ describe("Chat", () => {
     const user = userEvent.setup();
     render(<Chat profile={fixtureProfile} profileAvailable />);
 
+    expect(document.getElementById("top")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "TalkToBen AI" })).toHaveAttribute("href", "#top");
     expect(screen.getByRole("link", { name: "About Me" })).toHaveAttribute("href", "#about");
     expect(screen.getByRole("link", { name: "Under the Hood" })).toHaveAttribute(
       "href",
@@ -474,9 +476,12 @@ describe("Chat", () => {
   it("shows the loading shell for the page and the embed", () => {
     const { unmount } = render(<ChatLoading />);
     expect(screen.getByText("Skip to message")).toBeInTheDocument();
+    expect(document.getElementById("top")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "TalkToBen AI" })).toHaveAttribute("href", "#top");
     unmount();
     render(<ChatLoading mode="embed" />);
     expect(screen.queryByRole("button", { name: "Open menu" })).not.toBeInTheDocument();
+    expect(document.getElementById("top")).toBeInTheDocument();
   });
 
   it("shows a profile error and the visitor's name when the display name is blank", () => {
