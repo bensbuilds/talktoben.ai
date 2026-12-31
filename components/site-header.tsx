@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { cn } from "cn";
 import { BrandMark } from "@/components/brand-mark";
@@ -14,8 +13,9 @@ const navLinks = [
 
 /**
  * Site chrome: brand, section links, and theme toggle.
- * The links stay in the header from the desktop breakpoint up and fold into
- * the three-line menu below it, matching whoisben.dev.
+ * The brand returns to the top of the page. The section links stay in the
+ * header from the desktop breakpoint up and fold into the three-line menu
+ * below it, matching whoisben.dev.
  */
 export function SiteHeader() {
   const [navOpen, setNavOpen] = useState(false);
@@ -47,8 +47,8 @@ export function SiteHeader() {
   return (
     <header data-region="header" className="site-header shrink-0 border-b border-rule-seen">
       <div className="mx-auto flex min-h-[62px] w-full max-w-7xl items-center justify-between gap-3 px-3 pt-3 pb-0.5 sm:gap-4 sm:px-6 lg:px-8">
-        <Link
-          href="/"
+        <a
+          href="#top"
           data-region="brand"
           className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight"
         >
@@ -56,7 +56,7 @@ export function SiteHeader() {
           <span className="truncate text-[0.98rem]">
             TalkToBen <span className="text-brand">AI</span>
           </span>
-        </Link>
+        </a>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div ref={navRef} className="relative flex items-center">
             <button
